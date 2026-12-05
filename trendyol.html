@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة KUNZITA HOME — Trendyol</title>
+  <style>
+    :root{font-family:Tahoma,Arial,sans-serif;color:#202124;background:#f5f6f8}
+    *{box-sizing:border-box}
+    body{margin:0;padding:22px}
+    .wrap{max-width:1180px;margin:auto}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+    h1{font-size:25px;margin:0 0 6px}
+    .sub{color:#667085;font-size:13px}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:16px}
+    .login{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+    label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
+    input,select{height:42px;border:1px solid #d0d5dd;border-radius:9px;padding:0 12px;font:inherit;background:#fff;min-width:210px}
+    input{min-width:min(340px,75vw)}
+    button{height:42px;border:0;border-radius:9px;padding:0 16px;font:inherit;font-weight:bold;cursor:pointer;background:#f04b32;color:white}
+    button.secondary{background:#eef0f3;color:#344054}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .metric{padding:16px;background:#fff;border:1px solid #e5e7eb;border-radius:12px}
+    .metric small{display:block;color:#667085;margin-bottom:8px}
+    .metric strong{font-size:25px}
+    .toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .status{padding:10px 12px;border-radius:9px;background:#f2f4f7;color:#475467;font-size:13px;margin-top:12px}
+    .status.good{background:#ecfdf3;color:#067647}
+    .status.bad{background:#fef3f2;color:#b42318}
+    .table-wrap{overflow:auto;margin-top:12px}
+    table{width:100%;border-collapse:collapse;min-width:720px;font-size:13px}
+    th,td{padding:11px 10px;border-bottom:1px solid #eaecf0;text-align:right;vertical-align:top}
+    th{background:#f9fafb;color:#475467;white-space:nowrap}
+    td strong{display:block;margin-bottom:4px}
+    .muted{color:#667085;font-size:12px}
+    .pill{display:inline-block;border-radius:20px;padding:4px 8px;background:#eef2ff;color:#3538cd;white-space:nowrap}
+    .note{line-height:1.8;color:#475467;font-size:13px}
+    .empty{padding:22px;text-align:center;color:#667085}
+    @media(max-width:700px){body{padding:12px}.grid{grid-template-columns:1fr}.card{padding:14px}h1{font-size:21px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>KUNZITA HOME — لوحة ترنديول</h1>
+      <div class="sub">معرّف البائع 1173055 · سوق السعودية SA · عرض للقراءة فقط</div>
+    </div>
+    <a href="https://partner.trendyol.com/" target="_blank" rel="noreferrer">فتح لوحة البائع الأصلية</a>
+  </header>
+
+  <section class="card">
+    <div class="login">
+      <div>
+        <label for="accessToken">رمز الدخول الخاص الذي ستنشئه في Cloudflare</label>
+        <input id="accessToken" type="password" autocomplete="off" placeholder="أدخل رمز لوحة التحكم">
+      </div>
+      <button id="connectBtn">فحص الاتصال</button>
+      <button id="forgetBtn" class="secondary">مسح الرمز</button>
+    </div>
+    <div id="connectionStatus" class="status">أدخل رمز لوحة التحكم ثم اضغط «فحص الاتصال».</div>
+  </section>
+
+  <div class="grid">
+    <div class="metric"><small>المنتجات المعتمدة</small><strong id="productCount">—</strong></div>
+    <div class="metric"><small>الطلبات ضمن آخر 7 أيام</small><strong id="orderCount">—</strong></div>
+    <div class="metric"><small>عدد المنتجات المعروضة حالياً</small><strong id="visibleCount">—</strong></div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div>
+        <h2>الطلبات الأخيرة</h2>
+        <div class="sub">قراءة فقط — لا يتم تحديث حالة الطلب أو إصدار فاتورة أو إلغاء أي طلب.</div>
+      </div>
+      <div>
+        <label for="orderStatus">تصفية حالة الطلب</label>
+        <select id="orderStatus">
+          <option value="">كل الحالات</option>
+          <option value="Created">جديد</option>
+          <option value="Picking">قيد التجهيز</option>
+          <option value="Invoiced">تم إصدار الفاتورة</option>
+          <option value="Shipped">تم الشحن</option>
+          <option value="Delivered">تم التسليم</option>
+          <option value="Returned">مرتجع</option>
+          <option value="Cancelled">ملغي</option>
+          <option value="UnSupplied">غير متوفر</option>
+        </select>
+      </div>
+      <button id="ordersBtn">تحديث الطلبات</button>
+    </div>
+    <div id="ordersStatus" class="status">لم يتم جلب الطلبات بعد.</div>
+    <div class="table-wrap">
+      <table><thead><tr><th>رقم الطلب</th><th>الحالة</th><th>التاريخ</th><th>المنتجات</th><th>القيمة</th></tr></thead>
+      <tbody id="ordersTable"><tr><td colspan="5" class="empty">بانتظار الاتصال</td></tr></tbody></table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div>
+        <h2>المنتجات</h2>
+        <div class="sub">يمكن عرض منتجات البيع النشطة أو المنتجات غير المعروضة.</div>
+      </div>
+      <div>
+        <label for="productStatus">حالة المنتج</label>
+        <select id="productStatus">
+          <option value="onSale">معروض للبيع</option>
+          <option value="notOnSale">غير معروض للبيع</option>
+          <option value="locked">مقيّد</option>
+          <option value="blacklisted">محظور</option>
+          <option value="archived">مؤرشف</option>
+        </select>
+      </div>
+      <button id="productsBtn">تحديث المنتجات</button>
+    </div>
+    <div id="productsStatus" class="status">لم يتم جلب المنتجات بعد.</div>
+    <div class="table-wrap">
+      <table><thead><tr><th>المنتج</th><th>العلامة / الفئة</th><th>الباركود</th><th>المخزون</th><th>السعر</th><th>العمولة</th><th>الحالة</th></tr></thead>
+      <tbody id="productsTable"><tr><td colspan="7" class="empty">بانتظار الاتصال</td></tr></tbody></table>
+    </div>
+  </section>
+
+  <section class="card note">
+    <strong>حماية الحساب:</strong> مفاتيح API والسر لا تُكتب في هذه الصفحة ولا تُحفظ في المتصفح. تُضاف كـ Secrets داخل إعدادات Cloudflare فقط. رمز الدخول هنا يُحفظ مؤقتاً في جلسة المتصفح. هذه النسخة للقراءة والتحليل فقط، ولن تغيّر الأسعار أو المخزون أو الحملات أو الطلبات.
+  </section>
+</div>
+
+<script>
+(function(){
+  const API_BASE = "https://bold-bush-b254.mulhamanis16.workers.dev";
+  const SESSION_KEY = "kunzita-trendyol-dashboard-token";
+  const accessInput = document.getElementById("accessToken");
+  const connectionStatus = document.getElementById("connectionStatus");
+  const ordersStatus = document.getElementById("ordersStatus");
+  const productsStatus = document.getElementById("productsStatus");
+  const ordersTable = document.getElementById("ordersTable");
+  const productsTable = document.getElementById("productsTable");
+  const productCount = document.getElementById("productCount");
+  const orderCount = document.getElementById("orderCount");
+  const visibleCount = document.getElementById("visibleCount");
+
+  accessInput.value = sessionStorage.getItem(SESSION_KEY) || "";
+
+  function escapeHtml(value){
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function(char){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
+    });
+  }
+  function setStatus(element, message, kind){
+    element.textContent = message;
+    element.className = "status" + (kind ? " " + kind : "");
+  }
+  function formatDate(value){
+    if(!value) return "—";
+    const date = new Date(Number(value));
+    if(Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleString("ar-SA",{timeZone:"Asia/Riyadh"});
+  }
+  function formatMoney(value,currency){
+    if(typeof value !== "number") return "—";
+    return new Intl.NumberFormat("ar-SA",{maximumFractionDigits:2}).format(value) + " " + (currency || "SAR");
+  }
+  function token(){
+    return accessInput.value.trim();
+  }
+  async function api(path){
+    const response = await fetch(API_BASE + path,{
+      method:"GET",
+      headers:{"Accept":"application/json","X-Dashboard-Token":token()},
+      cache:"no-store"
+    });
+    const data = await response.json().catch(function(){return {};});
+    if(!response.ok) throw new Error(data.error || "تعذر الاتصال بالخادم.");
+    return data;
+  }
+  async function loadConnection(){
+    if(!token()){
+      setStatus(connectionStatus,"أدخل رمز الدخول أولاً.","bad");
+      return false;
+    }
+    sessionStorage.setItem(SESSION_KEY,token());
+    setStatus(connectionStatus,"جارٍ فحص الربط مع ترنديول…","");
+    try{
+      const data = await api("/trendyol/connection");
+      setStatus(connectionStatus,"الاتصال ناجح — السوق SA — عدد المنتجات المعتمدة: " + (data.approvedProductCount == null ? "غير متاح" : data.approvedProductCount),"good");
+      productCount.textContent = data.approvedProductCount == null ? "—" : data.approvedProductCount;
+      await Promise.all([loadOrders(),loadProducts()]);
+      return true;
+    }catch(error){
+      setStatus(connectionStatus,error.message,"bad");
+      return false;
+    }
+  }
+  async function loadOrders(){
+    setStatus(ordersStatus,"جارٍ جلب الطلبات…","");
+    ordersTable.innerHTML = '<tr><td colspan="5" class="empty">جارٍ التحميل</td></tr>';
+    try{
+      const status = document.getElementById("orderStatus").value;
+      const query = new URLSearchParams({size:"50",page:"0"});
+      if(status) query.set("status",status);
+      const data = await api("/trendyol/orders?" + query.toString());
+      orderCount.textContent = data.totalElements == null ? "—" : data.totalElements;
+      if(!data.content || !data.content.length){
+        ordersTable.innerHTML = '<tr><td colspan="5" class="empty">لا توجد طلبات ضمن الفترة المحددة.</td></tr>';
+      }else{
+        ordersTable.innerHTML = data.content.map(function(order){
+          const itemText = (order.lines || []).map(function(line){
+            return '<div><strong>' + escapeHtml(line.productName || "منتج") + '</strong><span class="muted">الكمية: ' + escapeHtml(line.quantity) + ' · ' + escapeHtml(line.barcode) + '</span></div>';
+          }).join("");
+          return '<tr><td><strong>' + escapeHtml(order.orderNumber || "—") + '</strong><span class="muted">حزمة: ' + escapeHtml(order.shipmentPackageId) + '</span></td><td><span class="pill">' + escapeHtml(order.status || "—") + '</span></td><td>' + escapeHtml(formatDate(order.orderDate)) + '</td><td>' + itemText + '</td><td>' + escapeHtml(formatMoney(order.totalAmount,order.currencyCode)) + '</td></tr>';
+        }).join("");
+      }
+      setStatus(ordersStatus,"تم جلب " + (data.content || []).length + " طلباً من أصل " + (data.totalElements == null ? "عدد غير محدد" : data.totalElements) + " خلال آخر 7 أيام.","good");
+    }catch(error){
+      setStatus(ordersStatus,error.message,"bad");
+      ordersTable.innerHTML = '<tr><td colspan="5" class="empty">تعذر تحميل الطلبات.</td></tr>';
+    }
+  }
+  async function loadProducts(){
+    setStatus(productsStatus,"جارٍ جلب المنتجات…","");
+    productsTable.innerHTML = '<tr><td colspan="7" class="empty">جارٍ التحميل</td></tr>';
+    try{
+      const status = document.getElementById("productStatus").value;
+      const data = await api("/trendyol/products?" + new URLSearchParams({status:status,size:"100",page:"0"}).toString());
+      productCount.textContent = data.totalElements == null ? "—" : data.totalElements;
+      visibleCount.textContent = (data.content || []).length;
+      const rows = [];
+      (data.content || []).forEach(function(product){
+        (product.variants || []).forEach(function(variant){
+          rows.push('<tr><td><strong>' + escapeHtml(product.title || "—") + '</strong><span class="muted">معرّف المحتوى: ' + escapeHtml(product.contentId) + '</span></td><td>' + escapeHtml(product.brand || "—") + '<div class="muted">' + escapeHtml(product.category || "") + '</div></td><td>' + escapeHtml(variant.barcode || "—") + '<div class="muted">' + escapeHtml(variant.stockCode || "") + '</div></td><td>' + escapeHtml(variant.quantity == null ? "—" : variant.quantity) + '</td><td>' + escapeHtml(formatMoney(variant.salePrice,"SAR")) + '</td><td>' + escapeHtml(variant.commission == null ? "—" : variant.commission + "%") + '</td><td>' + (variant.onSale ? "معروض" : "غير معروض") + (variant.locked ? " · مقيّد" : "") + (variant.blacklisted ? " · محظور" : "") + '</td></tr>');
+        });
+      });
+      productsTable.innerHTML = rows.length ? rows.join("") : '<tr><td colspan="7" class="empty">لا توجد منتجات بهذه الحالة.</td></tr>';
+      setStatus(productsStatus,"تم جلب " + (data.content || []).length + " منتجاً من أصل " + (data.totalElements == null ? "عدد غير محدد" : data.totalElements) + " لهذه الحالة.","good");
+    }catch(error){
+      setStatus(productsStatus,error.message,"bad");
+      productsTable.innerHTML = '<tr><td colspan="7" class="empty">تعذر تحميل المنتجات.</td></tr>';
+    }
+  }
+  document.getElementById("connectBtn").addEventListener("click",loadConnection);
+  document.getElementById("ordersBtn").addEventListener("click",loadOrders);
+  document.getElementById("productsBtn").addEventListener("click",loadProducts);
+  document.getElementById("orderStatus").addEventListener("change",loadOrders);
+  document.getElementById("forgetBtn").addEventListener("click",function(){
+    sessionStorage.removeItem(SESSION_KEY);
+    accessInput.value = "";
+    setStatus(connectionStatus,"تم مسح رمز الدخول من جلسة المتصفح.","");
+  });
+  if(accessInput.value) loadConnection();
+})();
+</script>
+</body>
+</html>
