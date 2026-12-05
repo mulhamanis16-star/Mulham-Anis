@@ -152,10 +152,29 @@ async function callTrendyol(
   });
 
   if (!upstream.ok) {
-    if (upstream.status === 401) throw new Error("رفضت ترنديول بيانات المصادقة. تأكد من مفتاح API والسر المسجلين في Cloudflare.");
-    if (upstream.status === 403) throw new Error("رفضت ترنديول الطلب. قد تكون بيانات User-Agent أو صلاحيات الربط بحاجة إلى مراجعة.");
-    if (upstream.status === 429) throw new Error("ترنديول طلبت تخفيف عدد الطلبات. انتظر قليلاً ثم أعد المحاولة.");
-    throw new Error("تعذر جلب البيانات من ترنديول (رمز الاستجابة " + upstream.status + ").");
+    const rawError = await upstream.text().catch(() => "");
+    let exception = "";
+    let detail = "";
+    try {
+      const parsed = JSON.parse(rawError) as Record<string, unknown>;
+      exception = asText(parsed.exception || parsed.errorCode || parsed.code).slice(0, 120);
+      detail = asText(parsed.message || parsed.error || parsed.description).slice(0, 240);
+    } catch {
+      // Never return an unstructured upstream body to the browser.
+    }
+    const error = new Error(
+      upstream.status === 401
+        ? "رفضت ترنديول المصادقة (401). يجب أن يكون API Key وAPI Secret زوجاً صحيحاً من صفحة تفاصيل التكامل الخاصة بالبائع 1173055 وفي بيئة الإنتاج، وليس بيانات الاختبار أو الرمز المميز أو الرمز المرجعي."
+        : upstream.status === 403
+          ? "رفضت ترنديول الطلب (403). تحقّق من تعريف نظام التكامل واسم User-Agent وصلاحياته."
+          : upstream.status === 429
+            ? "ترنديول طلبت تخفيف عدد الطلبات (429). انتظر قليلاً ثم أعد المحاولة."
+            : "تعذر جلب البيانات من ترنديول (رمز الاستجابة " + upstream.status + ")."
+    ) as Error & { status?: number; exception?: string; detail?: string };
+    error.status = upstream.status;
+    error.exception = exception;
+    error.detail = detail;
+    throw error;
   }
 
   const data: unknown = await upstream.json();
@@ -191,10 +210,27 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
         connected: true,
         sellerId: SELLER_ID,
         storeFrontCode: STORE_FRONT_CODE,
-        approvedProductCount: typeof data.totalElements === "number" ? data.totalElements : null
+        approvedProductCount: typeof data.totalElements === "number" ? data.totalElements : null,
+        credentialConfiguration: {
+          apiKeyConfigured: Boolean(env.TRENDYOL_API_KEY?.trim()),
+          apiSecretConfigured: Boolean(env.TRENDYOL_API_SECRET?.trim())
+        }
       });
     } catch (error) {
-      return responseJson({ connected: false, error: error instanceof Error ? error.message : "تعذر فحص الاتصال." }, 502);
+      const apiError = error as Error & { status?: number; exception?: string; detail?: string };
+      return responseJson({
+        connected: false,
+        error: error instanceof Error ? error.message : "تعذر فحص الاتصال.",
+        httpStatus: apiError.status ?? null,
+        exception: apiError.exception ?? null,
+        detail: apiError.detail ?? null,
+        credentialConfiguration: {
+          apiKeyConfigured: Boolean(env.TRENDYOL_API_KEY?.trim()),
+          apiSecretConfigured: Boolean(env.TRENDYOL_API_SECRET?.trim())
+        },
+        expectedUserAgent: SELLER_ID + " - SelfIntegration",
+        storeFrontCode: STORE_FRONT_CODE
+      }, 502);
     }
   }
 
@@ -253,7 +289,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
 
     try {
       const data = await callTrendyol(
-        "/integration/order/sellers/" + SELLER_ID + "/v2/orders",
+        "/integration/order/sellers/" + SELLER_ID + "/orders",
         query,
         env
       );
