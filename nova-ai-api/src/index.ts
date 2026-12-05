@@ -1,4 +1,6 @@
-export interface Env {
+import { handleTrendyolRequest, type TrendyolEnv } from "./trendyol";
+
+export interface Env extends TrendyolEnv {
   AI: {
     run(model: string, input: {
       messages?: Array<{ role: string; content: string }>;
@@ -19,8 +21,8 @@ const allowedOrigin = "https://mulhamanis16-star.github.io";
 const jsonHeaders = {
   "Content-Type": "application/json; charset=utf-8",
   "Access-Control-Allow-Origin": allowedOrigin,
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, X-Dashboard-Token",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
 };
@@ -73,8 +75,15 @@ export default {
       if (origin !== allowedOrigin) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: jsonHeaders });
     }
+    const requestUrl = new URL(request.url);
+    // Private, read-only Trendyol endpoints; seller credentials stay in Worker secrets.
+    if (requestUrl.pathname.startsWith("/trendyol/")) {
+      if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
+      return handleTrendyolRequest(request, env);
+    }
     // Public, read-only health check; does not invoke or expose the AI binding.
-    if (request.method === "GET") return json({ status: "ok", service: "NovaStores API" });
+    if (request.method === "GET" && requestUrl.pathname === "/") return json({ status: "ok", service: "NovaStores API" });
+    if (request.method === "GET") return json({ error: "المسار غير موجود." }, 404);
     if (request.method !== "POST") return json({ error: "الطريقة غير مدعومة." }, 405);
     // Browser requests must originate from the published NovaStores app.
     if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
