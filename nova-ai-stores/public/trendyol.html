@@ -172,7 +172,11 @@
       cache:"no-store"
     });
     const data = await response.json().catch(function(){return {};});
-    if(!response.ok) throw new Error(data.error || "تعذر الاتصال بالخادم.");
+    if(!response.ok) {
+      const error = new Error(data.error || "تعذر الاتصال بالخادم.");
+      error.payload = data;
+      throw error;
+    }
     return data;
   }
   async function loadConnection(){
@@ -189,7 +193,15 @@
       await Promise.all([loadOrders(),loadProducts()]);
       return true;
     }catch(error){
-      setStatus(connectionStatus,error.message,"bad");
+      const diagnostic = error && error.payload ? error.payload : {};
+      const configured = diagnostic.credentialConfiguration || {};
+      const details = [];
+      if (diagnostic.httpStatus) details.push("HTTP " + diagnostic.httpStatus);
+      if (diagnostic.exception) details.push("رمز ترنديول: " + diagnostic.exception);
+      if (configured.apiKeyConfigured !== undefined) details.push("مفتاح API: " + (configured.apiKeyConfigured ? "موجود" : "غير موجود"));
+      if (configured.apiSecretConfigured !== undefined) details.push("سر API: " + (configured.apiSecretConfigured ? "موجود" : "غير موجود"));
+      if (diagnostic.expectedUserAgent) details.push("تعريف النظام: " + diagnostic.expectedUserAgent);
+      setStatus(connectionStatus,error.message + (details.length ? " — " + details.join(" | ") : ""),"bad");
       return false;
     }
   }
