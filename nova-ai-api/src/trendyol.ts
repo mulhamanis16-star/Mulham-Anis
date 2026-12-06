@@ -22,7 +22,7 @@ function responseJson(data: unknown, status = 200): Response {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Accept, X-Dashboard-Token",
       "Access-Control-Max-Age": "86400",
       "Cache-Control": "no-store",
@@ -74,6 +74,7 @@ function productSummary(value: unknown): Record<string, unknown> {
       barcode: asText(variant.barcode),
       stockCode: asText(variant.stockCode),
       sellerCreatedDate: typeof variant.sellerCreatedDate === "number" ? variant.sellerCreatedDate : null,
+      sellerModifiedDate: typeof variant.sellerModifiedDate === "number" ? variant.sellerModifiedDate : null,
       onSale: variant.onSale === true,
       quantity: typeof stock.quantity === "number" ? stock.quantity : null,
       salePrice: typeof price.salePrice === "number" ? price.salePrice : null,
@@ -88,6 +89,10 @@ function productSummary(value: unknown): Record<string, unknown> {
   return {
     contentId: product.contentId ?? null,
     productMainId: asText(product.productMainId),
+    brandId: typeof brand.id === "number" ? brand.id : null,
+    categoryId: typeof category.id === "number" ? category.id : null,
+    creationDate: typeof product.creationDate === "number" ? product.creationDate : null,
+    lastModifiedDate: typeof product.lastModifiedDate === "number" ? product.lastModifiedDate : null,
     title: asText(product.title),
     description: asText(product.description),
     brand: asText(brand.name),
@@ -130,7 +135,8 @@ function orderSummary(value: unknown): Record<string, unknown> {
 async function callTrendyol(
   path: string,
   query: URLSearchParams,
-  env: TrendyolEnv
+  env: TrendyolEnv,
+  options: { method?: "GET" | "POST"; body?: unknown } = {}
 ): Promise<Record<string, unknown>> {
   const apiKey = env.TRENDYOL_API_KEY?.trim() || "";
   const apiSecret = env.TRENDYOL_API_SECRET?.trim() || "";
@@ -140,15 +146,19 @@ async function callTrendyol(
 
   const authorization = "Basic " + btoa(apiKey + ":" + apiSecret);
   const url = API_BASE + path + (query.toString() ? "?" + query.toString() : "");
+  const method = options.method || "GET";
+  const headers: Record<string, string> = {
+    "Accept": "application/json",
+    "Authorization": authorization,
+    "User-Agent": SELLER_ID + " - SelfIntegration",
+    "storeFrontCode": STORE_FRONT_CODE,
+    "Accept-Language": "ar"
+  };
+  if (method === "POST") headers["Content-Type"] = "application/json";
   const upstream = await fetch(url, {
-    method: "GET",
-    headers: {
-      "Accept": "application/json",
-      "Authorization": authorization,
-      "User-Agent": SELLER_ID + " - SelfIntegration",
-      "storeFrontCode": STORE_FRONT_CODE,
-      "Accept-Language": "ar"
-    },
+    method,
+    headers,
+    body: method === "POST" ? JSON.stringify(options.body ?? {}) : undefined,
     cache: "no-store"
   });
 
@@ -182,8 +192,82 @@ async function callTrendyol(
   return asRecord(data);
 }
 
+function extractProductBarcodes(data: Record<string, unknown>): string[] {
+  const result: string[] = [];
+  for (const rawProduct of asArray(data.content)) {
+    const product = asRecord(rawProduct);
+    if (asText(product.barcode)) result.push(asText(product.barcode));
+    for (const rawVariant of asArray(product.variants)) {
+      const barcode = asText(asRecord(rawVariant).barcode);
+      if (barcode) result.push(barcode);
+    }
+  }
+  return result;
+}
+
+function validateCreateItems(rawItems: unknown): { items: Record<string, unknown>[]; errors: string[] } {
+  const errors: string[] = [];
+  if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 100) {
+    return { items: [], errors: ["يجب إرسال 1 إلى 100 متغير منتج في الطلب الواحد."] };
+  }
+  const allowed = [
+    "barcode", "title", "productMainId", "brandId", "categoryId", "quantity",
+    "stockCode", "dimensionalWeight", "origin", "description", "listPrice",
+    "salePrice", "deliveryDuration", "deliveryOption", "images", "vatRate",
+    "lotNumber", "shipmentAddressId", "returningAddressId", "attributes", "cargoProviders"
+  ];
+  const items: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  rawItems.forEach((raw, index) => {
+    const row = asRecord(raw);
+    const prefix = "المتغير " + (index + 1) + ": ";
+    const barcode = asText(row.barcode).trim();
+    const title = asText(row.title).trim();
+    const productMainId = asText(row.productMainId).trim();
+    const description = asText(row.description).trim();
+    if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
+    if (barcode && seen.has(barcode)) errors.push(prefix + "الباركود مكرر ضمن الطلب.");
+    if (barcode) seen.add(barcode);
+    if (!title || title.length > 100) errors.push(prefix + "العنوان مطلوب وبحد أقصى 100 حرف.");
+    if (!productMainId || productMainId.length > 40) errors.push(prefix + "كود الموديل productMainId مطلوب وبحد أقصى 40 حرفاً.");
+    if (!(Number.isInteger(row.brandId) && Number(row.brandId) > 0)) errors.push(prefix + "brandId مطلوب.");
+    if (!(Number.isInteger(row.categoryId) && Number(row.categoryId) > 0)) errors.push(prefix + "categoryId مطلوب.");
+    if (!(Number.isInteger(row.quantity) && Number(row.quantity) >= 0)) errors.push(prefix + "المخزون يجب أن يكون عدداً صحيحاً غير سالب.");
+    if (!description || description.length > 30000) errors.push(prefix + "الوصف مطلوب وبحد أقصى 30,000 حرف.");
+    const listPrice = Number(row.listPrice);
+    const salePrice = Number(row.salePrice);
+    if (!Number.isFinite(listPrice) || listPrice <= 0 || !Number.isFinite(salePrice) || salePrice <= 0 || listPrice < salePrice) {
+      errors.push(prefix + "يجب تحديد سعر بيع وسعر قائمة صحيحين، وسعر القائمة لا يقل عن سعر البيع.");
+    }
+    if (!(Number.isInteger(row.vatRate) && Number(row.vatRate) >= 0)) errors.push(prefix + "vatRate مطلوب كعدد صحيح.");
+    if (!Array.isArray(row.images) || row.images.length < 1 || row.images.length > 8 ||
+        row.images.some((image) => {
+          const url = asText(asRecord(image).url);
+          try { return !url || new URL(url).protocol !== "https:"; } catch { return true; }
+        })) {
+      errors.push(prefix + "يجب توفير 1 إلى 8 روابط صور HTTPS صالحة.");
+    }
+    if (!Array.isArray(row.attributes) || row.attributes.length < 1 ||
+        row.attributes.some((attribute) => {
+          const a = asRecord(attribute);
+          return !(Number.isInteger(a.attributeId) && Number(a.attributeId) > 0) ||
+            !(Number.isInteger(a.attributeValueId) && Number(a.attributeValueId) > 0 ||
+              (typeof a.customAttributeValue === "string" && a.customAttributeValue.trim().length > 0) ||
+              (Array.isArray(a.attributeValueIds) && a.attributeValueIds.length > 0));
+        })) {
+      errors.push(prefix + "خصائص الفئة مطلوبة ويجب أن تتضمن معرفات خصائص وقيم صالحة.");
+    }
+    const clean: Record<string, unknown> = {};
+    for (const key of allowed) if (row[key] !== undefined) clean[key] = row[key];
+    items.push(clean);
+  });
+  return { items, errors };
+}
+
 export async function handleTrendyolRequest(request: Request, env: TrendyolEnv): Promise<Response> {
-  if (request.method !== "GET") return responseJson({ error: "هذه الواجهة للقراءة فقط." }, 405);
+  if (request.method !== "GET" && request.method !== "POST") {
+    return responseJson({ error: "الطريقة غير مدعومة." }, 405);
+  }
 
   const requestUrl = new URL(request.url);
   if (requestUrl.origin !== API_BASE && request.headers.get("Origin") !== ALLOWED_ORIGIN) {
@@ -235,6 +319,117 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/latest-barcode") {
+    try {
+      const statuses = ["onSale", "notOnSale", "locked", "blacklisted", "archived"];
+      let latest: { barcode: string; title: string; sellerCreatedDate: number; status: string; stockCode: string } | null = null;
+      const checked: string[] = [];
+      for (const status of statuses) {
+        const query = new URLSearchParams({ page: "0", size: "100", status, orderByDirection: "DESC" });
+        const data = await callTrendyol(
+          "/integration/product/sellers/" + SELLER_ID + "/products/approved",
+          query,
+          env
+        );
+        checked.push(status);
+        for (const rawProduct of asArray(data.content)) {
+          const product = asRecord(rawProduct);
+          for (const rawVariant of asArray(product.variants)) {
+            const variant = asRecord(rawVariant);
+            const sellerCreatedDate = typeof variant.sellerCreatedDate === "number" ? variant.sellerCreatedDate : null;
+            const barcode = asText(variant.barcode);
+            if (!barcode || sellerCreatedDate === null) continue;
+            if (!latest || sellerCreatedDate > latest.sellerCreatedDate) {
+              latest = {
+                barcode,
+                title: asText(product.title) || "اسم المنتج غير متاح",
+                sellerCreatedDate,
+                status,
+                stockCode: asText(variant.stockCode)
+              };
+            }
+          }
+        }
+      }
+      return responseJson({ latest, checkedStatuses: checked, basis: "SellerCreatedDate" });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تحديد آخر باركود." }, 502);
+    }
+  }
+
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/catalog/brands") {
+    try {
+      const data = await callTrendyol("/integration/product/brands", new URLSearchParams({ page: "0", size: "1000" }), env);
+      return responseJson(data);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب العلامات." }, 502);
+    }
+  }
+
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/catalog/categories") {
+    try {
+      const data = await callTrendyol("/integration/product/product-categories", new URLSearchParams(), env);
+      return responseJson(data);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب الفئات." }, 502);
+    }
+  }
+
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/catalog/addresses") {
+    try {
+      const data = await callTrendyol("/integration/sellers/" + SELLER_ID + "/addresses", new URLSearchParams(), env);
+      return responseJson(data);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب عناوين الشحن والإرجاع." }, 502);
+    }
+  }
+
+  const attributeMatch = request.method === "GET"
+    ? requestUrl.pathname.match(/^\\/trendyol\\/catalog\\/categories\\/(\\d+)\\/attributes$/)
+    : null;
+  if (attributeMatch) {
+    try {
+      const categoryId = attributeMatch[1];
+      const data = await callTrendyol("/integration/product/categories/" + categoryId + "/attributes", new URLSearchParams(), env);
+      return responseJson(data);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب خصائص الفئة." }, 502);
+    }
+  }
+
+  const attributeValuesMatch = request.method === "GET"
+    ? requestUrl.pathname.match(/^\\/trendyol\\/catalog\\/categories\\/(\\d+)\\/attributes\\/(\\d+)\\/values$/)
+    : null;
+  if (attributeValuesMatch) {
+    try {
+      const query = new URLSearchParams({ page: "0", size: "1000" });
+      const data = await callTrendyol(
+        "/integration/product/categories/" + attributeValuesMatch[1] + "/attributes/" + attributeValuesMatch[2] + "/values",
+        query,
+        env
+      );
+      return responseJson(data);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب قيم الخصائص." }, 502);
+    }
+  }
+
+  const batchMatch = request.method === "GET"
+    ? requestUrl.pathname.match(/^\\/trendyol\\/batches\\/([A-Za-z0-9-]{8,100})$/)
+    : null;
+  if (batchMatch) {
+    try {
+      const data = await callTrendyol(
+        "/integration/product/sellers/" + SELLER_ID + "/products/batch-requests/" + batchMatch[1],
+        new URLSearchParams(),
+        env
+      );
+      return responseJson(data);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر فحص نتيجة النشر." }, 502);
+    }
+  }
+
   if (requestUrl.pathname === "/trendyol/products") {
     const status = requestUrl.searchParams.get("status") || "onSale";
     if (!PRODUCT_STATUSES.has(status)) return responseJson({ error: "حالة المنتجات المطلوبة غير معروفة." }, 400);
@@ -263,6 +458,58 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       });
     } catch (error) {
       return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب المنتجات." }, 502);
+    }
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/create") {
+    let body: Record<string, unknown>;
+    try {
+      body = asRecord(await request.json());
+    } catch {
+      return responseJson({ error: "بيانات الطلب غير صالحة." }, 400);
+    }
+    if (body.confirmCreate !== true) {
+      return responseJson({ error: "لم يتم تأكيد إنشاء المنتج. أرسل confirmCreate=true بعد مراجعة كل البيانات." }, 400);
+    }
+    const validation = validateCreateItems(body.items);
+    if (validation.errors.length) return responseJson({ error: "تعذر الإرسال بسبب بيانات ناقصة أو غير صالحة.", validationErrors: validation.errors }, 400);
+
+    try {
+      const barcodes = validation.items.map((item) => asText(item.barcode));
+      const barcodeQuery = new URLSearchParams({ barcodes: barcodes.join(","), size: "100" });
+      const [approved, unapproved] = await Promise.all([
+        callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/approved", barcodeQuery, env),
+        callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/unapproved", barcodeQuery, env)
+      ]);
+      const existing = new Set([...extractProductBarcodes(approved), ...extractProductBarcodes(unapproved)]);
+      const duplicates = barcodes.filter((barcode) => existing.has(barcode));
+      if (duplicates.length) {
+        return responseJson({ error: "بعض الباركودات مستخدمة مسبقاً في منتجات معتمدة أو قيد المراجعة.", duplicateBarcodes: duplicates }, 409);
+      }
+
+      const result = await callTrendyol(
+        "/integration/product/sellers/" + SELLER_ID + "/v2/products",
+        new URLSearchParams(),
+        env,
+        { method: "POST", body: { items: validation.items } }
+      );
+      const batchRequestId = asText(result.batchRequestId);
+      if (!batchRequestId) return responseJson({ accepted: true, warning: "استقبلت ترنديول الطلب دون إرجاع batchRequestId واضح.", result }, 202);
+      return responseJson({
+        accepted: true,
+        batchRequestId,
+        status: asText(result.status) || "QUEUED",
+        itemCount: validation.items.length,
+        message: "تم إرسال المنتج إلى طابور ترنديول. هذا لا يعني أنه أصبح منشوراً بعد؛ افحص نتيجة الدفعة وحالة الموافقة."
+      }, 202);
+    } catch (error) {
+      const apiError = error as Error & { status?: number; exception?: string; detail?: string };
+      return responseJson({
+        error: error instanceof Error ? error.message : "تعذر إرسال المنتج إلى ترنديول.",
+        httpStatus: apiError.status ?? null,
+        exception: apiError.exception ?? null,
+        detail: apiError.detail ?? null
+      }, 502);
     }
   }
 
