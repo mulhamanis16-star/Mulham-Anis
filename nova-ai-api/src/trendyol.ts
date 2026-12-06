@@ -1240,7 +1240,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
   const questionsPath = requestUrl.pathname === "/trendyol/questions";
   if (request.method === "GET" && questionsPath) {
     const status = requestUrl.searchParams.get("status") || "WAITING_FOR_ANSWER";
-    const allowedQuestionStatuses = new Set(["WAITING_FOR_ANSWER", "ANSWERED", "REJECTED", "REPORTED"]);
+    const allowedQuestionStatuses = new Set(["WAITING_FOR_ANSWER", "ANSWERED", "REJECTED", "REPORTED", "UNANSWERED"]);
     if (!allowedQuestionStatuses.has(status)) return responseJson({ error: "حالة الأسئلة غير صالحة." }, 400);
     const now = Date.now();
     const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), now - 7 * 24 * 60 * 60 * 1000, 0, now);
