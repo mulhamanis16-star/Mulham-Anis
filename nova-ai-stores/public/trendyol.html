@@ -377,33 +377,29 @@
         <button id="loadBundleDraftBtn" type="button" class="secondary">تحميل مسودة البكج في النموذج</button>
       </div>
       <div class="table-wrap">
-        <table style="min-width:640px">
-          <thead><tr><th>باركود متغير اللباد الحالي</th><th>سعر اللباد + واقي المرتبة</th><th>مجموع أسعار المكونات</th><th>سعر باكج اختباري مقترح</th></tr></thead>
+        <table style="min-width:820px">
+          <thead><tr><th>المكوّن</th><th>المنتج المرجعي في متجر KUNZITA HOME</th><th>SKU متجر المصدر (Zid)</th><th>شرط المطابقة</th></tr></thead>
           <tbody>
-            <tr><td>1010303004321</td><td>370 ر.س</td><td>577 ر.س</td><td>549 ر.س</td></tr>
-            <tr><td>1010303004322</td><td>395 ر.س</td><td>602 ر.س</td><td>569 ر.س</td></tr>
-            <tr><td>1010303004323</td><td>420 ر.س</td><td>627 ر.س</td><td>599 ر.س</td></tr>
-            <tr><td>1010303004324</td><td>445 ر.س</td><td>652 ر.س</td><td>619 ر.س</td></tr>
-            <tr><td>1010303004325</td><td>470 ر.س</td><td>677 ر.س</td><td>649 ر.س</td></tr>
-            <tr><td>1010303004326</td><td>495 ر.س</td><td>702 ر.س</td><td>669 ر.س</td></tr>
-            <tr><td>1010303004327</td><td>520 ر.س</td><td>727 ر.س</td><td>699 ر.س</td></tr>
+            <tr><td>اللباد الرئيسي</td><td>لباد ميكروفايبر زاوية مطاط 14 سم</td><td dir="ltr">Z.644852.142935711</td><td>ارتفاع 14 سم، مع اختيار مقاس المرتبة المطابق</td></tr>
+            <tr><td>واقي المرتبة</td><td>واقي مرتبة سرير منشفة عازل للماء بحواف مطاطية</td><td dir="ltr">Z.644852.6750739999997616637</td><td>قطعة واحدة بالمقاس نفسه للباد</td></tr>
+            <tr><td>طقم المخدات</td><td>مخدة فندقية فاخرة 50×75 سم — عدد 2</td><td dir="ltr">Z.644852.552584266</td><td>طقم من قطعتين، مقاس 50×75 سم</td></tr>
+            <tr><td>واقيات المخدات</td><td>واقي مخدة ضد السوائل — 50×75 سم</td><td dir="ltr">Z.644852.14066259999996424807</td><td>قطعتان، واحدة لكل مخدة، مع سحاب مخفي</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="status">الحساب يضيف 118 ر.س لطقم المخدتين و89 ر.س لطقم واقيي المخدات. الأسعار الاختبارية تخفّض مجموع أسعار العرض بنحو 4–6% فقط؛ لا تعتمدها قبل احتساب تكلفة المكونات وعمولة ترنديول والشحن والخصومات.</div>
-      <div class="note">ترتيب الباركودات بالجدول لا يحدد مقاس المرتبة. بعد تحديث الصفحة ستظهر خصائص المتغيرات بجانب كل باركود في جدول المنتجات لمطابقة السعر مع المقاس قبل إنشاء البكج.</div>
+      <div class="status">مجموع البكج 6 قطع فعلية: لباد واحد + واقي مرتبة واحد + مخدتان + واقيا مخدات. الأرقام أعلاه رموز SKU من متجر Zid وليست باركودات ترنديول. الباركود والمخزون والسعر يجب قراءتها من حساب البائع قبل إعداد دفعة النشر.</div>
+      <div class="note">لن أستخدم أرقام الباركود التجريبية السابقة أو أسعارها الثابتة. زر المطابقة التالي يبحث في المنتجات المعتمدة لدى البائع ويعرض الباركودات والمقاسات والمخزون والأسعار الموجودة فعلاً في ترنديول.</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
-        <button id="matchBundleVariantsBtn" type="button" class="secondary">استخراج مقاسات متغيرات اللباد الحالية</button>
-        <span id="bundleVariantsStatus" class="muted">سيتم البحث بالباركودات السبعة من المنتج الحالي مع واقي المرتبة.</span>
+        <button id="matchBundleVariantsBtn" type="button" class="secondary">مطابقة مكونات البكج مع منتجات ترنديول</button>
+        <span id="bundleVariantsStatus" class="muted">أدخل رمز لوحة التحكم وافحص الاتصال أولاً.</span>
       </div>
       <div class="table-wrap">
-        <table style="min-width:620px">
-          <thead><tr><th>باركود المكوّن الحالي</th><th>خصائص ومقاس المتغير في ترنديول</th><th>المخزون</th><th>السعر</th></tr></thead>
-          <tbody id="bundleVariantsTable"><tr><td colspan="4" class="empty">اضغط زر استخراج المقاسات.</td></tr></tbody>
+        <table style="min-width:900px">
+          <thead><tr><th>المكوّن</th><th>المنتج الذي عُثر عليه</th><th>باركود المتغير</th><th>المقاس والخصائص</th><th>المخزون</th><th>سعر البيع</th><th>حالة العرض</th></tr></thead>
+          <tbody id="bundleVariantsTable"><tr><td colspan="7" class="empty">بانتظار الاتصال بترنديول.</td></tr></tbody>
         </table>
       </div>
-      <div class="note">مهم: أحدث باركود ظاهر في متجرك 101020200491 مستخدم بالفعل لمنتج لباد 14 سم، وليس باركوداً للبكج الجديد. لا نعيد استخدام أي باركود لمكوّن حالي.</div>
-    </div>
+      <div class="note">مطابقة المكوّنات لا تعني إنشاء البكج تلقائياً. يجب أن يتوفر كل مكوّن، وأن تتطابق أبعاد واقي المرتبة مع مقاس اللباد، ثم يُحسب مخزون البكج من أقل كمية متاحة بين المكوّنات بعد احتساب احتياج واقيي المخدات. لا تعتمد سعراً قبل مراجعة التكلفة والعمولة والشحن.</div>
     <div class="form-grid" style="margin-top:14px">
       <div><label for="newBarcode">الباركود *</label><input id="newBarcode" placeholder="باركود جديد غير مستخدم" autocomplete="off"></div>
       <div><label for="newModelCode">كود الموديل *</label><input id="newModelCode" placeholder="كود يجمع متغيرات المنتج"></div>
@@ -827,47 +823,87 @@
   document.getElementById("matchBundleVariantsBtn").addEventListener("click",async function(){
     const status=document.getElementById("bundleVariantsStatus");
     const table=document.getElementById("bundleVariantsTable");
-    const codes=["1010303004321","1010303004322","1010303004323","1010303004324","1010303004325","1010303004326","1010303004327"];
-    setStatus(status,"جارٍ جلب سبعة متغيرات من كتالوج ترنديول…","");
-    table.innerHTML='<tr><td colspan="4" class="empty">جارٍ التحميل</td></tr>';
+    const button=this;
+    const definitions=[
+      {key:"topper",label:"لباد ميكروفايبر 14 سم",match:function(text){return /لباد/.test(text)&&/(ميكروفايبر|مايكروفايبر)/i.test(text)&&/14\s*(?:cm|سم)/i.test(text);}},
+      {key:"mattressProtector",label:"واقي مرتبة عازل للماء",match:function(text){return /واقي مرتبة/.test(text)&&/(منشفة|عازل|الماء|سوائل)/.test(text);}},
+      {key:"pillows",label:"طقم مخدتين فندقيتين 50×75",match:function(text){return /(مخدة فندقية فاخرة|مخدتين فندقية|طقم مخدات)/.test(text)&&/50\s*[×xX*]\s*75/.test(text)&&/(عدد\s*2|قطعتين|مخدتين|طقم)/.test(text);}},
+      {key:"pillowProtectors",label:"واقي مخدة ضد السوائل 50×75",match:function(text){return /واقي مخدة/.test(text)&&/(سوائل|عازل|سحاب)/.test(text)&&/50\s*[×xX*]\s*75/.test(text);}}
+    ];
+    function attributeText(list){
+      return (Array.isArray(list)?list:[]).map(function(a){
+        return [a.attributeName,a.attributeValue,a.customAttributeValue].filter(Boolean).join(": ");
+      }).join(" · ");
+    }
+    button.disabled=true;
+    setStatus(status,"جارٍ جلب المنتجات المعتمدة من ترنديول ومطابقة مكوّنات البكج…","");
+    table.innerHTML='<tr><td colspan="7" class="empty">جارٍ تحميل المنتجات من حساب البائع.</td></tr>';
     try{
-      const data=await api("/trendyol/products?"+new URLSearchParams({status:"onSale",size:"100",page:"0",barcodes:codes.join(",")}).toString());
+      const products=[];
+      for(const productStatus of ["onSale","notOnSale"]){
+        let totalPages=1;
+        for(let page=0;page<Math.min(totalPages,10);page++){
+          const query=new URLSearchParams({status:productStatus,size:"100",page:String(page),orderByDirection:"DESC"});
+          const data=await api("/trendyol/products?"+query.toString());
+          if(page===0){
+            const reported=Number(data.totalPages);
+            totalPages=Number.isFinite(reported)&&reported>0?Math.min(reported,10):1;
+          }
+          (data.content||[]).forEach(function(product){products.push({product:product,status:productStatus});});
+        }
+      }
+      const unique=new Map();
+      products.forEach(function(entry){
+        const p=entry.product||{};
+        const key=String(p.contentId||p.productMainId||p.title||"")+":"+entry.status;
+        if(!unique.has(key))unique.set(key,entry);
+      });
       const rows=[];
-      (data.content||[]).forEach(function(product){
+      const found=new Set();
+      unique.forEach(function(entry){
+        const product=entry.product||{};
+        const baseText=[product.title,product.description,product.brand,product.category,attributeText(product.attributes)].join(" ");
         (product.variants||[]).forEach(function(variant){
-          const common=(product.attributes||[]).map(function(a){return (a.attributeName? a.attributeName+": ":"")+(a.attributeValue||a.customAttributeValue||"");}).filter(Boolean);
-          const specific=(variant.attributes||[]).map(function(a){return (a.attributeName? a.attributeName+": ":"")+(a.attributeValue||a.customAttributeValue||"");}).filter(Boolean);
-          rows.push('<tr><td><strong>'+escapeHtml(variant.barcode||"—")+'</strong><span class="muted">'+escapeHtml(product.title||"")+'</span></td><td>'+escapeHtml([...common,...specific].join(" · ")||"ترنديول لم يُرجع خصائص مقاس لهذا المتغير")+'</td><td>'+escapeHtml(variant.quantity==null?"—":variant.quantity)+'</td><td>'+escapeHtml(formatMoney(variant.salePrice,"SAR"))+'</td></tr>');
+          const allText=baseText+" "+attributeText(variant.attributes);
+          definitions.forEach(function(def){
+            if(!def.match(allText))return;
+            found.add(def.key);
+            const attrs=[attributeText(product.attributes),attributeText(variant.attributes)].filter(Boolean).join(" · ");
+            const active=entry.status==="onSale"&&variant.onSale===true;
+            rows.push({key:def.key,label:def.label,title:product.title||"—",barcode:variant.barcode||"—",attrs:attrs||"لم تُرجع ترنديول خصائص المتغير",quantity:variant.quantity,price:variant.salePrice,active:active});
+          });
         });
       });
-      table.innerHTML=rows.length?rows.join(""):'<tr><td colspan="4" class="empty">لم تُرجع ترنديول هذه الباركودات. افحص حالة المنتج أو تأكد من صلاحية أرقامها.</td></tr>';
-      setStatus(status,"تم العثور على "+rows.length+" متغيراً من أصل 7 باركودات مطلوبة.","good");
+      const order=["topper","mattressProtector","pillows","pillowProtectors"];
+      rows.sort(function(a,b){return order.indexOf(a.key)-order.indexOf(b.key);});
+      table.innerHTML=rows.length?rows.map(function(row){
+        return '<tr><td>'+escapeHtml(row.label)+'</td><td><strong>'+escapeHtml(row.title)+'</strong></td><td dir="ltr">'+escapeHtml(row.barcode)+'</td><td>'+escapeHtml(row.attrs)+'</td><td>'+escapeHtml(row.quantity==null?"—":row.quantity)+'</td><td>'+escapeHtml(formatMoney(row.price,"SAR"))+'</td><td>'+(row.active?'<span class="pill">معروض للبيع</span>':'<span class="pill">غير معروض</span>')+'</td></tr>';
+      }).join(""):'<tr><td colspan="7" class="empty">لم يتم العثور على مكوّن مطابق في المنتجات المعتمدة لدى البائع. راجع أسماء المنتجات أو حالة اعتمادها.</td></tr>';
+      const missing=definitions.filter(function(def){return !found.has(def.key);}).map(function(def){return def.label;});
+      if(missing.length){
+        setStatus(status,"اكتملت المطابقة جزئياً. تم العثور على "+found.size+" من 4 مكونات. المكونات غير المطابقة: "+missing.join("، ")+".","bad");
+      }else{
+        setStatus(status,"اكتملت المطابقة الاسمية للمكونات الأربعة. راجع المقاسات والباركود والمخزون وحالة العرض لكل متغير قبل إنشاء البكج.","good");
+      }
     }catch(error){
-      table.innerHTML='<tr><td colspan="4" class="empty">تعذر استخراج المقاسات.</td></tr>';
+      table.innerHTML='<tr><td colspan="7" class="empty">تعذر جلب بيانات المنتجات. افحص اتصال البائع ورمز لوحة التحكم.</td></tr>';
       setStatus(status,error.message,"bad");
+    }finally{
+      button.disabled=false;
     }
   });
-  const bundleTitle="باكج نوم فندقي 6 قطع | لباد 14 سم مع واقي مرتبة ومخدتين وواقيا مخدات";
-  const bundleSpecs=[
-    "عدد القطع الفعلية: 6",
-    "لباد فندقي: ارتفاع 14 سم",
-    "غطاء اللباد: قطن 100%",
-    "حشوة اللباد: مايكروفايبر",
-    "واقي مرتبة: قطعة واحدة؛ يجب مطابقة مقاسه مع متغير اللباد",
-    "مخدات فندقية: عدد 2، مقاس 50×75 سم",
-    "واقيات مخدات ضد السوائل: عدد 2، مقاس 50×75 سم",
-    "واقيات المخدات: طبقة عازلة وسحاب مخفي"
-  ].join("\n");
-  const bundleDescription="جهّز سريرك بمجموعة واحدة تضم 6 قطع فعلية من KUNZITA HOME: لباداً فندقياً بارتفاع 14 سم بغطاء قطن 100% وحشوة مايكروفايبر، مع واقي مرتبة يُطابق مقاسه مع مقاس اللباد، وطقم مخدتين فندقيتين بمقاس 50×75 سم، وطقم واقيي مخدات ضد السوائل بالمقاس نفسه مع طبقة عازلة وسحاب مخفي. يجمع هذا البكج مستلزمات الراحة والحماية في مجموعة واحدة لغرفة النوم أو غرفة الضيوف. يرجى اختيار متغير المقاس المطابق للمرتبة ومراجعة تفاصيل كل مكوّن قبل إتمام الطلب.";
+  const bundleTitle="باكج نوم وحماية 6 قطع | لباد ميكروفايبر 14 سم وواقي مرتبة ومخدات فندقية 50×75";
+  const bundleSpecs="إجمالي القطع: 6 قطع فعلية\nلباد ميكروفايبر: قطعة واحدة، ارتفاع 14 سم، وجه خارجي وحشوة مايكروفايبر، مع حواف مطاطية\nواقي المرتبة: قطعة واحدة، عازل للماء، بحواف مطاطية؛ الوجه الخارجي بوليستر بملمس المنشفة والوجه الداخلي والحشوة بوليستر\nالمخدات: قطعتان فندقيتان، مقاس 50×75 سم\nواقيات المخدات: قطعتان، مقاس 50×75 سم، قماش قطني مع طبقة عازلة وسحاب مخفي\nشرط المقاس: اختيار مقاس واحد متوافق للباد وواقي المرتبة قبل إنشاء متغير البكج";
+  const bundleDescription="اجمع مستلزمات الراحة والحماية في باكج واحد من KUNZITA HOME. يتكوّن من لباد ميكروفايبر بارتفاع 14 سم مع حواف مطاطية، وواقي مرتبة عازل للماء بحواف مطاطية، وطقم مخدتين فندقيتين بمقاس 50×75 سم، إضافة إلى واقيي مخدات بالمقاس نفسه بقماش قطني وطبقة عازلة وسحاب مخفي. يضم البكج 6 قطع فعلية: لباداً واحداً، وواقي مرتبة واحداً، ومخدتين، وواقيَي مخدات. عند اختيار المقاس، تأكد من توافق مقاس اللباد وواقي المرتبة مع مقاس سريرك؛ أما المخدات وواقياتها فمقاسها 50×75 سم."
   document.getElementById("loadBundleDraftBtn").addEventListener("click",function(){
     document.getElementById("newTitle").value=bundleTitle;
     document.getElementById("newSpecs").value=bundleSpecs;
     document.getElementById("newDescription").value=bundleDescription;
-    document.getElementById("seoSuggestions").textContent="مميزات مقترحة: لباد 14 سم بغطاء قطن 100% وحشوة مايكروفايبر · واقي مرتبة ضمن المجموعة · مخدتان 50×75 سم · واقيا مخدات 50×75 سم بطبقة عازلة وسحاب مخفي.\nكلمات البحث: باكج نوم فندقي 6 قطع، لباد سرير 14 سم، واقي مرتبة، مخدات فندقية 50×75، واقي مخدة ضد السوائل، طقم حماية السرير.";
+    document.getElementById("seoSuggestions").textContent="المميزات: لباد ميكروفايبر 14 سم بحواف مطاطية · واقي مرتبة عازل للماء · مخدتان فندقيتان 50×75 سم · واقيا مخدات 50×75 سم بطبقة عازلة وسحاب مخفي.\nكلمات البحث: باكج نوم 6 قطع، باكج حماية السرير، لباد ميكروفايبر 14 سم، لباد سرير 14 سم، واقي مرتبة عازل للماء، مخدات فندقية 50×75، واقي مخدة ضد السوائل، طقم حماية المرتبة.";
     const brand=brandRecords.find(function(item){return /kunzita\s*home|كونزيتا\s*هوم/i.test(item.label);});
     if(brand) document.getElementById("newBrand").value=String(brand.id);
-    setStatus(document.getElementById("seoStatus"),"تم تحميل مسودة البكج. راجع مطابقة المقاس والسعر والباركود والصور قبل الإرسال.","good");
-    setStatus(createStatus,"تم تحميل مسودة البكج؛ لم يتم إرسال أي شيء إلى ترنديول.","");
+    setStatus(document.getElementById("seoStatus"),"تم تحميل محتوى البكج. راجع مطابقة المقاس والمخزون والباركود والصور والسعر قبل الإرسال.","good");
+    setStatus(createStatus,"تم تحميل مسودة المحتوى فقط؛ لم يتم إرسال أي شيء إلى ترنديول. النموذج الحالي يرسل متغيراً واحداً في كل طلب.","");
   });
   let latestSeoFeatures = [];
   document.getElementById("generateSeoBtn").addEventListener("click",async function(){
