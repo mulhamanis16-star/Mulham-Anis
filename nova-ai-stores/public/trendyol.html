@@ -124,6 +124,28 @@
     </div>
   </section>
 
+  <section class="card">
+    <div class="toolbar">
+      <div>
+        <h2>رفع منتج جديد</h2>
+        <div class="sub">إرسال منتج أو متغيرات متعددة إلى ترنديول V2 بعد فحص الباركود والحقول المطلوبة.</div>
+      </div>
+      <span class="pill">يتطلب تأكيداً قبل الإرسال</span>
+    </div>
+    <label for="createPayload" style="margin-top:14px">بيانات المنتج بصيغة JSON — مصفوفة items</label>
+    <textarea id="createPayload" spellcheck="false" style="width:100%;min-height:260px;border:1px solid #d0d5dd;border-radius:10px;padding:12px;font:13px/1.7 Consolas,monospace;direction:ltr;text-align:left" placeholder='[{"barcode":"BARCODE","title":"Product title","productMainId":"MODEL-CODE","brandId":123,"categoryId":456,"quantity":10,"description":"Product description","listPrice":199,"salePrice":149,"vatRate":15,"images":[{"url":"https://example.com/image.jpg"}],"attributes":[{"attributeId":1,"attributeValueId":2}]}]'></textarea>
+    <p class="note">كل متغير يحتاج باركوداً غير مستخدم، ومعرّف علامة وفئة صحيحين، ومخزوناً وأسعاراً وصورة HTTPS وخصائص الفئة المطلوبة. لا تستخدم أرقاماً أو روابط تجريبية عند النشر.</p>
+    <label style="display:flex;align-items:center;gap:9px;margin:12px 0">
+      <input id="confirmCreate" type="checkbox" style="min-width:18px;width:18px;height:18px">
+      راجعت البيانات وأوافق على إرسال المنتج إلى ترنديول
+    </label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button id="validateCreateBtn" class="secondary">فحص صيغة البيانات</button>
+      <button id="createProductBtn" disabled>إرسال المنتج إلى ترنديول</button>
+    </div>
+    <div id="createStatus" class="status">لم يتم إرسال أي منتج.</div>
+  </section>
+
   <section class="card note">
     <strong>حماية الحساب:</strong> مفاتيح API والسر لا تُكتب في هذه الصفحة ولا تُحفظ في المتصفح. تُضاف كـ Secrets داخل إعدادات Cloudflare فقط. رمز الدخول هنا يُحفظ مؤقتاً في جلسة المتصفح. هذه النسخة للقراءة والتحليل فقط، ولن تغيّر الأسعار أو المخزون أو الحملات أو الطلبات.
   </section>
@@ -276,6 +298,70 @@
       productsTable.innerHTML = '<tr><td colspan="7" class="empty">تعذر تحميل المنتجات.</td></tr>';
     }
   }
+  const createPayload = document.getElementById("createPayload");
+  const confirmCreate = document.getElementById("confirmCreate");
+  const createProductBtn = document.getElementById("createProductBtn");
+  const createStatus = document.getElementById("createStatus");
+  const samplePayload = [{
+    barcode:"استبدل-بباركود-جديد",
+    title:"عنوان المنتج",
+    productMainId:"كود-الموديل",
+    brandId:1,
+    categoryId:1,
+    quantity:1,
+    description:"وصف المنتج",
+    listPrice:100,
+    salePrice:90,
+    vatRate:15,
+    images:[{url:"https://example.com/product.jpg"}],
+    attributes:[{attributeId:1,attributeValueId:1}]
+  }];
+  createPayload.value = JSON.stringify(samplePayload,null,2);
+  function parseCreatePayload(){
+    const parsed = JSON.parse(createPayload.value);
+    if(!Array.isArray(parsed) || parsed.length<1 || parsed.length>100) throw new Error("يجب أن تكون البيانات مصفوفة من 1 إلى 100 متغير.");
+    return parsed;
+  }
+  document.getElementById("validateCreateBtn").addEventListener("click",function(){
+    try{
+      const items=parseCreatePayload();
+      const barcodes=items.map(x=>String(x.barcode||"").trim());
+      if(barcodes.some(x=>!x)) throw new Error("يوجد باركود فارغ.");
+      if(new Set(barcodes).size!==barcodes.length) throw new Error("يوجد باركود مكرر داخل البيانات.");
+      setStatus(createStatus,"صيغة JSON سليمة مبدئياً — عدد المتغيرات: "+items.length+". سيتم إجراء التحقق الكامل من الخادم قبل الإرسال.","good");
+    }catch(error){setStatus(createStatus,error.message,"bad");}
+  });
+  confirmCreate.addEventListener("change",function(){
+    createProductBtn.disabled=!confirmCreate.checked;
+  });
+  createProductBtn.addEventListener("click",async function(){
+    if(!confirmCreate.checked) return;
+    let items;
+    try{items=parseCreatePayload();}catch(error){setStatus(createStatus,error.message,"bad");return;}
+    if(!token()){setStatus(createStatus,"أدخل رمز الدخول وافحص الاتصال أولاً.","bad");return;}
+    createProductBtn.disabled=true;
+    setStatus(createStatus,"جارٍ فحص الباركود والبيانات ثم إرسال الطلب…","");
+    try{
+      const response=await fetch(API_BASE+"/trendyol/products/create",{
+        method:"POST",
+        headers:{"Accept":"application/json","Content-Type":"application/json","X-Dashboard-Token":token()},
+        body:JSON.stringify({confirmCreate:true,items}),
+        cache:"no-store"
+      });
+      const data=await response.json().catch(function(){return {};});
+      if(!response.ok){
+        const details=(data.validationErrors||[]).join(" · ");
+        throw new Error((data.error||"فشل إرسال المنتج.")+(data.duplicateBarcodes?" — باركودات مكررة: "+data.duplicateBarcodes.join(", "):"")+(details?" — "+details:""));
+      }
+      setStatus(createStatus,(data.message||"استلمت ترنديول طلب الرفع.")+(data.batchRequestId?" رقم الدفعة: "+data.batchRequestId:"")+" — افحص حالة الدفعة قبل اعتبار المنتج منشوراً.","good");
+      confirmCreate.checked=false;
+      createProductBtn.disabled=true;
+    }catch(error){
+      setStatus(createStatus,error.message,"bad");
+      confirmCreate.checked=false;
+      createProductBtn.disabled=true;
+    }
+  });
   document.getElementById("connectBtn").addEventListener("click",loadConnection);
   document.getElementById("ordersBtn").addEventListener("click",loadOrders);
   document.getElementById("productsBtn").addEventListener("click",loadProducts);
