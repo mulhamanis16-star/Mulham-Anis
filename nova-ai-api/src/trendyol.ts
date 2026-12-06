@@ -457,6 +457,14 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       return responseJson({ error: "اتجاه ترتيب المنتجات غير صالح." }, 400);
     }
     const query = new URLSearchParams({ page: String(page), size: String(size), status, orderByDirection });
+    const barcodesParam = requestUrl.searchParams.get("barcodes");
+    if (barcodesParam) {
+      const barcodes = [...new Set(barcodesParam.split(",").map((value) => value.trim()).filter(Boolean))];
+      if (barcodes.length < 1 || barcodes.length > 100 || barcodes.some((barcode) => barcode.length > 40 || /[\\r\\n\\t]/.test(barcode))) {
+        return responseJson({ error: "قائمة الباركودات غير صالحة؛ الحد الأقصى 100 باركود." }, 400);
+      }
+      query.set("barcodes", barcodes.join(","));
+    }
     const nextPageToken = requestUrl.searchParams.get("nextPageToken");
     if (nextPageToken) query.set("nextPageToken", nextPageToken.slice(0, 2000));
     try {
