@@ -475,7 +475,7 @@
     if(missing.length) throw new Error("أكمل الحقول الإلزامية: "+missing.join("، "));
     if(!currentCategoryAttributes.length) throw new Error("لم تُحمّل خصائص الفئة. أعد اختيار الفئة وانتظر تحميل الخصائص.");
     const barcode=value("newBarcode");
-    if(barcode.length>40 || /[\\r\\n\\t]/.test(barcode)) throw new Error("الباركود يجب ألا يتجاوز 40 حرفاً أو يحتوي فواصل أسطر.");
+    if(barcode.length>40 || /[\r\n\t]/.test(barcode)) throw new Error("الباركود يجب ألا يتجاوز 40 حرفاً أو يحتوي فواصل أسطر.");
     const title=value("newTitle");
     if(title.length>100) throw new Error("عنوان المنتج يجب ألا يتجاوز 100 حرف.");
     if(value("newModelCode").length>40) throw new Error("كود الموديل يجب ألا يتجاوز 40 حرفاً.");
@@ -486,7 +486,7 @@
     if(!Number.isInteger(quantity)||quantity<0) throw new Error("المخزون يجب أن يكون عدداً صحيحاً غير سالب.");
     if(!Number.isInteger(vatRate)||vatRate<0) throw new Error("أدخل نسبة ضريبة صحيحة كعدد صحيح.");
     if(!Number.isFinite(listPrice)||!Number.isFinite(salePrice)||salePrice<=0||listPrice<salePrice) throw new Error("يجب أن يكون سعر البيع أكبر من صفر وسعر القائمة مساوياً له أو أعلى.");
-    const images=value("newImages").split(/\\r?\\n/).map(function(x){return x.trim();}).filter(Boolean);
+    const images=value("newImages").split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
     if(images.length<1||images.length>8||images.some(function(url){try{return new URL(url).protocol!=="https:";}catch(e){return true;}})) throw new Error("أدخل من 1 إلى 8 روابط صور HTTPS صحيحة، رابطاً في كل سطر.");
     const description=value("newDescription");
     if(description.length>30000) throw new Error("الوصف يتجاوز الحد الأقصى 30,000 حرف.");
