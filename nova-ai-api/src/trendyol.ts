@@ -843,7 +843,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
-  const returnApproveMatch = requestUrl.pathname.match(/^\\/trendyol\\/returns\\/([A-Za-z0-9-]{1,80})\\/approve$/);
+  const returnApproveMatch = requestUrl.pathname.match(/^\/trendyol\/returns\/([A-Za-z0-9-]{1,80})\/approve$/);
   if (request.method === "POST" && returnApproveMatch) {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات اعتماد المرتجع غير صالحة." }, 400); }
@@ -859,7 +859,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
-  const returnRejectMatch = requestUrl.pathname.match(/^\\/trendyol\\/returns\\/([A-Za-z0-9-]{1,80})\\/reject$/);
+  const returnRejectMatch = requestUrl.pathname.match(/^\/trendyol\/returns\/([A-Za-z0-9-]{1,80})\/reject$/);
   if (request.method === "POST" && returnRejectMatch) {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الاعتراض غير صالحة." }, 400); }
