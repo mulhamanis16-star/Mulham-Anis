@@ -649,7 +649,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       const row = asRecord(raw);
       const barcode = asText(row.barcode).trim();
       const prefix = "المتغير " + (index + 1) + ": ";
-      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
+      if (!barcode || barcode.length > 40 || /[\r\n\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
       if (seen.has(barcode)) errors.push(prefix + "الباركود مكرر.");
       if (barcode) seen.add(barcode);
       const clean: Record<string, unknown> = { barcode };
@@ -789,14 +789,14 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
-  const trackingMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/tracking$/);
+  const trackingMatch = requestUrl.pathname.match(/^\/trendyol\/orders\/([0-9]{1,30})\/tracking$/);
   if (request.method === "POST" && trackingMatch) {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الشحن غير صالحة." }, 400); }
     if (body.confirmTracking !== true) return responseJson({ error: "يجب تأكيد تسجيل رقم الشحنة صراحةً." }, 400);
     const cargoSenderNumber = asText(body.cargoSenderNumber).trim();
     const providerCode = asText(body.providerCode).trim();
-    if (!cargoSenderNumber || cargoSenderNumber.length > 100 || /[\\r\\n]/.test(cargoSenderNumber)) return responseJson({ error: "رقم تتبع الشحنة غير صالح." }, 400);
+    if (!cargoSenderNumber || cargoSenderNumber.length > 100 || /[\r\n]/.test(cargoSenderNumber)) return responseJson({ error: "رقم تتبع الشحنة غير صالح." }, 400);
     if (!providerCode || providerCode.length > 50 || !/^[A-Za-z0-9_-]+$/.test(providerCode)) return responseJson({ error: "رمز شركة الشحن غير صالح." }, 400);
     try {
       const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + trackingMatch[1] + "/tracking-details", new URLSearchParams(), env, { method: "PUT", body: { cargoSenderNumber, providerCode } });
@@ -806,7 +806,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
-  const cancelMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/cancel-items$/);
+  const cancelMatch = requestUrl.pathname.match(/^\/trendyol\/orders\/([0-9]{1,30})\/cancel-items$/);
   if (request.method === "POST" && cancelMatch) {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الإلغاء غير صالحة." }, 400); }
@@ -835,7 +835,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
-  const splitMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/split$/);
+  const splitMatch = requestUrl.pathname.match(/^\/trendyol\/orders\/([0-9]{1,30})\/split$/);
   if (request.method === "POST" && splitMatch) {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات تقسيم الطلب غير صالحة." }, 400); }
