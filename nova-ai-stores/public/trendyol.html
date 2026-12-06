@@ -338,6 +338,20 @@
   </section>
 
   <section class="card">
+    <h2>أرشفة المنتجات أو حذفها</h2>
+    <div class="sub">الأرشفة قابلة للعكس. الحذف نهائي ويخضع لشروط ترنديول.</div>
+    <div class="form-grid" style="margin-top:12px">
+      <div class="wide"><label for="archiveAction">الإجراء</label><select id="archiveAction"><option value="archive">أرشفة المنتجات وإخفاؤها من المتجر</option><option value="unarchive">إعادة المنتجات من الأرشيف</option><option value="delete">حذف المنتجات من ترنديول نهائياً</option></select></div>
+    </div>
+    <label for="archiveBarcodes">الباركودات — كل باركود في سطر منفصل</label>
+    <textarea id="archiveBarcodes" rows="5" dir="ltr" style="width:100%;text-align:left" placeholder="1010303004321&#10;1010303004322"></textarea>
+    <div id="archiveDeleteNote" class="note">الأرشفة تجعل المنتج غير ظاهر في المتجر لكنها لا تحذفه نهائياً. يمكنك إعادته من الأرشيف لاحقاً.</div>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmArchiveDelete" type="checkbox" style="min-width:18px;width:18px;height:18px"> أؤكد أن الباركودات والإجراء المختار صحيحان</label>
+    <button type="button" id="submitArchiveDeleteBtn" disabled>تنفيذ الإجراء</button>
+    <div id="archiveDeleteStatus" class="status">لم يتم تنفيذ أي إجراء.</div>
+  </section>
+
+  <section class="card">
     <div class="toolbar">
       <div>
         <h2>إضافة منتج جديد</h2>
@@ -1177,6 +1191,47 @@
   document.getElementById("loadFinanceBtn").addEventListener("click",function(){financePage=0;loadFinance();});
   document.getElementById("financePrevBtn").addEventListener("click",function(){if(financePage>0){financePage--;loadFinance();}});
   document.getElementById("financeNextBtn").addEventListener("click",function(){if(financePage<financeTotalPages-1){financePage++;loadFinance();}});
+  const archiveAction=document.getElementById("archiveAction");
+  const archiveDeleteNote=document.getElementById("archiveDeleteNote");
+  const archiveDeleteLabel=document.querySelector('label[for="archiveBarcodes"]');
+  const archiveDeleteButton=document.getElementById("submitArchiveDeleteBtn");
+  document.getElementById("confirmArchiveDelete").addEventListener("change",function(){archiveDeleteButton.disabled=!this.checked;});
+  archiveAction.addEventListener("change",function(){
+    if(this.value==="delete"){
+      archiveDeleteNote.textContent="تحذير: الحذف نهائي. لا تسمح ترنديول بحذف المنتج المعتمد إلا إذا كان في الأرشيف لأكثر من يوم وغير موقوف من ترنديول. قد تُرفض الطلبات التي لا تحقق الشروط.";
+      archiveDeleteLabel.textContent="الباركودات المطلوب حذفها — كل باركود في سطر منفصل";
+    }else if(this.value==="archive"){
+      archiveDeleteNote.textContent="الأرشفة تخفي المنتج من المتجر ولا تحذفه نهائياً، ويمكن إعادته من الأرشيف لاحقاً.";
+      archiveDeleteLabel.textContent="الباركودات المطلوب أرشفتها — كل باركود في سطر منفصل";
+    }else{
+      archiveDeleteNote.textContent="إلغاء الأرشفة يعيد المنتجات المؤرشفة إلى الحالة النشطة. راجع كل باركود قبل التنفيذ.";
+      archiveDeleteLabel.textContent="الباركودات المطلوب إعادتها — كل باركود في سطر منفصل";
+    }
+    document.getElementById("confirmArchiveDelete").checked=false;
+    archiveDeleteButton.disabled=true;
+  });
+  archiveDeleteButton.addEventListener("click",async function(){
+    const action=archiveAction.value;
+    const barcodes=document.getElementById("archiveBarcodes").value.split(/\r?\n/).map(function(value){return value.trim();}).filter(Boolean);
+    const status=document.getElementById("archiveDeleteStatus");
+    if(!barcodes.length||barcodes.length>1000||barcodes.some(function(code){return code.length>40;})||new Set(barcodes).size!==barcodes.length){setStatus(status,"أدخل من 1 إلى 1000 باركود غير مكرر، وطول كل واحد لا يتجاوز 40 حرفاً.","bad");return;}
+    const labels={archive:"أرشفة",unarchive:"إعادة من الأرشيف",delete:"حذف نهائي"};
+    const warning=action==="delete"?"\nالحذف نهائي ولا يمكن التراجع عنه من هذه اللوحة.":"";
+    if(!window.confirm("تأكيد "+labels[action]+" "+barcodes.length+" منتج؟"+warning))return;
+    this.disabled=true;setStatus(status,"جارٍ إرسال الإجراء إلى ترنديول…","");
+    try{
+      let data;
+      if(action==="delete"){
+        data=await apiPost("/trendyol/products/delete",{confirmDelete:true,items:barcodes.map(function(barcode){return {barcode:barcode};})});
+      }else{
+        data=await apiPost("/trendyol/products/archive-state",{confirmArchive:true,items:barcodes.map(function(barcode){return {barcode:barcode,archived:action==="archive"};})});
+      }
+      if(data.batchRequestId)document.getElementById("batchRequestId").value=data.batchRequestId;
+      setStatus(status,(data.message||"تم إرسال الطلب.")+(data.batchRequestId?" رقم الدفعة: "+data.batchRequestId:"")+" — راجع نتيجة الدفعة قبل اعتماد اكتمال الإجراء.","good");
+      document.getElementById("confirmArchiveDelete").checked=false;
+    }catch(error){setStatus(status,error.message,"bad");document.getElementById("confirmArchiveDelete").checked=false;}
+    finally{this.disabled=true;}
+  });
   function parseBulkRows(inputId,columns){
     const raw=document.getElementById(inputId).value.trim();
     if(!raw)throw new Error("أدخل سطراً واحداً على الأقل.");
