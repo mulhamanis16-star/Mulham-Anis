@@ -1024,6 +1024,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (!description || description.length > 500) return responseJson({ error: "سبب الاعتراض التفصيلي مطلوب وبحد أقصى 500 حرف." }, 400);
     const files = form.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
     if (files.length > 10 || files.some((file) => file.size > 5 * 1024 * 1024)) return responseJson({ error: "يسمح بحد أقصى 10 مرفقات، وبحجم 5 ميغابايت لكل ملف." }, 400);
+    if (!files.length && ![1651, 451, 2101].includes(reasonId)) return responseJson({ error: "هذا السبب يتطلب إرفاق صورة أو مستند داعم. لا يُسمح بدون مرفق إلا للأسباب 1651 و451 و2101." }, 400);
     try {
       const claim = await getGulfClaimById(returnRejectMatch[1], env);
       if (!claim) return responseJson({ error: "لم نعثر على المرتجع في ترنديول." }, 404);
