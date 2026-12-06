@@ -73,6 +73,7 @@ function productSummary(value: unknown): Record<string, unknown> {
     return {
       barcode: asText(variant.barcode),
       stockCode: asText(variant.stockCode),
+      sellerCreatedDate: typeof variant.sellerCreatedDate === "number" ? variant.sellerCreatedDate : null,
       onSale: variant.onSale === true,
       quantity: typeof stock.quantity === "number" ? stock.quantity : null,
       salePrice: typeof price.salePrice === "number" ? price.salePrice : null,
@@ -239,7 +240,11 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (!PRODUCT_STATUSES.has(status)) return responseJson({ error: "حالة المنتجات المطلوبة غير معروفة." }, 400);
     const page = boundedInteger(requestUrl.searchParams.get("page"), 0, 0, 99);
     const size = boundedInteger(requestUrl.searchParams.get("size"), 100, 1, 100);
-    const query = new URLSearchParams({ page: String(page), size: String(size), status });
+    const orderByDirection = (requestUrl.searchParams.get("orderByDirection") || "DESC").toUpperCase();
+    if (orderByDirection !== "ASC" && orderByDirection !== "DESC") {
+      return responseJson({ error: "اتجاه ترتيب المنتجات غير صالح." }, 400);
+    }
+    const query = new URLSearchParams({ page: String(page), size: String(size), status, orderByDirection });
     const nextPageToken = requestUrl.searchParams.get("nextPageToken");
     if (nextPageToken) query.set("nextPageToken", nextPageToken.slice(0, 2000));
     try {
