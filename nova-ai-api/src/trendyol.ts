@@ -579,22 +579,77 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/finance/payment-orders") {
+    const page = boundedInteger(requestUrl.searchParams.get("page"), 0, 0, 199);
+    const query = new URLSearchParams({ page: String(page), size: "10" });
+    try {
+      const data = await callTrendyol("/integration/finance/che/sellers/" + SELLER_ID + "/payment-order", query, env);
+      const content = asArray(data.content).map((raw) => {
+        const item = asRecord(raw);
+        return {
+          id: asText(item.id),
+          status: asText(item.status),
+          amount: typeof item.amount === "number" ? item.amount : null,
+          payoutDate: typeof item.payoutDate === "number" ? item.payoutDate : null,
+          paymentType: asText(item.paymentType),
+          regionName: asText(item.regionName),
+          regionCode: asText(item.regionCode)
+        };
+      });
+      return responseJson({
+        page,
+        size: 10,
+        totalElements: typeof data.totalElements === "number" ? data.totalElements : null,
+        totalPages: typeof data.totalPages === "number" ? data.totalPages : null,
+        content
+      });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب أوامر الدفع." }, 502);
+    }
+  }
+
   if (request.method === "GET" && requestUrl.pathname === "/trendyol/finance") {
     const service = requestUrl.searchParams.get("service") || "settlements";
     if (service !== "settlements" && service !== "otherfinancials") return responseJson({ error: "نوع التقرير المالي غير معروف." }, 400);
     const transactionType = requestUrl.searchParams.get("transactionType") || "";
-    const settlementTypes = new Set(["Sale", "Return"]);
-    const otherTypes = new Set(["PaymentOrder", "DeductionInvoices", "CreditNote", "CommissionInvocie"]);
+    const settlementTypes = new Set([
+      "Sale", "Return", "Discount", "DiscountCancel", "Coupon", "CouponCancel",
+      "ProvisionPositive", "ProvisionNegative", "ManualRefund", "ManualRefundCancel",
+      "TyDiscount", "TyDiscountCancel", "TyCoupon", "TyCouponCancel",
+      "SellerRevenuePositive", "SellerRevenueNegative", "CommissionPositive", "CommissionNegative",
+      "SellerRevenuePositiveCancel", "SellerRevenueNegativeCancel", "CommissionPositiveCancel",
+      "CommissionNegativeCancel", "DeliveryFee", "DeliveryFeeCancel", "PayByLink"
+    ]);
+    const otherTypes = new Set([
+      "Stoppage", "CashAdvance", "WireTransfer", "IncomingTransfer", "ReturnInvoice",
+      "CommissionAgreementInvoice", "PaymentOrder", "DeductionInvoices", "FinancialItem"
+    ]);
     if (!(service === "settlements" ? settlementTypes : otherTypes).has(transactionType)) return responseJson({ error: "نوع الحركة المالية غير مدعوم." }, 400);
+    const paymentOrderId = requestUrl.searchParams.get("paymentOrderId") || "";
+    const paymentDate = requestUrl.searchParams.get("paymentDate") || "";
+    if (paymentOrderId && (!/^\\d{1,30}$/.test(paymentOrderId) || Number(paymentOrderId) <= 0)) return responseJson({ error: "رقم أمر الدفع غير صالح." }, 400);
+    if (paymentOrderId && paymentDate) return responseJson({ error: "اختر أمر دفع أو تاريخ استحقاق، وليس الاثنين معاً." }, 400);
+    if (paymentDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(paymentDate)) return responseJson({ error: "صيغة تاريخ الدفع يجب أن تكون YYYY-MM-DD." }, 400);
     const now = Date.now();
-    const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), now - 7 * 24 * 60 * 60 * 1000, 0, now);
+    const defaultStart = now - 7 * 24 * 60 * 60 * 1000;
+    const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), defaultStart, 0, now);
     const endDate = boundedInteger(requestUrl.searchParams.get("endDate"), now, startDate, now);
-    if (endDate - startDate > 15 * 24 * 60 * 60 * 1000) return responseJson({ error: "الفترة المالية يجب ألا تتجاوز 15 يوماً." }, 400);
+    if (!paymentOrderId && !paymentDate && endDate - startDate > 15 * 24 * 60 * 60 * 1000) return responseJson({ error: "الفترة المالية يجب ألا تتجاوز 15 يوماً." }, 400);
     const page = boundedInteger(requestUrl.searchParams.get("page"), 0, 0, 199);
     const sizeParam = requestUrl.searchParams.get("size") || "500";
     if (sizeParam !== "500" && sizeParam !== "1000") return responseJson({ error: "حجم الصفحة المالية يجب أن يكون 500 أو 1000." }, 400);
     const size = Number(sizeParam);
-    const query = new URLSearchParams({ transactionType, startDate: String(startDate), endDate: String(endDate), page: String(page), size: String(size), supplierId: SELLER_ID });
+    const query = new URLSearchParams({ transactionType, page: String(page), size: String(size), supplierId: SELLER_ID });
+    if (paymentOrderId) query.set("paymentOrderId", paymentOrderId);
+    else if (paymentDate) query.set("paymentDate", paymentDate);
+    else {
+      query.set("startDate", String(startDate));
+      query.set("endDate", String(endDate));
+    }
+    if (service === "otherfinancials" && requestUrl.searchParams.get("transactionSubType") === "PlatformServiceFee") {
+      if (transactionType !== "DeductionInvoices") return responseJson({ error: "تصفية رسوم المنصة متاحة فقط ضمن فواتير الخصومات." }, 400);
+      query.set("transactionSubType", "PlatformServiceFee");
+    }
     try {
       const data = await callTrendyol("/integration/finance/che/sellers/" + SELLER_ID + "/" + service, query, env);
       const content = asArray(data.content).map((raw) => {
@@ -622,7 +677,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
           country: asText(row.country)
         };
       });
-      return responseJson({ service, transactionType, page, size, startDate, endDate, totalElements: typeof data.totalElements === "number" ? data.totalElements : null, totalPages: typeof data.totalPages === "number" ? data.totalPages : null, content });
+      return responseJson({ service, transactionType, paymentOrderId: paymentOrderId || null, paymentDate: paymentDate || null, page, size, startDate: paymentOrderId || paymentDate ? null : startDate, endDate: paymentOrderId || paymentDate ? null : endDate, totalElements: typeof data.totalElements === "number" ? data.totalElements : null, totalPages: typeof data.totalPages === "number" ? data.totalPages : null, content });
     } catch (error) {
       const apiError = error as Error & { status?: number; exception?: string; detail?: string };
       return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب التقرير المالي.", httpStatus: apiError.status ?? null, exception: apiError.exception ?? null, detail: apiError.detail ?? null }, 502);
