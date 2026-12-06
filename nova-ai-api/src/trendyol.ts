@@ -22,7 +22,7 @@ function responseJson(data: unknown, status = 200): Response {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
       "Access-Control-Allow-Headers": "Accept, Content-Type, X-Dashboard-Token",
       "Access-Control-Max-Age": "86400",
       "Cache-Control": "no-store",
@@ -129,7 +129,7 @@ function orderSummary(value: unknown): Record<string, unknown> {
       stockCode: asText(line.stockCode),
       quantity: typeof line.quantity === "number" ? line.quantity : null,
       unitPrice: typeof line.lineUnitPrice === "number" ? line.lineUnitPrice : null,
-      status: asText(line.orderLineItemStatusName)
+      status: asText(line.orderLineItemStatusName),\n      lineId: typeof line.lineId === "number" ? line.lineId : null
     };
   });
   // Deliberately omit customer names, phone numbers, email, addresses, identity data,
@@ -153,7 +153,7 @@ async function callTrendyol(
   path: string,
   query: URLSearchParams,
   env: TrendyolEnv,
-  options: { method?: "GET" | "POST"; body?: unknown } = {}
+  options: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {}
 ): Promise<Record<string, unknown>> {
   const apiKey = env.TRENDYOL_API_KEY?.trim() || "";
   const apiSecret = env.TRENDYOL_API_SECRET?.trim() || "";
@@ -171,11 +171,11 @@ async function callTrendyol(
     "storeFrontCode": STORE_FRONT_CODE,
     "Accept-Language": "ar"
   };
-  if (method === "POST") headers["Content-Type"] = "application/json";
+  if (method === "POST" || method === "PUT") headers["Content-Type"] = "application/json";
   const upstream = await fetch(url, {
     method,
     headers,
-    body: method === "POST" ? JSON.stringify(options.body ?? {}) : undefined,
+    body: method === "POST" || method === "PUT" ? JSON.stringify(options.body ?? {}) : undefined,
     cache: "no-store"
   });
 
@@ -282,7 +282,7 @@ function validateCreateItems(rawItems: unknown): { items: Record<string, unknown
 }
 
 export async function handleTrendyolRequest(request: Request, env: TrendyolEnv): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "POST") {
+  if (request.method !== "GET" && request.method !== "POST" && request.method !== "PUT") {
     return responseJson({ error: "الطريقة غير مدعومة." }, 405);
   }
 
@@ -604,6 +604,89 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       return responseJson({ hasMore: data.hasMore === true, nextCursor: asText(data.nextCursor), size: typeof data.size === "number" ? data.size : size, startDate, endDate, content: asArray(data.content).map(orderSummary) });
     } catch (error) {
       return responseJson({ error: error instanceof Error ? error.message : "تعذرت مزامنة الطلبات." }, 502);
+    }
+  }
+
+  const orderStatusMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/status$/);
+  if (request.method === "POST" && orderStatusMatch) {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); }
+    catch { return responseJson({ error: "بيانات الطلب غير صالحة." }, 400); }
+    if (body.confirmAction !== true) return responseJson({ error: "يجب تأكيد تحديث حالة الطلب صراحةً." }, 400);
+    const status = asText(body.status);
+    if (status !== "Picking" && status !== "Invoiced") return responseJson({ error: "يمكن إرسال حالة قيد التجهيز أو تمت الفوترة فقط." }, 400);
+    const params: Record<string, unknown> = {};
+    if (status === "Invoiced" && body.invoiceNumber !== undefined) {
+      const invoiceNumber = asText(body.invoiceNumber).trim();
+      if (!invoiceNumber || invoiceNumber.length > 100) return responseJson({ error: "رقم الفاتورة غير صالح." }, 400);
+      params.invoiceNumber = invoiceNumber;
+    }
+    const payload: Record<string, unknown> = { status, params };
+    if (Array.isArray(body.lines)) {
+      if (body.lines.length > 100) return responseJson({ error: "عدد أسطر الطلب غير صالح." }, 400);
+      const lines = body.lines.map((raw) => {
+        const row = asRecord(raw);
+        return { lineId: Number(row.lineId), quantity: Number(row.quantity) };
+      });
+      if (lines.some((line) => !Number.isInteger(line.lineId) || line.lineId <= 0 || !Number.isInteger(line.quantity) || line.quantity <= 0)) {
+        return responseJson({ error: "بيانات أسطر الطلب غير صالحة." }, 400);
+      }
+      payload.lines = lines;
+    }
+    try {
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + orderStatusMatch[1], new URLSearchParams(), env, { method: "PUT", body: payload });
+      return responseJson({ success: true, message: "تم إرسال تحديث حالة الحزمة إلى ترنديول.", result });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تحديث حالة الطلب." }, 502);
+    }
+  }
+
+  const questionsPath = requestUrl.pathname === "/trendyol/questions";
+  if (request.method === "GET" && questionsPath) {
+    const status = requestUrl.searchParams.get("status") || "WAITING_FOR_ANSWER";
+    const allowedQuestionStatuses = new Set(["WAITING_FOR_ANSWER", "WAITING_FOR_APPROVE", "ANSWERED", "REPORTED", "REJECTED", "UNANSWERED"]);
+    if (!allowedQuestionStatuses.has(status)) return responseJson({ error: "حالة الأسئلة غير صالحة." }, 400);
+    const now = Date.now();
+    const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), now - 7 * 24 * 60 * 60 * 1000, 0, now);
+    const endDate = boundedInteger(requestUrl.searchParams.get("endDate"), now, startDate, now);
+    if (endDate - startDate > 14 * 24 * 60 * 60 * 1000) return responseJson({ error: "نطاق الأسئلة يجب ألا يتجاوز 14 يوماً." }, 400);
+    const page = boundedInteger(requestUrl.searchParams.get("page"), 0, 0, 199);
+    const size = boundedInteger(requestUrl.searchParams.get("size"), 50, 1, 50);
+    const query = new URLSearchParams({ supplierId: SELLER_ID, status, startDate: String(startDate), endDate: String(endDate), page: String(page), size: String(size), orderByField: "CreatedDate", orderByDirection: "DESC" });
+    try {
+      const data = await callTrendyol("/integration/qna/sellers/" + SELLER_ID + "/questions/filter", query, env);
+      const content = asArray(data.content).map((raw) => {
+        const item = asRecord(raw);
+        const answer = asRecord(item.answer);
+        return {
+          id: item.id ?? null,
+          text: asText(item.text),
+          productName: asText(item.productName),
+          status: asText(item.status),
+          creationDate: typeof item.creationDate === "number" ? item.creationDate : null,
+          answerText: asText(answer.text),
+          answerStatus: asText(answer.status)
+        };
+      });
+      return responseJson({ totalElements: typeof data.totalElements === "number" ? data.totalElements : null, totalPages: typeof data.totalPages === "number" ? data.totalPages : null, page, size, content });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب أسئلة العملاء." }, 502);
+    }
+  }
+
+  const answerMatch = requestUrl.pathname.match(/^\\/trendyol\\/questions\\/([0-9]{1,30})\\/answer$/);
+  if (request.method === "POST" && answerMatch) {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); }
+    catch { return responseJson({ error: "بيانات الرد غير صالحة." }, 400); }
+    if (body.confirmAnswer !== true) return responseJson({ error: "يجب تأكيد إرسال الرد صراحةً." }, 400);
+    const answer = asText(body.text).trim();
+    if (answer.length < 10 || answer.length > 2000) return responseJson({ error: "يجب أن يكون الرد بين 10 و2000 حرف." }, 400);
+    try {
+      const result = await callTrendyol("/integration/qna/sellers/" + SELLER_ID + "/questions/" + answerMatch[1] + "/answers", new URLSearchParams(), env, { method: "POST", body: { text: answer } });
+      return responseJson({ success: true, message: "أُرسل الرد إلى ترنديول للمراجعة والنشر.", result });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر إرسال الرد." }, 502);
     }
   }
 
