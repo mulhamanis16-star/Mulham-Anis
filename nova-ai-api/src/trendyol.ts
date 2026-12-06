@@ -815,16 +815,17 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (![500, 501, 502, 503, 504, 505, 506].includes(reasonId)) return responseJson({ error: "سبب الإلغاء غير معروف." }, 400);
     if (!Array.isArray(body.lines) || body.lines.length < 1 || body.lines.length > 100) return responseJson({ error: "حدد سطراً واحداً على الأقل للإلغاء." }, 400);
     const seen = new Set<number>();
-    const lines = body.lines.map((raw, index) => {
-      const row = asRecord(raw);
+    const lines: { lineId: number; quantity: number }[] = [];
+    for (let index = 0; index < body.lines.length; index += 1) {
+      const row = asRecord(body.lines[index]);
       const lineId = Number(row.lineId);
       const quantity = Number(row.quantity);
       if (!Number.isSafeInteger(lineId) || lineId <= 0 || !Number.isInteger(quantity) || quantity <= 0 || seen.has(lineId)) {
-        throw new Error("بيانات السطر " + (index + 1) + " غير صالحة أو مكررة.");
+        return responseJson({ error: "بيانات السطر " + (index + 1) + " غير صالحة أو مكررة." }, 400);
       }
       seen.add(lineId);
-      return { lineId, quantity };
-    });
+      lines.push({ lineId, quantity });
+    }
     const shouldKeepPreviousStatus = body.shouldKeepPreviousStatus === true;
     try {
       const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + cancelMatch[1] + "/items/unsupplied", new URLSearchParams(), env, { method: "PUT", body: { lines, reasonId, shouldKeepPreviousStatus } });
