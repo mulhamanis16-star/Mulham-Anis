@@ -795,11 +795,11 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     catch { return responseJson({ error: "تعذر قراءة ملف الفاتورة." }, 400); }
     const packageId = asText(form.get("shipmentPackageId")).trim();
     const invoiceFile = form.get("file");
-    if (!/^\\d{1,30}$/.test(packageId)) return responseJson({ error: "رقم حزمة الطلب غير صالح." }, 400);
+    if (!/^\d{1,30}$/.test(packageId)) return responseJson({ error: "رقم حزمة الطلب غير صالح." }, 400);
     if (!(invoiceFile instanceof File)) return responseJson({ error: "اختر ملف الفاتورة أولاً." }, 400);
     if (invoiceFile.size < 1 || invoiceFile.size > 10 * 1024 * 1024) return responseJson({ error: "يجب أن يكون حجم الفاتورة أكبر من صفر ولا يتجاوز 10 ميغابايت." }, 400);
     const filename = invoiceFile.name.toLowerCase();
-    const extensionAllowed = /\\.(pdf|jpe?g|png)$/.test(filename);
+    const extensionAllowed = /\.(pdf|jpe?g|png)$/.test(filename);
     const mimeAllowed = ["application/pdf", "image/jpeg", "image/png"].includes(invoiceFile.type);
     if (!extensionAllowed || !mimeAllowed) return responseJson({ error: "صيغة الفاتورة يجب أن تكون PDF أو JPG أو PNG." }, 400);
     const apiKey = env.TRENDYOL_API_KEY?.trim() || "";
