@@ -39,6 +39,16 @@
     .empty{padding:22px;text-align:center;color:#667085}
     @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){body{padding:12px}.grid{grid-template-columns:1fr}.card{padding:14px}h1{font-size:21px}}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .form-grid>div{min-width:0}
+    .form-grid .wide{grid-column:1/-1}
+    .form-grid input,.form-grid select,.form-grid textarea,#categoryAttributes input,#categoryAttributes select{width:100%;min-width:0;max-width:100%}
+    textarea{font:inherit;border:1px solid #d0d5dd;border-radius:9px;padding:10px;background:#fff;resize:vertical}
+    .attributes-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+    .attribute-card{border:1px solid #e5e7eb;border-radius:10px;padding:12px;min-width:0}
+    .attribute-card small{display:block;color:#667085;margin-top:5px}
+    .divider-line{height:1px;background:#eaecf0;margin:20px 0}
+    @media(max-width:700px){.form-grid,.attributes-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}}
   </style>
 </head>
 <body>
@@ -127,23 +137,46 @@
   <section class="card">
     <div class="toolbar">
       <div>
-        <h2>رفع منتج جديد</h2>
-        <div class="sub">إرسال منتج أو متغيرات متعددة إلى ترنديول V2 بعد فحص الباركود والحقول المطلوبة.</div>
+        <h2>إضافة منتج جديد</h2>
+        <div class="sub">اختر العلامة والفئة من بيانات ترنديول، ثم أدخل تفاصيل المنتج وخصائصه المطلوبة.</div>
       </div>
-      <span class="pill">يتطلب تأكيداً قبل الإرسال</span>
+      <span class="pill">إنشاء عبر Product V2</span>
     </div>
-    <label for="createPayload" style="margin-top:14px">بيانات المنتج بصيغة JSON — مصفوفة items</label>
-    <textarea id="createPayload" spellcheck="false" style="width:100%;min-height:260px;border:1px solid #d0d5dd;border-radius:10px;padding:12px;font:13px/1.7 Consolas,monospace;direction:ltr;text-align:left" placeholder='[{"barcode":"BARCODE","title":"Product title","productMainId":"MODEL-CODE","brandId":123,"categoryId":456,"quantity":10,"description":"Product description","listPrice":199,"salePrice":149,"vatRate":15,"images":[{"url":"https://example.com/image.jpg"}],"attributes":[{"attributeId":1,"attributeValueId":2}]}]'></textarea>
-    <p class="note">كل متغير يحتاج باركوداً غير مستخدم، ومعرّف علامة وفئة صحيحين، ومخزوناً وأسعاراً وصورة HTTPS وخصائص الفئة المطلوبة. لا تستخدم أرقاماً أو روابط تجريبية عند النشر.</p>
-    <label style="display:flex;align-items:center;gap:9px;margin:12px 0">
+    <div id="catalogStatus" class="status">افحص الاتصال أولاً لتحميل العلامات والفئات.</div>
+    <div class="form-grid" style="margin-top:14px">
+      <div><label for="newBarcode">الباركود *</label><input id="newBarcode" placeholder="باركود جديد غير مستخدم" autocomplete="off"></div>
+      <div><label for="newModelCode">كود الموديل *</label><input id="newModelCode" placeholder="كود يجمع متغيرات المنتج"></div>
+      <div><label for="newTitle">عنوان المنتج *</label><input id="newTitle" maxlength="100" placeholder="عنوان المنتج — حتى 100 حرف"></div>
+      <div><label for="newBrand">العلامة التجارية *</label><select id="newBrand"><option value="">حمّل العلامات أولاً</option></select></div>
+      <div class="wide"><label for="newCategory">فئة المنتج النهائية *</label><select id="newCategory"><option value="">حمّل الفئات أولاً</option></select><div class="muted">اختر آخر مستوى من الفئة، وليس فئة رئيسية لها فئات فرعية.</div></div>
+      <div><label for="newQuantity">المخزون *</label><input id="newQuantity" type="number" min="0" step="1" placeholder="مثلاً 20"></div>
+      <div><label for="newVat">ضريبة القيمة المضافة *</label><input id="newVat" type="number" min="0" step="1" placeholder="أدخل النسبة المعتمدة"></div>
+      <div><label for="newListPrice">سعر القائمة *</label><input id="newListPrice" type="number" min="0.01" step="0.01" placeholder="بالريال السعودي"></div>
+      <div><label for="newSalePrice">سعر البيع *</label><input id="newSalePrice" type="number" min="0.01" step="0.01" placeholder="بالريال السعودي"></div>
+      <div><label for="newStockCode">رمز المخزون الداخلي</label><input id="newStockCode" placeholder="اختياري"></div>
+      <div><label for="newWeight">الوزن الحجمي</label><input id="newWeight" type="number" min="0" step="0.01" placeholder="اختياري"></div>
+      <div class="wide"><label for="newDescription">وصف المنتج *</label><textarea id="newDescription" rows="5" placeholder="اكتب وصف المنتج بتنسيق HTML أو نص واضح"></textarea></div>
+      <div class="wide"><label for="newImages">روابط صور المنتج *</label><textarea id="newImages" rows="3" dir="ltr" style="text-align:left" placeholder="https://.../image1.jpg&#10;https://.../image2.jpg"></textarea><div class="muted">كل رابط بسطر مستقل، HTTPS فقط. صور ترنديول يجب أن تكون 1200×1800 و96dpi، حتى 8 صور لكل باركود.</div></div>
+    </div>
+    <div style="margin-top:18px">
+      <div class="toolbar"><h3 style="margin:0">خصائص الفئة</h3><span class="muted">تُحمّل تلقائياً بعد اختيار الفئة</span></div>
+      <div id="categoryAttributes" class="attributes-grid"><div class="empty">اختر فئة المنتج لعرض خصائصها.</div></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:9px;margin:18px 0">
       <input id="confirmCreate" type="checkbox" style="min-width:18px;width:18px;height:18px">
-      راجعت البيانات وأوافق على إرسال المنتج إلى ترنديول
+      راجعت العنوان والوصف والسعر والمخزون والصور والخصائص، وأوافق على إرسال المنتج
     </label>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button id="validateCreateBtn" class="secondary">فحص صيغة البيانات</button>
-      <button id="createProductBtn" disabled>إرسال المنتج إلى ترنديول</button>
+    <button id="createProductBtn" disabled>إرسال المنتج إلى ترنديول</button>
+    <div id="createStatus" class="status">لن يتم إرسال المنتج قبل تأكيدك.</div>
+    <div class="divider-line"></div>
+    <div class="toolbar">
+      <div><h3 style="margin:0">متابعة دفعة الرفع</h3><div class="sub">أدخل رقم الدفعة لمعرفة نتيجة معالجة ترنديول.</div></div>
     </div>
-    <div id="createStatus" class="status">لم يتم إرسال أي منتج.</div>
+    <div class="login" style="margin-top:12px">
+      <input id="batchRequestId" placeholder="Batch Request ID" dir="ltr" style="text-align:left">
+      <button id="checkBatchBtn" class="secondary">فحص حالة الدفعة</button>
+    </div>
+    <div id="batchStatus" class="status">لم يتم فحص أي دفعة.</div>
   </section>
 
   <section class="card note">
@@ -217,7 +250,7 @@
       const data = await api("/trendyol/connection");
       setStatus(connectionStatus,"الاتصال ناجح — السوق SA — عدد المنتجات المعتمدة: " + (data.approvedProductCount == null ? "غير متاح" : data.approvedProductCount),"good");
       productCount.textContent = data.approvedProductCount == null ? "—" : data.approvedProductCount;
-      await Promise.all([loadOrders(),loadProducts(),loadLatestBarcode()]);
+      await Promise.all([loadOrders(),loadProducts(),loadLatestBarcode(),loadCatalogs()]);
       return true;
     }catch(error){
       const diagnostic = error && error.payload ? error.payload : {};
@@ -298,69 +331,228 @@
       productsTable.innerHTML = '<tr><td colspan="7" class="empty">تعذر تحميل المنتجات.</td></tr>';
     }
   }
-  const createPayload = document.getElementById("createPayload");
-  const confirmCreate = document.getElementById("confirmCreate");
   const createProductBtn = document.getElementById("createProductBtn");
   const createStatus = document.getElementById("createStatus");
-  const samplePayload = [{
-    barcode:"استبدل-بباركود-جديد",
-    title:"عنوان المنتج",
-    productMainId:"كود-الموديل",
-    brandId:1,
-    categoryId:1,
-    quantity:1,
-    description:"وصف المنتج",
-    listPrice:100,
-    salePrice:90,
-    vatRate:15,
-    images:[{url:"https://example.com/product.jpg"}],
-    attributes:[{attributeId:1,attributeValueId:1}]
-  }];
-  createPayload.value = JSON.stringify(samplePayload,null,2);
-  function parseCreatePayload(){
-    const parsed = JSON.parse(createPayload.value);
-    if(!Array.isArray(parsed) || parsed.length<1 || parsed.length>100) throw new Error("يجب أن تكون البيانات مصفوفة من 1 إلى 100 متغير.");
-    return parsed;
+  const catalogStatus = document.getElementById("catalogStatus");
+  const categoryAttributes = document.getElementById("categoryAttributes");
+  let currentCategoryAttributes = [];
+  let brandRecords = [];
+  let leafCategories = [];
+
+  function listFrom(data, keys){
+    if(Array.isArray(data)) return data;
+    for(const key of keys){ if(Array.isArray(data && data[key])) return data[key]; }
+    return [];
   }
-  document.getElementById("validateCreateBtn").addEventListener("click",function(){
+  function flattenCategories(nodes, parents){
+    const result=[];
+    (Array.isArray(nodes)?nodes:[]).forEach(function(node){
+      const name=String(node.name||node.displayName||"").trim();
+      const path=parents.concat(name).filter(Boolean);
+      const children=Array.isArray(node.subCategories)?node.subCategories:[];
+      if(children.length) result.push.apply(result,flattenCategories(children,path));
+      else if(node.id!=null && name) result.push({id:Number(node.id),label:path.join(" ← ")});
+    });
+    return result;
+  }
+  function populateSelect(select,rows,placeholder){
+    select.innerHTML="";
+    const first=document.createElement("option");
+    first.value=""; first.textContent=placeholder; select.appendChild(first);
+    rows.forEach(function(row){
+      const option=document.createElement("option");
+      option.value=String(row.id);
+      option.textContent=row.label;
+      select.appendChild(option);
+    });
+  }
+  async function loadCatalogs(){
+    setStatus(catalogStatus,"جارٍ تحميل العلامات التجارية وشجرة الفئات من ترنديول…","");
     try{
-      const items=parseCreatePayload();
-      const barcodes=items.map(x=>String(x.barcode||"").trim());
-      if(barcodes.some(x=>!x)) throw new Error("يوجد باركود فارغ.");
-      if(new Set(barcodes).size!==barcodes.length) throw new Error("يوجد باركود مكرر داخل البيانات.");
-      setStatus(createStatus,"صيغة JSON سليمة مبدئياً — عدد المتغيرات: "+items.length+". سيتم إجراء التحقق الكامل من الخادم قبل الإرسال.","good");
-    }catch(error){setStatus(createStatus,error.message,"bad");}
+      const results=await Promise.all([
+        api("/trendyol/catalog/brands"),
+        api("/trendyol/catalog/categories")
+      ]);
+      const brands=listFrom(results[0],["content","brands","items"]);
+      brandRecords=brands.map(function(b){return {id:Number(b.id||b.brandId),label:String(b.name||b.brandName||"").trim()};})
+        .filter(function(b){return Number.isInteger(b.id)&&b.id>0&&b.label;})
+        .sort(function(a,b){return a.label.localeCompare(b.label,"ar");});
+      const categoryRoots=listFrom(results[1],["categories","content","items"]);
+      leafCategories=flattenCategories(categoryRoots,[]).sort(function(a,b){return a.label.localeCompare(b.label,"ar");});
+      populateSelect(document.getElementById("newBrand"),brandRecords,"اختر العلامة التجارية");
+      populateSelect(document.getElementById("newCategory"),leafCategories,"اختر الفئة النهائية");
+      setStatus(catalogStatus,"تم تحميل "+brandRecords.length+" علامة تجارية و"+leafCategories.length+" فئة نهائية من ترنديول.","good");
+    }catch(error){
+      setStatus(catalogStatus,"تعذّر تحميل بيانات الكتالوج: "+error.message,"bad");
+    }
+  }
+  async function loadCategoryAttributes(categoryId){
+    currentCategoryAttributes=[];
+    categoryAttributes.innerHTML='<div class="empty">جارٍ تحميل خصائص الفئة…</div>';
+    try{
+      const data=await api("/trendyol/catalog/categories/"+encodeURIComponent(categoryId)+"/attributes");
+      const rows=listFrom(data,["categoryAttributes","attributes","content"]);
+      currentCategoryAttributes=rows.filter(function(row){return row && row.attribute && row.attribute.id!=null;});
+      if(!currentCategoryAttributes.length){
+        categoryAttributes.innerHTML='<div class="empty">لم تُرجع ترنديول خصائص لهذه الفئة. لا تتابع الرفع قبل التأكد من صلاحية الفئة.</div>';
+        return;
+      }
+      categoryAttributes.innerHTML="";
+      for(const item of currentCategoryAttributes){
+        const attributeId=Number(item.attribute.id);
+        const name=String(item.attribute.name||("خاصية "+attributeId));
+        const wrapper=document.createElement("div");
+        wrapper.className="attribute-card";
+        const label=document.createElement("label");
+        label.textContent=name+(item.required?" *":"");
+        label.htmlFor="attribute-"+attributeId;
+        wrapper.appendChild(label);
+        let control;
+        if(item.allowCustom===true){
+          control=document.createElement("input");
+          control.type="text";
+          control.placeholder="أدخل "+name;
+        }else{
+          control=document.createElement("select");
+          const placeholder=document.createElement("option");
+          placeholder.value=""; placeholder.textContent="اختر "+name; control.appendChild(placeholder);
+          try{
+            const valueData=await api("/trendyol/catalog/categories/"+encodeURIComponent(categoryId)+"/attributes/"+encodeURIComponent(attributeId)+"/values");
+            const values=listFrom(valueData,["content","attributeValues","values","items"]);
+            values.forEach(function(v){
+              const valueId=Number(v.attributeValueId||v.id);
+              const valueName=String(v.attributeValue||v.name||"").trim();
+              if(Number.isInteger(valueId)&&valueId>0&&valueName){
+                const option=document.createElement("option");
+                option.value=String(valueId); option.textContent=valueName; control.appendChild(option);
+              }
+            });
+          }catch(error){
+            const failed=document.createElement("option");
+            failed.value=""; failed.textContent="تعذر تحميل القيم";
+            control.appendChild(failed);
+          }
+          if(item.allowMultipleAttributeValues===true) control.multiple=true;
+        }
+        control.id="attribute-"+attributeId;
+        control.dataset.attributeId=String(attributeId);
+        control.dataset.required=item.required===true?"true":"false";
+        control.dataset.allowCustom=item.allowCustom===true?"true":"false";
+        control.dataset.multiple=item.allowMultipleAttributeValues===true?"true":"false";
+        if(item.required===true) control.required=true;
+        wrapper.appendChild(control);
+        const note=document.createElement("small");
+        note.textContent=item.slicer===true?"خاصية تقسيم منتج على ترنديول":item.varianter===true?"خاصية متغير مثل المقاس":item.required===true?"خاصية إلزامية":"خاصية اختيارية";
+        wrapper.appendChild(note);
+        categoryAttributes.appendChild(wrapper);
+      }
+    }catch(error){
+      categoryAttributes.innerHTML='<div class="empty">تعذر تحميل خصائص الفئة: '+escapeHtml(error.message)+'</div>';
+    }
+  }
+  document.getElementById("newCategory").addEventListener("change",function(){
+    if(this.value) loadCategoryAttributes(this.value);
+    else {currentCategoryAttributes=[];categoryAttributes.innerHTML='<div class="empty">اختر فئة المنتج لعرض خصائصها.</div>';}
   });
-  confirmCreate.addEventListener("change",function(){
-    createProductBtn.disabled=!confirmCreate.checked;
+  function buildProductItem(){
+    const value=function(id){return document.getElementById(id).value.trim();};
+    const requiredFields=[
+      ["newBarcode","الباركود"],["newModelCode","كود الموديل"],["newTitle","العنوان"],
+      ["newBrand","العلامة التجارية"],["newCategory","الفئة"],["newQuantity","المخزون"],
+      ["newVat","ضريبة القيمة المضافة"],["newListPrice","سعر القائمة"],["newSalePrice","سعر البيع"],
+      ["newDescription","الوصف"],["newImages","روابط الصور"]
+    ];
+    const missing=requiredFields.filter(function(pair){return !value(pair[0]);}).map(function(pair){return pair[1];});
+    if(missing.length) throw new Error("أكمل الحقول الإلزامية: "+missing.join("، "));
+    if(!currentCategoryAttributes.length) throw new Error("لم تُحمّل خصائص الفئة. أعد اختيار الفئة وانتظر تحميل الخصائص.");
+    const barcode=value("newBarcode");
+    if(barcode.length>40 || /[\\r\\n\\t]/.test(barcode)) throw new Error("الباركود يجب ألا يتجاوز 40 حرفاً أو يحتوي فواصل أسطر.");
+    const title=value("newTitle");
+    if(title.length>100) throw new Error("عنوان المنتج يجب ألا يتجاوز 100 حرف.");
+    const quantity=Number(value("newQuantity"));
+    const vatRate=Number(value("newVat"));
+    const listPrice=Number(value("newListPrice"));
+    const salePrice=Number(value("newSalePrice"));
+    if(!Number.isInteger(quantity)||quantity<0) throw new Error("المخزون يجب أن يكون عدداً صحيحاً غير سالب.");
+    if(!Number.isInteger(vatRate)||vatRate<0) throw new Error("أدخل نسبة ضريبة صحيحة كعدد صحيح.");
+    if(!Number.isFinite(listPrice)||!Number.isFinite(salePrice)||salePrice<=0||listPrice<salePrice) throw new Error("يجب أن يكون سعر البيع أكبر من صفر وسعر القائمة مساوياً له أو أعلى.");
+    const images=value("newImages").split(/\\r?\\n/).map(function(x){return x.trim();}).filter(Boolean);
+    if(images.length<1||images.length>8||images.some(function(url){try{return new URL(url).protocol!=="https:";}catch(e){return true;}})) throw new Error("أدخل من 1 إلى 8 روابط صور HTTPS صحيحة، رابطاً في كل سطر.");
+    const description=value("newDescription");
+    if(description.length>30000) throw new Error("الوصف يتجاوز الحد الأقصى 30,000 حرف.");
+    const attributes=[];
+    for(const meta of currentCategoryAttributes){
+      const id=Number(meta.attribute.id);
+      const control=document.getElementById("attribute-"+id);
+      if(!control) continue;
+      let attrValue;
+      if(meta.allowCustom===true){
+        const custom=control.value.trim();
+        if(meta.required===true&&!custom) throw new Error("الخاصية الإلزامية غير مكتملة: "+meta.attribute.name);
+        if(custom) attrValue={attributeId:id,customAttributeValue:custom};
+      }else if(control.multiple){
+        const selected=Array.from(control.selectedOptions).map(function(option){return Number(option.value);}).filter(function(n){return Number.isInteger(n)&&n>0;});
+        if(meta.required===true&&!selected.length) throw new Error("اختر قيمة الخاصية الإلزامية: "+meta.attribute.name);
+        if(selected.length) attrValue={attributeId:id,attributeValueIds:selected};
+      }else{
+        const selected=Number(control.value);
+        if(meta.required===true&&(!Number.isInteger(selected)||selected<=0)) throw new Error("اختر قيمة الخاصية الإلزامية: "+meta.attribute.name);
+        if(Number.isInteger(selected)&&selected>0) attrValue={attributeId:id,attributeValueId:selected};
+      }
+      if(attrValue) attributes.push(attrValue);
+    }
+    const item={
+      barcode:barcode,title:title,productMainId:value("newModelCode"),
+      brandId:Number(value("newBrand")),categoryId:Number(value("newCategory")),
+      quantity:quantity,description:description,listPrice:listPrice,salePrice:salePrice,
+      vatRate:vatRate,images:images.map(function(url){return {url:url};}),attributes:attributes
+    };
+    const stockCode=value("newStockCode");
+    const weight=value("newWeight");
+    if(stockCode) item.stockCode=stockCode;
+    if(weight){const n=Number(weight);if(!Number.isFinite(n)||n<0)throw new Error("الوزن الحجمي يجب أن يكون رقماً غير سالب.");item.dimensionalWeight=n;}
+    return item;
+  }
+  document.getElementById("confirmCreate").addEventListener("change",function(){
+    createProductBtn.disabled=!this.checked;
   });
   createProductBtn.addEventListener("click",async function(){
-    if(!confirmCreate.checked) return;
-    let items;
-    try{items=parseCreatePayload();}catch(error){setStatus(createStatus,error.message,"bad");return;}
+    if(!document.getElementById("confirmCreate").checked) return;
+    let item;
+    try{item=buildProductItem();}catch(error){setStatus(createStatus,error.message,"bad");return;}
     if(!token()){setStatus(createStatus,"أدخل رمز الدخول وافحص الاتصال أولاً.","bad");return;}
     createProductBtn.disabled=true;
-    setStatus(createStatus,"جارٍ فحص الباركود والبيانات ثم إرسال الطلب…","");
+    setStatus(createStatus,"جارٍ التحقق من الباركود والخصائص ثم إرسال المنتج…","");
     try{
       const response=await fetch(API_BASE+"/trendyol/products/create",{
         method:"POST",
         headers:{"Accept":"application/json","Content-Type":"application/json","X-Dashboard-Token":token()},
-        body:JSON.stringify({confirmCreate:true,items}),
-        cache:"no-store"
+        body:JSON.stringify({confirmCreate:true,items:[item]}),cache:"no-store"
       });
       const data=await response.json().catch(function(){return {};});
       if(!response.ok){
         const details=(data.validationErrors||[]).join(" · ");
-        throw new Error((data.error||"فشل إرسال المنتج.")+(data.duplicateBarcodes?" — باركودات مكررة: "+data.duplicateBarcodes.join(", "):"")+(details?" — "+details:""));
+        throw new Error((data.error||"فشل إرسال المنتج.")+(data.duplicateBarcodes?" — باركودات مستخدمة: "+data.duplicateBarcodes.join("، "):"")+(details?" — "+details:""));
       }
-      setStatus(createStatus,(data.message||"استلمت ترنديول طلب الرفع.")+(data.batchRequestId?" رقم الدفعة: "+data.batchRequestId:"")+" — افحص حالة الدفعة قبل اعتبار المنتج منشوراً.","good");
-      confirmCreate.checked=false;
+      const batchId=String(data.batchRequestId||"");
+      document.getElementById("batchRequestId").value=batchId;
+      setStatus(createStatus,(data.message||"استلمت ترنديول طلب الرفع.")+(batchId?" رقم الدفعة: "+batchId:"")+" — افحص حالة الدفعة قبل اعتبار المنتج منشوراً.","good");
+      document.getElementById("confirmCreate").checked=false;
       createProductBtn.disabled=true;
     }catch(error){
       setStatus(createStatus,error.message,"bad");
-      confirmCreate.checked=false;
+      document.getElementById("confirmCreate").checked=false;
       createProductBtn.disabled=true;
     }
+  });
+  document.getElementById("checkBatchBtn").addEventListener("click",async function(){
+    const id=document.getElementById("batchRequestId").value.trim();
+    if(!id){setStatus(document.getElementById("batchStatus"),"أدخل رقم الدفعة أولاً.","bad");return;}
+    setStatus(document.getElementById("batchStatus"),"جارٍ جلب نتيجة الدفعة…","");
+    try{
+      const data=await api("/trendyol/batches/"+encodeURIComponent(id));
+      setStatus(document.getElementById("batchStatus"),JSON.stringify(data,null,2),"good");
+    }catch(error){setStatus(document.getElementById("batchStatus"),error.message,"bad");}
   });
   document.getElementById("connectBtn").addEventListener("click",loadConnection);
   document.getElementById("ordersBtn").addEventListener("click",loadOrders);
