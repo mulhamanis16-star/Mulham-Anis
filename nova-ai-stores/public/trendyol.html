@@ -177,6 +177,43 @@
   </section>
 
   <section class="card">
+    <h2>إدارة الشحن وتقسيم الطلبات</h2>
+    <div class="sub">هذه الإجراءات تؤثر على حزم الطلبات مباشرةً. راجع رقم الحزمة ومعرّفات الأسطر من جدول الطلبات قبل الإرسال.</div>
+    <div class="divider-line"></div>
+    <h3>تسجيل رقم التتبع</h3>
+    <div class="form-grid">
+      <div><label for="trackingPackageId">رقم الحزمة</label><input id="trackingPackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
+      <div><label for="trackingNumber">رقم التتبع</label><input id="trackingNumber" dir="ltr" placeholder="رقم شركة الشحن"></div>
+      <div class="wide"><label for="trackingProviderCode">رمز شركة الشحن كما تعتمده ترنديول</label><input id="trackingProviderCode" dir="ltr" placeholder="رمز مزود الشحن"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmTracking" type="checkbox" style="min-width:18px;width:18px;height:18px"> تأكدت أن الحزمة في حالة التجهيز وأن بيانات الناقل صحيحة</label>
+    <button type="button" id="submitTrackingBtn" disabled>تسجيل رقم التتبع</button>
+    <div id="trackingStatus" class="status">لن يتم إرسال رقم التتبع قبل تأكيدك.</div>
+    <div class="divider-line"></div>
+    <h3>إلغاء كمية من سطر طلب</h3>
+    <div class="form-grid">
+      <div><label for="cancelPackageId">رقم الحزمة</label><input id="cancelPackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
+      <div><label for="cancelLineId">معرّف سطر الطلب</label><input id="cancelLineId" inputmode="numeric" placeholder="Line ID"></div>
+      <div><label for="cancelQuantity">الكمية المطلوب إلغاؤها</label><input id="cancelQuantity" type="number" min="1" step="1" placeholder="1"></div>
+      <div><label for="cancelReason">سبب الإلغاء</label><select id="cancelReason"><option value="500">نفاد المخزون</option><option value="501">تالف أو معيب</option><option value="502">السعر غير صحيح</option><option value="503">صورة أو باركود أو كمية غير صحيحة</option><option value="504">خطأ في الربط التقني</option><option value="505">شراء بكميات كبيرة</option><option value="506">قوة قاهرة</option></select></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="keepCancelStatus" type="checkbox" style="min-width:18px;width:18px;height:18px"> الحفاظ على حالة الحزمة السابقة للحزم الجديدة</label>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmCancel" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على إلغاء الكمية المحددة من الطلب</label>
+    <button type="button" id="submitCancelBtn" disabled>إرسال إلغاء الكمية</button>
+    <div id="cancelStatus" class="status">قد تنشئ ترنديول حزمة جديدة بعد إلغاء جزء من الطلب.</div>
+    <div class="divider-line"></div>
+    <h3>تقسيم حزمة الطلب</h3>
+    <div class="form-grid">
+      <div><label for="splitPackageId">رقم الحزمة</label><input id="splitPackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
+      <div><label for="splitLineIds">معرّفات الأسطر المطلوب فصلها</label><input id="splitLineIds" dir="ltr" placeholder="12345,12346"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="keepSplitStatus" type="checkbox" style="min-width:18px;width:18px;height:18px"> الحفاظ على الحالة السابقة للحزم الناتجة</label>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmSplit" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على تقسيم الحزمة وإنشاء أرقام حزم جديدة</label>
+    <button type="button" id="submitSplitBtn" disabled>إرسال طلب التقسيم</button>
+    <div id="splitStatus" class="status">راجع معرّفات الأسطر قبل إرسال التقسيم.</div>
+  </section>
+
+  <section class="card">
     <div class="toolbar">
       <div>
         <h2>المنتجات</h2>
@@ -460,7 +497,7 @@
       }else{
         ordersTable.innerHTML = data.content.map(function(order){
           const itemText = (order.lines || []).map(function(line){
-            return '<div><strong>' + escapeHtml(line.productName || "منتج") + '</strong><span class="muted">الكمية: ' + escapeHtml(line.quantity) + ' · ' + escapeHtml(line.barcode) + '</span></div>';
+            return '<div><strong>' + escapeHtml(line.productName || "منتج") + '</strong><span class="muted">الكمية: ' + escapeHtml(line.quantity) + ' · الباركود: ' + escapeHtml(line.barcode) + ' · معرّف السطر: ' + escapeHtml(line.lineId) + '</span></div>';
           }).join("");
           const nextStatus=order.status==="Created"?"Picking":order.status==="Picking"?"Invoiced":"";
           const actionLabel=nextStatus==="Picking"?"بدء التجهيز":nextStatus==="Invoiced"?"تأكيد الفاتورة":"—";
@@ -1080,6 +1117,62 @@
         return {barcode:row[0],deliveryDuration:duration};
       });
     }
+  });
+  function setupConfirmedButton(checkboxId,buttonId){
+    const checkbox=document.getElementById(checkboxId);
+    const button=document.getElementById(buttonId);
+    checkbox.addEventListener("change",function(){button.disabled=!this.checked;});
+  }
+  setupConfirmedButton("confirmTracking","submitTrackingBtn");
+  document.getElementById("submitTrackingBtn").addEventListener("click",async function(){
+    const packageId=document.getElementById("trackingPackageId").value.trim();
+    const cargoSenderNumber=document.getElementById("trackingNumber").value.trim();
+    const providerCode=document.getElementById("trackingProviderCode").value.trim();
+    const status=document.getElementById("trackingStatus");
+    if(!/^\d+$/.test(packageId)||!cargoSenderNumber||!providerCode){setStatus(status,"أدخل رقم الحزمة ورقم التتبع ورمز شركة الشحن بشكل صحيح.","bad");return;}
+    if(!window.confirm("تأكيد تسجيل رقم التتبع للحزمة "+packageId+"؟"))return;
+    this.disabled=true;setStatus(status,"جارٍ إرسال بيانات التتبع…","");
+    try{
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/tracking",{confirmTracking:true,cargoSenderNumber:cargoSenderNumber,providerCode:providerCode});
+      setStatus(status,data.message||"تم إرسال بيانات التتبع.","good");
+      document.getElementById("confirmTracking").checked=false;
+    }catch(error){setStatus(status,error.message,"bad");document.getElementById("confirmTracking").checked=false;}
+    finally{this.disabled=true;}
+  });
+  setupConfirmedButton("confirmCancel","submitCancelBtn");
+  document.getElementById("submitCancelBtn").addEventListener("click",async function(){
+    const packageId=document.getElementById("cancelPackageId").value.trim();
+    const lineId=Number(document.getElementById("cancelLineId").value);
+    const quantity=Number(document.getElementById("cancelQuantity").value);
+    const reasonId=Number(document.getElementById("cancelReason").value);
+    const status=document.getElementById("cancelStatus");
+    if(!/^\d+$/.test(packageId)||!Number.isSafeInteger(lineId)||lineId<=0||!Number.isInteger(quantity)||quantity<=0){setStatus(status,"أدخل رقم الحزمة ومعرّف السطر والكمية بشكل صحيح.","bad");return;}
+    if(!window.confirm("تأكيد إلغاء كمية "+quantity+" من السطر "+lineId+" في الحزمة "+packageId+"؟ هذا الإجراء قد ينشئ حزمة جديدة."))return;
+    this.disabled=true;setStatus(status,"جارٍ إرسال طلب الإلغاء…","");
+    try{
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/cancel-items",{confirmCancel:true,reasonId:reasonId,shouldKeepPreviousStatus:document.getElementById("keepCancelStatus").checked,lines:[{lineId:lineId,quantity:quantity}]});
+      setStatus(status,data.message||"تم إرسال طلب الإلغاء.","good");
+      document.getElementById("confirmCancel").checked=false;
+      await loadOrders();
+    }catch(error){setStatus(status,error.message,"bad");document.getElementById("confirmCancel").checked=false;}
+    finally{this.disabled=true;}
+  });
+  setupConfirmedButton("confirmSplit","submitSplitBtn");
+  document.getElementById("submitSplitBtn").addEventListener("click",async function(){
+    const packageId=document.getElementById("splitPackageId").value.trim();
+    const rawIds=document.getElementById("splitLineIds").value.trim();
+    const ids=rawIds.split(",").map(function(value){return Number(value.trim());});
+    const status=document.getElementById("splitStatus");
+    if(!/^\d+$/.test(packageId)||!rawIds||ids.some(function(id){return !Number.isSafeInteger(id)||id<=0;})||new Set(ids).size!==ids.length){setStatus(status,"أدخل رقم الحزمة ومعرّفات أسطر صحيحة ومفصولة بفواصل.","bad");return;}
+    if(!window.confirm("تأكيد تقسيم الحزمة "+packageId+" وفصل الأسطر: "+ids.join("، ")+"؟ ستنشأ أرقام حزم جديدة."))return;
+    this.disabled=true;setStatus(status,"جارٍ إرسال طلب تقسيم الحزمة…","");
+    try{
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/split",{confirmSplit:true,orderLineIds:ids,shouldKeepPreviousStatus:document.getElementById("keepSplitStatus").checked});
+      setStatus(status,data.message||"تم إرسال طلب التقسيم.","good");
+      document.getElementById("confirmSplit").checked=false;
+      await loadOrders();
+    }catch(error){setStatus(status,error.message,"bad");document.getElementById("confirmSplit").checked=false;}
+    finally{this.disabled=true;}
   });
   document.getElementById("questionsBtn").addEventListener("click",loadQuestions);
   document.getElementById("questionStatus").addEventListener("change",loadQuestions);
