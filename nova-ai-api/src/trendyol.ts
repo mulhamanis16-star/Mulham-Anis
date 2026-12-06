@@ -385,7 +385,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
   }
 
   const attributeMatch = request.method === "GET"
-    ? requestUrl.pathname.match(/^\\/trendyol\\/catalog\\/categories\\/(\\d+)\\/attributes$/)
+    ? requestUrl.pathname.match(/^\/trendyol\/catalog\/categories\/([0-9]+)\/attributes$/)
     : null;
   if (attributeMatch) {
     try {
@@ -398,7 +398,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
   }
 
   const attributeValuesMatch = request.method === "GET"
-    ? requestUrl.pathname.match(/^\\/trendyol\\/catalog\\/categories\\/(\\d+)\\/attributes\\/(\\d+)\\/values$/)
+    ? requestUrl.pathname.match(/^\/trendyol\/catalog\/categories\/([0-9]+)\/attributes\/([0-9]+)\/values$/)
     : null;
   if (attributeValuesMatch) {
     try {
@@ -415,7 +415,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
   }
 
   const batchMatch = request.method === "GET"
-    ? requestUrl.pathname.match(/^\\/trendyol\\/batches\\/([A-Za-z0-9-]{8,100})$/)
+    ? requestUrl.pathname.match(/^\/trendyol\/batches\/([A-Za-z0-9-]{8,100})$/)
     : null;
   if (batchMatch) {
     try {
