@@ -722,6 +722,24 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     });
     if (items.some((item) => item === null)) return responseJson({ error: "توجد باركودات مفقودة أو غير صالحة أو مكررة." }, 400);
     try {
+      const requestedBarcodes = items.map((item) => (item as { barcode: string }).barcode);
+      const eligible = new Set<string>();
+      for (let offset = 0; offset < requestedBarcodes.length; offset += 100) {
+        const group = requestedBarcodes.slice(offset, offset + 100);
+        const query = new URLSearchParams({ barcodes: group.join(","), page: "0", size: "100" });
+        const [archived, unapproved] = await Promise.all([
+          callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/approved", new URLSearchParams({ ...Object.fromEntries(query), status: "archived" }), env),
+          callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/unapproved", query, env)
+        ]);
+        for (const barcode of [...extractProductBarcodes(archived), ...extractProductBarcodes(unapproved)]) eligible.add(barcode);
+      }
+      const blockedBarcodes = requestedBarcodes.filter((barcode) => !eligible.has(barcode));
+      if (blockedBarcodes.length) {
+        return responseJson({
+          error: "منع الخادم الحذف لأن بعض المنتجات ليست مؤرشفة أو غير معتمدة. أرشف المنتج المعتمد أولاً وانتظر المدة التي تشترطها ترنديول.",
+          blockedBarcodes
+        }, 409);
+      }
       const result = await callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products", new URLSearchParams(), env, { method: "DELETE", body: { items } });
       return responseJson({ accepted: true, batchRequestId: asText(result.batchRequestId), itemCount: items.length, message: "استلمت ترنديول طلب الحذف. تحقق من نتيجة الدفعة؛ لا يمكن حذف المنتجات المعتمدة إلا بعد استيفاء شروط الأرشفة." }, 202);
     } catch (error) {
