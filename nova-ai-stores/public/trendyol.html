@@ -155,7 +155,17 @@
       <div><label for="newSalePrice">سعر البيع *</label><input id="newSalePrice" type="number" min="0.01" step="0.01" placeholder="بالريال السعودي"></div>
       <div><label for="newStockCode">رمز المخزون الداخلي</label><input id="newStockCode" placeholder="اختياري"></div>
       <div><label for="newWeight">الوزن الحجمي</label><input id="newWeight" type="number" min="0" step="0.01" placeholder="اختياري"></div>
-      <div class="wide"><label for="newDescription">وصف المنتج *</label><textarea id="newDescription" rows="5" placeholder="اكتب وصف المنتج بتنسيق HTML أو نص واضح"></textarea></div>
+      <div class="wide">
+        <label for="newSpecs">المواصفات المؤكدة للمنتج</label>
+        <textarea id="newSpecs" rows="4" placeholder="أدخل المقاسات والعدد والخامات والميزات المثبتة فقط، كل معلومة بوضوح"></textarea>
+        <div class="toolbar" style="margin-top:10px">
+          <button id="generateSeoBtn" type="button" class="secondary">إنشاء محتوى SEO للمنتج</button>
+          <span class="muted">التوليد لا ينشر المنتج ولا يغيّر المتجر.</span>
+        </div>
+        <div id="seoStatus" class="status">أدخل اسم المنتج ومواصفاته، ثم أنشئ المحتوى لمراجعته.</div>
+        <div id="seoSuggestions" class="note"></div>
+      </div>
+      <div class="wide"><label for="newDescription">وصف المنتج *</label><textarea id="newDescription" rows="5" placeholder="سيظهر هنا الوصف ويمكنك تعديله قبل النشر"></textarea></div>
       <div class="wide"><label for="newImages">روابط صور المنتج *</label><textarea id="newImages" rows="3" dir="ltr" style="text-align:left" placeholder="https://.../image1.jpg&#10;https://.../image2.jpg"></textarea><div class="muted">كل رابط بسطر مستقل، HTTPS فقط. صور ترنديول يجب أن تكون 1200×1800 و96dpi، حتى 8 صور لكل باركود.</div></div>
     </div>
     <div style="margin-top:18px">
@@ -331,6 +341,59 @@
       productsTable.innerHTML = '<tr><td colspan="7" class="empty">تعذر تحميل المنتجات.</td></tr>';
     }
   }
+  let latestSeoFeatures = [];
+  document.getElementById("generateSeoBtn").addEventListener("click",async function(){
+    const name=document.getElementById("newTitle").value.trim();
+    const details=document.getElementById("newSpecs").value.trim();
+    const status=document.getElementById("seoStatus");
+    const button=this;
+    if(name.length<2){setStatus(status,"اكتب اسم المنتج أولاً، ثم اطلب إنشاء المحتوى.","bad");return;}
+    button.disabled=true;
+    setStatus(status,"جارٍ إنشاء العنوان والوصف والمميزات والكلمات المفتاحية…","");
+    try{
+      const response=await fetch(API_BASE,{
+        method:"POST",
+        headers:{"Accept":"application/json","Content-Type":"application/json"},
+        body:JSON.stringify({name:name,details:details,platform:"ترينديول"}),
+        cache:"no-store"
+      });
+      const data=await response.json().catch(function(){return {};});
+      if(!response.ok) throw new Error(data.error||"تعذر إنشاء محتوى المنتج.");
+      if(typeof data.title==="string"&&data.title.trim()) document.getElementById("newTitle").value=data.title.trim().slice(0,100);
+      if(typeof data.description==="string"&&data.description.trim()) document.getElementById("newDescription").value=data.description.trim();
+      latestSeoFeatures=Array.isArray(data.features)?data.features.filter(function(x){return typeof x==="string"&&x.trim();}).slice(0,5):[];
+      const keywords=Array.isArray(data.keywords)?data.keywords.filter(function(x){return typeof x==="string"&&x.trim();}).slice(0,12):[];
+      const alternatives=Array.isArray(data.titleAlternatives)?data.titleAlternatives.filter(function(x){return typeof x==="string"&&x.trim();}).slice(0,3):[];
+      const suggestions=document.getElementById("seoSuggestions");
+      suggestions.textContent="";
+      const addLine=function(label,items){
+        if(!items.length)return;
+        const p=document.createElement("p");
+        const strong=document.createElement("strong");
+        strong.textContent=label+": ";
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(items.join(" · ")));
+        suggestions.appendChild(p);
+      };
+      addLine("مميزات مقترحة",latestSeoFeatures);
+      addLine("كلمات بحث",keywords);
+      addLine("عناوين بديلة",alternatives);
+      if(latestSeoFeatures.length){
+        const add=document.createElement("button");
+        add.type="button"; add.className="secondary"; add.textContent="إضافة المميزات إلى الوصف";
+        add.addEventListener("click",function(){
+          const current=document.getElementById("newDescription");
+          const list="<ul>"+latestSeoFeatures.map(function(item){return "<li>"+escapeHtml(item)+"</li>";}).join("")+"</ul>";
+          current.value=(current.value.trim()+"\n"+list).trim();
+          setStatus(status,"تمت إضافة المميزات إلى نهاية الوصف. راجعه قبل النشر.","good");
+        });
+        suggestions.appendChild(add);
+      }
+      setStatus(status,"تم إنشاء المحتوى. راجع العنوان والوصف والمميزات وتأكد أن كل معلومة مطابقة للمنتج قبل النشر.","good");
+    }catch(error){
+      setStatus(status,error.message,"bad");
+    }finally{button.disabled=false;}
+  });
   const createProductBtn = document.getElementById("createProductBtn");
   const createStatus = document.getElementById("createStatus");
   const catalogStatus = document.getElementById("catalogStatus");
