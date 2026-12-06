@@ -23,7 +23,7 @@ function responseJson(data: unknown, status = 200): Response {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Accept, X-Dashboard-Token",
+      "Access-Control-Allow-Headers": "Accept, Content-Type, X-Dashboard-Token",
       "Access-Control-Max-Age": "86400",
       "Cache-Control": "no-store",
       "Vary": "Origin"
@@ -538,6 +538,75 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/price-inventory") {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); }
+    catch { return responseJson({ error: "بيانات الطلب غير صالحة." }, 400); }
+    if (body.confirmUpdate !== true) return responseJson({ error: "لم يتم تأكيد التعديل. أرسل confirmUpdate=true بعد مراجعة السعر والمخزون." }, 400);
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 1000) return responseJson({ error: "يجب إرسال 1 إلى 1000 متغير في الدفعة الواحدة." }, 400);
+    const seen = new Set<string>();
+    const errors: string[] = [];
+    const items: Record<string, unknown>[] = [];
+    body.items.forEach((raw, index) => {
+      const row = asRecord(raw);
+      const barcode = asText(row.barcode).trim();
+      const prefix = "المتغير " + (index + 1) + ": ";
+      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
+      if (barcode && seen.has(barcode)) errors.push(prefix + "الباركود مكرر ضمن الدفعة.");
+      if (barcode) seen.add(barcode);
+      const clean: Record<string, unknown> = { barcode };
+      let hasUpdate = false;
+      if (row.quantity !== undefined) {
+        if (!Number.isInteger(row.quantity) || Number(row.quantity) < 0 || Number(row.quantity) > 20000) errors.push(prefix + "المخزون يجب أن يكون عدداً صحيحاً بين 0 و20000.");
+        else { clean.quantity = Number(row.quantity); hasUpdate = true; }
+      }
+      for (const key of ["salePrice", "listPrice"] as const) {
+        if (row[key] !== undefined) {
+          const value = Number(row[key]);
+          if (!Number.isFinite(value) || value <= 0) errors.push(prefix + (key === "salePrice" ? "سعر البيع" : "سعر القائمة") + " يجب أن يكون أكبر من صفر.");
+          else { clean[key] = value; hasUpdate = true; }
+        }
+      }
+      if (row.salePrice !== undefined && row.listPrice !== undefined &&
+          Number.isFinite(Number(row.salePrice)) && Number.isFinite(Number(row.listPrice)) &&
+          Number(row.listPrice) < Number(row.salePrice)) errors.push(prefix + "سعر القائمة لا يجوز أن يكون أقل من سعر البيع.");
+      if (!hasUpdate) errors.push(prefix + "أدخل قيمة واحدة على الأقل لتحديثها: المخزون أو سعر البيع أو سعر القائمة.");
+      items.push(clean);
+    });
+    if (errors.length) return responseJson({ error: "تعذر الإرسال بسبب بيانات غير صالحة.", validationErrors: errors }, 400);
+    try {
+      const result = await callTrendyol("/integration/inventory/sellers/" + SELLER_ID + "/products/price-and-inventory", new URLSearchParams(), env, { method: "POST", body: { items } });
+      return responseJson({ accepted: true, batchRequestId: asText(result.batchRequestId), itemCount: items.length, message: "استلمت ترنديول طلب تحديث السعر والمخزون. افحص نتيجة الدفعة؛ قبول الطلب لا يعني اكتمال التحديث." }, 202);
+    } catch (error) {
+      const apiError = error as Error & { status?: number; exception?: string; detail?: string };
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تحديث السعر والمخزون.", httpStatus: apiError.status ?? null, exception: apiError.exception ?? null, detail: apiError.detail ?? null }, 502);
+    }
+  }
+
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/orders/stream") {
+    const status = requestUrl.searchParams.get("status") || "";
+    if (status && !ORDER_STATUSES.has(status)) return responseJson({ error: "حالة الطلبات المطلوبة غير معروفة." }, 400);
+    const now = Date.now();
+    const defaultStart = now - 7 * 24 * 60 * 60 * 1000;
+    const startDate = boundedInteger(requestUrl.searchParams.get("lastModifiedStartDate"), defaultStart, 0, now);
+    const endDate = boundedInteger(requestUrl.searchParams.get("lastModifiedEndDate"), now, startDate, now);
+    if (endDate - startDate > 14 * 24 * 60 * 60 * 1000) return responseJson({ error: "نطاق مزامنة الطلبات يجب ألا يتجاوز 14 يوماً في كل مرة." }, 400);
+    const size = boundedInteger(requestUrl.searchParams.get("size"), 100, 1, 200);
+    const query = new URLSearchParams({ supplierId: SELLER_ID, lastModifiedStartDate: String(startDate), lastModifiedEndDate: String(endDate), size: String(size) });
+    if (status) query.set("packageItemStatuses", status);
+    const cursor = requestUrl.searchParams.get("nextCursor");
+    if (cursor) {
+      if (cursor.length > 4000 || /[\\r\\n]/.test(cursor)) return responseJson({ error: "مؤشر متابعة الطلبات غير صالح." }, 400);
+      query.set("nextCursor", cursor);
+    }
+    try {
+      const data = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/orders/stream", query, env);
+      return responseJson({ hasMore: data.hasMore === true, nextCursor: asText(data.nextCursor), size: typeof data.size === "number" ? data.size : size, startDate, endDate, content: asArray(data.content).map(orderSummary) });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذرت مزامنة الطلبات." }, 502);
+    }
+  }
+
   if (requestUrl.pathname === "/trendyol/orders") {
     const status = requestUrl.searchParams.get("status") || "";
     if (status && !ORDER_STATUSES.has(status)) return responseJson({ error: "حالة الطلبات المطلوبة غير معروفة." }, 400);
@@ -555,6 +624,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (page * size >= 10000) return responseJson({ error: "تجاوزت صفحة الطلبات حد السجلات المسموح به للاستعلام الواحد." }, 400);
 
     const query = new URLSearchParams({
+      supplierId: SELLER_ID,
       startDate: String(startDate),
       endDate: String(endDate),
       page: String(page),
@@ -566,7 +636,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
 
     try {
       const data = await callTrendyol(
-        "/integration/order/sellers/" + SELLER_ID + "/orders",
+        "/integration/order/sellers/" + SELLER_ID + "/v2/orders",
         query,
         env
       );
