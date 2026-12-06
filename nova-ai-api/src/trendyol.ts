@@ -61,6 +61,21 @@ function asText(value: unknown): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
 
+function attributeSummaries(value: unknown): Record<string, unknown>[] {
+  return asArray(value).map((rawAttribute) => {
+    const attribute = asRecord(rawAttribute);
+    return {
+      attributeId: typeof attribute.attributeId === "number" ? attribute.attributeId : null,
+      attributeName: asText(attribute.attributeName),
+      attributeValueId: typeof attribute.attributeValueId === "number" ? attribute.attributeValueId : null,
+      attributeValue: asText(attribute.attributeValue),
+      customAttributeValue: asText(attribute.customAttributeValue)
+    };
+  }).filter((attribute) =>
+    Boolean(attribute.attributeName || attribute.attributeValue || attribute.customAttributeValue)
+  );
+}
+
 function productSummary(value: unknown): Record<string, unknown> {
   const product = asRecord(value);
   const brand = asRecord(product.brand);
@@ -83,6 +98,7 @@ function productSummary(value: unknown): Record<string, unknown> {
       locked: variant.locked === true,
       archived: variant.archived === true,
       blacklisted: variant.blacklisted === true,
+      attributes: attributeSummaries(variant.attributes),
       deliveryDuration: typeof deliveryOption.deliveryDuration === "number" ? deliveryOption.deliveryDuration : null
     };
   });
@@ -98,6 +114,7 @@ function productSummary(value: unknown): Record<string, unknown> {
     brand: asText(brand.name),
     category: asText(category.name),
     images: asArray(product.images).map((image) => asText(asRecord(image).url)).filter(Boolean).slice(0, 5),
+    attributes: attributeSummaries(product.attributes),
     variants
   };
 }
