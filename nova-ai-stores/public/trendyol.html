@@ -153,6 +153,27 @@
       <span class="pill">إنشاء عبر Product V2</span>
     </div>
     <div id="catalogStatus" class="status">افحص الاتصال أولاً لتحميل العلامات والفئات.</div>
+    <div id="bundleDraftPanel" class="card" style="background:#fbfcfe;margin-top:14px">
+      <div class="toolbar">
+        <div>
+          <h3 style="margin:0">مسودة البكج الفندقي والحماية — 6 قطع</h3>
+          <div class="sub">لباد 14 سم + واقي مرتبة + مخدتان 50×75 + واقيا مخدات 50×75</div>
+        </div>
+        <button id="loadBundleDraftBtn" type="button" class="secondary">تحميل مسودة البكج في النموذج</button>
+      </div>
+      <div class="table-wrap">
+        <table style="min-width:560px">
+          <thead><tr><th>المكوّن</th><th>المنتج الحالي</th><th>السعر الحالي</th><th>الكمية بالبكج</th></tr></thead>
+          <tbody>
+            <tr><td>لباد 14 سم + واقي المرتبة</td><td>1140644960 · سبعة متغيرات</td><td>370–520 ر.س</td><td>1 مجموعة = قطعتان</td></tr>
+            <tr><td>طقم مخدتين 50×75</td><td>1129384923 · 101020300324</td><td>118 ر.س</td><td>1 طقم = قطعتان</td></tr>
+            <tr><td>طقم واقيي مخدات 50×75</td><td>1179526528 · 1010303007794</td><td>89 ر.س</td><td>1 طقم = قطعتان</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="status">مجموع أسعار القطع الحالية: 577–727 ر.س بحسب متغير اللباد وواقي المرتبة. هذا مجموع أسعار العرض للمكونات، وليس تكلفة البضاعة أو سعر بيع مربحاً مؤكداً. المطابقة بين SKU ومقاس المرتبة غير متوفرة بعد.</div>
+      <div class="note">مهم: أحدث باركود ظاهر في متجرك 101020200491 مستخدم بالفعل لمنتج لباد 14 سم، وليس باركوداً للبكج الجديد. لا نعيد استخدام أي باركود لمكوّن حالي.</div>
+    </div>
     <div class="form-grid" style="margin-top:14px">
       <div><label for="newBarcode">الباركود *</label><input id="newBarcode" placeholder="باركود جديد غير مستخدم" autocomplete="off"></div>
       <div><label for="newModelCode">كود الموديل *</label><input id="newModelCode" placeholder="كود يجمع متغيرات المنتج"></div>
@@ -350,7 +371,12 @@
       const rows = [];
       (data.content || []).forEach(function(product){
         (product.variants || []).forEach(function(variant){
-          rows.push('<tr><td><strong>' + escapeHtml(product.title || "—") + '</strong><span class="muted">معرّف المحتوى: ' + escapeHtml(product.contentId) + '</span></td><td>' + escapeHtml(product.brand || "—") + '<div class="muted">' + escapeHtml(product.category || "") + '</div></td><td>' + escapeHtml(variant.barcode || "—") + '<div class="muted">' + escapeHtml(variant.stockCode || "") + '</div></td><td>' + escapeHtml(variant.quantity == null ? "—" : variant.quantity) + '</td><td>' + escapeHtml(formatMoney(variant.salePrice,"SAR")) + '</td><td>' + escapeHtml(variant.commission == null ? "—" : variant.commission + "%") + '</td><td>' + (variant.onSale ? "معروض" : "غير معروض") + (variant.locked ? " · مقيّد" : "") + (variant.blacklisted ? " · محظور" : "") + '</td></tr>');
+          const variantDetails=(variant.attributes||[]).map(function(attr){
+            const label=String(attr.attributeName||"").trim();
+            const val=String(attr.attributeValue||attr.customAttributeValue||"").trim();
+            return (label?label+": ":"")+val;
+          }).filter(Boolean).join(" · ");
+          rows.push('<tr><td><strong>' + escapeHtml(product.title || "—") + '</strong><span class="muted">معرّف المحتوى: ' + escapeHtml(product.contentId) + '</span></td><td>' + escapeHtml(product.brand || "—") + '<div class="muted">' + escapeHtml(product.category || "") + '</div></td><td><strong>' + escapeHtml(variant.barcode || "—") + '</strong><div class="muted">' + escapeHtml(variant.stockCode || "") + '</div><div class="muted">' + escapeHtml(variantDetails || "خصائص المقاس غير متاحة") + '</div></td><td>' + escapeHtml(variant.quantity == null ? "—" : variant.quantity) + '</td><td>' + escapeHtml(formatMoney(variant.salePrice,"SAR")) + '</td><td>' + escapeHtml(variant.commission == null ? "—" : variant.commission + "%") + '</td><td>' + (variant.onSale ? "معروض" : "غير معروض") + (variant.locked ? " · مقيّد" : "") + (variant.blacklisted ? " · محظور" : "") + '</td></tr>');
         });
       });
       productsTable.innerHTML = rows.length ? rows.join("") : '<tr><td colspan="7" class="empty">لا توجد منتجات بهذه الحالة.</td></tr>';
@@ -365,6 +391,28 @@
       productsTable.innerHTML = '<tr><td colspan="7" class="empty">تعذر تحميل المنتجات.</td></tr>';
     }
   }
+  const bundleTitle="باكج نوم فندقي 6 قطع | لباد 14 سم مع واقي مرتبة ومخدتين وواقيا مخدات";
+  const bundleSpecs=[
+    "عدد القطع الفعلية: 6",
+    "لباد فندقي: ارتفاع 14 سم",
+    "غطاء اللباد: قطن 100%",
+    "حشوة اللباد: مايكروفايبر",
+    "واقي مرتبة: قطعة واحدة؛ يجب مطابقة مقاسه مع متغير اللباد",
+    "مخدات فندقية: عدد 2، مقاس 50×75 سم",
+    "واقيات مخدات ضد السوائل: عدد 2، مقاس 50×75 سم",
+    "واقيات المخدات: طبقة عازلة وسحاب مخفي"
+  ].join("\n");
+  const bundleDescription="جهّز سريرك بمجموعة واحدة تضم 6 قطع فعلية من KUNZITA HOME: لباداً فندقياً بارتفاع 14 سم بغطاء قطن 100% وحشوة مايكروفايبر، مع واقي مرتبة يُطابق مقاسه مع مقاس اللباد، وطقم مخدتين فندقيتين بمقاس 50×75 سم، وطقم واقيي مخدات ضد السوائل بالمقاس نفسه مع طبقة عازلة وسحاب مخفي. يجمع هذا البكج مستلزمات الراحة والحماية في مجموعة واحدة لغرفة النوم أو غرفة الضيوف. يرجى اختيار متغير المقاس المطابق للمرتبة ومراجعة تفاصيل كل مكوّن قبل إتمام الطلب.";
+  document.getElementById("loadBundleDraftBtn").addEventListener("click",function(){
+    document.getElementById("newTitle").value=bundleTitle;
+    document.getElementById("newSpecs").value=bundleSpecs;
+    document.getElementById("newDescription").value=bundleDescription;
+    document.getElementById("seoSuggestions").textContent="مميزات مقترحة: لباد 14 سم بغطاء قطن 100% وحشوة مايكروفايبر · واقي مرتبة ضمن المجموعة · مخدتان 50×75 سم · واقيا مخدات 50×75 سم بطبقة عازلة وسحاب مخفي.\nكلمات البحث: باكج نوم فندقي 6 قطع، لباد سرير 14 سم، واقي مرتبة، مخدات فندقية 50×75، واقي مخدة ضد السوائل، طقم حماية السرير.";
+    const brand=brandRecords.find(function(item){return /kunzita\s*home|كونزيتا\s*هوم/i.test(item.label);});
+    if(brand) document.getElementById("newBrand").value=String(brand.id);
+    setStatus(document.getElementById("seoStatus"),"تم تحميل مسودة البكج. راجع مطابقة المقاس والسعر والباركود والصور قبل الإرسال.","good");
+    setStatus(createStatus,"تم تحميل مسودة البكج؛ لم يتم إرسال أي شيء إلى ترنديول.","");
+  });
   let latestSeoFeatures = [];
   document.getElementById("generateSeoBtn").addEventListener("click",async function(){
     const name=document.getElementById("newTitle").value.trim();
