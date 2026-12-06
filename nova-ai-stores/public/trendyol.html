@@ -147,8 +147,8 @@
       <div><label for="newBarcode">الباركود *</label><input id="newBarcode" placeholder="باركود جديد غير مستخدم" autocomplete="off"></div>
       <div><label for="newModelCode">كود الموديل *</label><input id="newModelCode" placeholder="كود يجمع متغيرات المنتج"></div>
       <div><label for="newTitle">عنوان المنتج *</label><input id="newTitle" maxlength="100" placeholder="عنوان المنتج — حتى 100 حرف"></div>
-      <div><label for="newBrand">العلامة التجارية *</label><select id="newBrand"><option value="">حمّل العلامات أولاً</option></select></div>
-      <div class="wide"><label for="newCategory">فئة المنتج النهائية *</label><select id="newCategory"><option value="">حمّل الفئات أولاً</option></select><div class="muted">اختر آخر مستوى من الفئة، وليس فئة رئيسية لها فئات فرعية.</div></div>
+      <div><label for="brandSearch">ابحث عن العلامة التجارية</label><input id="brandSearch" placeholder="اكتب اسم العلامة"><label for="newBrand" style="margin-top:8px">العلامة التجارية *</label><select id="newBrand"><option value="">حمّل العلامات أولاً</option></select></div>
+      <div class="wide"><label for="categorySearch">ابحث عن الفئة</label><input id="categorySearch" placeholder="مثلاً: وسائد، أغطية سرير، لباد"><label for="newCategory" style="margin-top:8px">فئة المنتج النهائية *</label><select id="newCategory"><option value="">حمّل الفئات أولاً</option></select><div class="muted">اختر آخر مستوى من الفئة، وليس فئة رئيسية لها فئات فرعية.</div></div>
       <div><label for="newQuantity">المخزون *</label><input id="newQuantity" type="number" min="0" step="1" placeholder="مثلاً 20"></div>
       <div><label for="newVat">ضريبة القيمة المضافة *</label><input id="newVat" type="number" min="0" step="1" placeholder="أدخل النسبة المعتمدة"></div>
       <div><label for="newListPrice">سعر القائمة *</label><input id="newListPrice" type="number" min="0.01" step="0.01" placeholder="بالريال السعودي"></div>
@@ -356,6 +356,7 @@
     return result;
   }
   function populateSelect(select,rows,placeholder){
+    const previous=select.value;
     select.innerHTML="";
     const first=document.createElement("option");
     first.value=""; first.textContent=placeholder; select.appendChild(first);
@@ -365,7 +366,16 @@
       option.textContent=row.label;
       select.appendChild(option);
     });
+    if(previous && rows.some(function(row){return String(row.id)===previous;})) select.value=previous;
   }
+  function refreshCatalogFilters(){
+    const brandTerm=document.getElementById("brandSearch").value.trim().toLocaleLowerCase("ar");
+    const categoryTerm=document.getElementById("categorySearch").value.trim().toLocaleLowerCase("ar");
+    populateSelect(document.getElementById("newBrand"),brandRecords.filter(function(row){return row.label.toLocaleLowerCase("ar").includes(brandTerm);}),"اختر العلامة التجارية");
+    populateSelect(document.getElementById("newCategory"),leafCategories.filter(function(row){return row.label.toLocaleLowerCase("ar").includes(categoryTerm);}),"اختر الفئة النهائية");
+  }
+  document.getElementById("brandSearch").addEventListener("input",refreshCatalogFilters);
+  document.getElementById("categorySearch").addEventListener("input",refreshCatalogFilters);
   async function loadCatalogs(){
     setStatus(catalogStatus,"جارٍ تحميل العلامات التجارية وشجرة الفئات من ترنديول…","");
     try{
@@ -379,8 +389,7 @@
         .sort(function(a,b){return a.label.localeCompare(b.label,"ar");});
       const categoryRoots=listFrom(results[1],["categories","content","items"]);
       leafCategories=flattenCategories(categoryRoots,[]).sort(function(a,b){return a.label.localeCompare(b.label,"ar");});
-      populateSelect(document.getElementById("newBrand"),brandRecords,"اختر العلامة التجارية");
-      populateSelect(document.getElementById("newCategory"),leafCategories,"اختر الفئة النهائية");
+      refreshCatalogFilters();
       setStatus(catalogStatus,"تم تحميل "+brandRecords.length+" علامة تجارية و"+leafCategories.length+" فئة نهائية من ترنديول.","good");
     }catch(error){
       setStatus(catalogStatus,"تعذّر تحميل بيانات الكتالوج: "+error.message,"bad");
@@ -469,6 +478,7 @@
     if(barcode.length>40 || /[\\r\\n\\t]/.test(barcode)) throw new Error("الباركود يجب ألا يتجاوز 40 حرفاً أو يحتوي فواصل أسطر.");
     const title=value("newTitle");
     if(title.length>100) throw new Error("عنوان المنتج يجب ألا يتجاوز 100 حرف.");
+    if(value("newModelCode").length>40) throw new Error("كود الموديل يجب ألا يتجاوز 40 حرفاً.");
     const quantity=Number(value("newQuantity"));
     const vatRate=Number(value("newVat"));
     const listPrice=Number(value("newListPrice"));
