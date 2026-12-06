@@ -154,7 +154,7 @@ async function callTrendyol(
   path: string,
   query: URLSearchParams,
   env: TrendyolEnv,
-  options: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {}
+  options: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown } = {}
 ): Promise<Record<string, unknown>> {
   const apiKey = env.TRENDYOL_API_KEY?.trim() || "";
   const apiSecret = env.TRENDYOL_API_SECRET?.trim() || "";
@@ -172,11 +172,11 @@ async function callTrendyol(
     "storeFrontCode": STORE_FRONT_CODE,
     "Accept-Language": "ar"
   };
-  if (method === "POST" || method === "PUT") headers["Content-Type"] = "application/json";
+  if (method === "POST" || method === "PUT" || method === "DELETE") headers["Content-Type"] = "application/json";
   const upstream = await fetch(url, {
     method,
     headers,
-    body: method === "POST" || method === "PUT" ? JSON.stringify(options.body ?? {}) : undefined,
+    body: method === "POST" || method === "PUT" || method === "DELETE" ? JSON.stringify(options.body ?? {}) : undefined,
     cache: "no-store"
   });
 
@@ -586,6 +586,51 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     } catch (error) {
       const apiError = error as Error & { status?: number; exception?: string; detail?: string };
       return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب التقرير المالي.", httpStatus: apiError.status ?? null, exception: apiError.exception ?? null, detail: apiError.detail ?? null }, 502);
+    }
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/archive-state") {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الأرشفة غير صالحة." }, 400); }
+    if (body.confirmArchive !== true) return responseJson({ error: "يجب تأكيد أرشفة المنتجات أو إعادتها من الأرشيف." }, 400);
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 1000) return responseJson({ error: "يجب إرسال 1 إلى 1000 باركود." }, 400);
+    const seen = new Set<string>();
+    const errors: string[] = [];
+    const items = body.items.map((raw, index) => {
+      const row = asRecord(raw);
+      const barcode = asText(row.barcode).trim();
+      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode) || seen.has(barcode)) errors.push("السطر " + (index + 1) + ": باركود مفقود أو غير صالح أو مكرر.");
+      if (barcode) seen.add(barcode);
+      if (typeof row.archived !== "boolean") errors.push("السطر " + (index + 1) + ": حالة الأرشفة يجب أن تكون true أو false.");
+      return { barcode, archived: row.archived };
+    });
+    if (errors.length) return responseJson({ error: "تعذر تنفيذ الأرشفة.", validationErrors: errors }, 400);
+    try {
+      const result = await callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/archive-state", new URLSearchParams(), env, { method: "PUT", body: { items } });
+      return responseJson({ accepted: true, batchRequestId: asText(result.batchRequestId), itemCount: items.length, message: "استلمت ترنديول طلب الأرشفة. افحص نتيجة الدفعة." }, 202);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذرت أرشفة المنتجات." }, 502);
+    }
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/delete") {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الحذف غير صالحة." }, 400); }
+    if (body.confirmDelete !== true) return responseJson({ error: "يجب تأكيد حذف المنتجات صراحةً." }, 400);
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 1000) return responseJson({ error: "يجب إرسال 1 إلى 1000 باركود." }, 400);
+    const seen = new Set<string>();
+    const items = body.items.map((raw, index) => {
+      const barcode = asText(asRecord(raw).barcode).trim();
+      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode) || seen.has(barcode)) return null;
+      seen.add(barcode);
+      return { barcode };
+    });
+    if (items.some((item) => item === null)) return responseJson({ error: "توجد باركودات مفقودة أو غير صالحة أو مكررة." }, 400);
+    try {
+      const result = await callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products", new URLSearchParams(), env, { method: "DELETE", body: { items } });
+      return responseJson({ accepted: true, batchRequestId: asText(result.batchRequestId), itemCount: items.length, message: "استلمت ترنديول طلب الحذف. تحقق من نتيجة الدفعة؛ لا يمكن حذف المنتجات المعتمدة إلا بعد استيفاء شروط الأرشفة." }, 202);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر حذف المنتجات." }, 502);
     }
   }
 
