@@ -20,7 +20,7 @@
     button{height:42px;border:0;border-radius:9px;padding:0 16px;font:inherit;font-weight:bold;cursor:pointer;background:#f04b32;color:white}
     button.secondary{background:#eef0f3;color:#344054}
     button:disabled{opacity:.5;cursor:not-allowed}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
     .metric{padding:16px;background:#fff;border:1px solid #e5e7eb;border-radius:12px}
     .metric small{display:block;color:#667085;margin-bottom:8px}
     .metric strong{font-size:25px}
@@ -37,6 +37,7 @@
     .pill{display:inline-block;border-radius:20px;padding:4px 8px;background:#eef2ff;color:#3538cd;white-space:nowrap}
     .note{line-height:1.8;color:#475467;font-size:13px}
     .empty{padding:22px;text-align:center;color:#667085}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){body{padding:12px}.grid{grid-template-columns:1fr}.card{padding:14px}h1{font-size:21px}}
   </style>
 </head>
@@ -66,6 +67,7 @@
     <div class="metric"><small>المنتجات المعتمدة</small><strong id="productCount">—</strong></div>
     <div class="metric"><small>الطلبات ضمن آخر 7 أيام</small><strong id="orderCount">—</strong></div>
     <div class="metric"><small>عدد المنتجات المعروضة حالياً</small><strong id="visibleCount">—</strong></div>
+    <div class="metric"><small>آخر باركود أُضيف للمتجر</small><strong id="latestBarcode">—</strong><div class="muted" id="latestProductTitle">بانتظار الاتصال</div><div class="muted" id="latestBarcodeDate"></div></div>
   </div>
 
   <section class="card">
@@ -140,6 +142,9 @@
   const productCount = document.getElementById("productCount");
   const orderCount = document.getElementById("orderCount");
   const visibleCount = document.getElementById("visibleCount");
+  const latestBarcode = document.getElementById("latestBarcode");
+  const latestProductTitle = document.getElementById("latestProductTitle");
+  const latestBarcodeDate = document.getElementById("latestBarcodeDate");
 
   accessInput.value = sessionStorage.getItem(SESSION_KEY) || "";
 
@@ -190,7 +195,7 @@
       const data = await api("/trendyol/connection");
       setStatus(connectionStatus,"الاتصال ناجح — السوق SA — عدد المنتجات المعتمدة: " + (data.approvedProductCount == null ? "غير متاح" : data.approvedProductCount),"good");
       productCount.textContent = data.approvedProductCount == null ? "—" : data.approvedProductCount;
-      await Promise.all([loadOrders(),loadProducts()]);
+      await Promise.all([loadOrders(),loadProducts(),loadLatestBarcode()]);
       return true;
     }catch(error){
       const diagnostic = error && error.payload ? error.payload : {};
@@ -228,6 +233,43 @@
     }catch(error){
       setStatus(ordersStatus,error.message,"bad");
       ordersTable.innerHTML = '<tr><td colspan="5" class="empty">تعذر تحميل الطلبات.</td></tr>';
+    }
+  }
+  async function loadLatestBarcode(){
+    latestBarcode.textContent = "جارٍ البحث…";
+    latestProductTitle.textContent = "فحص جميع حالات المنتجات حسب تاريخ الإضافة";
+    latestBarcodeDate.textContent = "";
+    const statuses = ["onSale","notOnSale","locked","blacklisted","archived"];
+    let latest = null;
+    const errors = [];
+    for(const status of statuses){
+      try{
+        const query = new URLSearchParams({status:status,size:"100",page:"0",orderByDirection:"DESC"});
+        const data = await api("/trendyol/products?" + query.toString());
+        (data.content || []).forEach(function(product){
+          (product.variants || []).forEach(function(variant){
+            if(!variant.barcode || typeof variant.sellerCreatedDate !== "number") return;
+            if(!latest || variant.sellerCreatedDate > latest.createdDate){
+              latest = {
+                barcode: variant.barcode,
+                title: product.title || "اسم المنتج غير متاح",
+                createdDate: variant.sellerCreatedDate,
+                status: status
+              };
+            }
+          });
+        });
+      }catch(error){
+        errors.push(status + ": " + error.message);
+      }
+    }
+    if(latest){
+      latestBarcode.textContent = latest.barcode;
+      latestProductTitle.textContent = latest.title;
+      latestBarcodeDate.textContent = "تاريخ الإضافة: " + formatDate(latest.createdDate);
+    }else{
+      latestBarcode.textContent = "غير متاح";
+      latestProductTitle.textContent = errors.length ? errors.join(" | ") : "لم يظهر باركود بتاريخ إضافة";
     }
   }
   async function loadProducts(){
