@@ -56,7 +56,7 @@
   <header>
     <div>
       <h1>KUNZITA HOME — لوحة ترنديول</h1>
-      <div class="sub">معرّف البائع 1173055 · سوق السعودية SA · عرض للقراءة فقط</div>
+      <div class="sub">معرّف البائع 1173055 · سوق السعودية SA · قراءة البيانات وإنشاء المنتجات</div>
     </div>
     <a href="https://partner.trendyol.com/" target="_blank" rel="noreferrer">فتح لوحة البائع الأصلية</a>
   </header>
@@ -107,6 +107,11 @@
       <table><thead><tr><th>رقم الطلب</th><th>الحالة</th><th>التاريخ</th><th>المنتجات</th><th>القيمة</th></tr></thead>
       <tbody id="ordersTable"><tr><td colspan="5" class="empty">بانتظار الاتصال</td></tr></tbody></table>
     </div>
+    <div class="toolbar" style="margin-top:12px">
+      <button id="ordersPrevBtn" class="secondary" disabled>الطلبات الأقدم</button>
+      <span id="ordersPageInfo" class="muted">الصفحة 1 من 1</span>
+      <button id="ordersNextBtn" class="secondary" disabled>الطلبات الأحدث</button>
+    </div>
   </section>
 
   <section class="card">
@@ -131,6 +136,11 @@
     <div class="table-wrap">
       <table><thead><tr><th>المنتج</th><th>العلامة / الفئة</th><th>الباركود</th><th>المخزون</th><th>السعر</th><th>العمولة</th><th>الحالة</th></tr></thead>
       <tbody id="productsTable"><tr><td colspan="7" class="empty">بانتظار الاتصال</td></tr></tbody></table>
+    </div>
+    <div class="toolbar" style="margin-top:12px">
+      <button id="productsPrevBtn" class="secondary" disabled>الصفحة السابقة</button>
+      <span id="productsPageInfo" class="muted">الصفحة 1 من 1</span>
+      <button id="productsNextBtn" class="secondary" disabled>الصفحة التالية</button>
     </div>
   </section>
 
@@ -190,7 +200,7 @@
   </section>
 
   <section class="card note">
-    <strong>حماية الحساب:</strong> مفاتيح API والسر لا تُكتب في هذه الصفحة ولا تُحفظ في المتصفح. تُضاف كـ Secrets داخل إعدادات Cloudflare فقط. رمز الدخول هنا يُحفظ مؤقتاً في جلسة المتصفح. هذه النسخة للقراءة والتحليل فقط، ولن تغيّر الأسعار أو المخزون أو الحملات أو الطلبات.
+    <strong>حماية الحساب:</strong> مفاتيح API والسر لا تُكتب في هذه الصفحة ولا تُحفظ في المتصفح. تُضاف كـ Secrets داخل إعدادات Cloudflare فقط. رمز الدخول هنا يُحفظ مؤقتاً في جلسة المتصفح. تتيح اللوحة قراءة بيانات المتجر وإنشاء منتجات جديدة بعد مراجعتك وتأكيدك. لا تغيّر أسعار المنتجات الموجودة أو مخزونها ولا تعدّل الحملات أو الطلبات.
   </section>
 </div>
 
@@ -210,6 +220,10 @@
   const latestBarcode = document.getElementById("latestBarcode");
   const latestProductTitle = document.getElementById("latestProductTitle");
   const latestBarcodeDate = document.getElementById("latestBarcodeDate");
+  let ordersPage=0;
+  let productsPage=0;
+  let ordersTotalPages=1;
+  let productsTotalPages=1;
 
   accessInput.value = sessionStorage.getItem(SESSION_KEY) || "";
 
@@ -280,7 +294,7 @@
     ordersTable.innerHTML = '<tr><td colspan="5" class="empty">جارٍ التحميل</td></tr>';
     try{
       const status = document.getElementById("orderStatus").value;
-      const query = new URLSearchParams({size:"50",page:"0"});
+      const query = new URLSearchParams({size:"50",page:String(ordersPage)});
       if(status) query.set("status",status);
       const data = await api("/trendyol/orders?" + query.toString());
       orderCount.textContent = data.totalElements == null ? "—" : data.totalElements;
@@ -294,8 +308,13 @@
           return '<tr><td><strong>' + escapeHtml(order.orderNumber || "—") + '</strong><span class="muted">حزمة: ' + escapeHtml(order.shipmentPackageId) + '</span></td><td><span class="pill">' + escapeHtml(order.status || "—") + '</span></td><td>' + escapeHtml(formatDate(order.orderDate)) + '</td><td>' + itemText + '</td><td>' + escapeHtml(formatMoney(order.totalAmount,order.currencyCode)) + '</td></tr>';
         }).join("");
       }
+      ordersTotalPages=Math.max(1,Number(data.totalPages)||1);
+      document.getElementById("ordersPageInfo").textContent="الصفحة "+(ordersPage+1)+" من "+ordersTotalPages;
+      document.getElementById("ordersPrevBtn").disabled=ordersPage<=0;
+      document.getElementById("ordersNextBtn").disabled=ordersPage>=ordersTotalPages-1;
       setStatus(ordersStatus,"تم جلب " + (data.content || []).length + " طلباً من أصل " + (data.totalElements == null ? "عدد غير محدد" : data.totalElements) + " خلال آخر 7 أيام.","good");
     }catch(error){
+      document.getElementById("ordersPageInfo").textContent="تعذر تحميل الصفحة";
       setStatus(ordersStatus,error.message,"bad");
       ordersTable.innerHTML = '<tr><td colspan="5" class="empty">تعذر تحميل الطلبات.</td></tr>';
     }
@@ -325,7 +344,7 @@
     productsTable.innerHTML = '<tr><td colspan="7" class="empty">جارٍ التحميل</td></tr>';
     try{
       const status = document.getElementById("productStatus").value;
-      const data = await api("/trendyol/products?" + new URLSearchParams({status:status,size:"100",page:"0"}).toString());
+      const data = await api("/trendyol/products?" + new URLSearchParams({status:status,size:"100",page:String(productsPage)}).toString());
       productCount.textContent = data.totalElements == null ? "—" : data.totalElements;
       visibleCount.textContent = (data.content || []).length;
       const rows = [];
@@ -335,8 +354,13 @@
         });
       });
       productsTable.innerHTML = rows.length ? rows.join("") : '<tr><td colspan="7" class="empty">لا توجد منتجات بهذه الحالة.</td></tr>';
+      productsTotalPages=Math.max(1,Number(data.totalPages)||1);
+      document.getElementById("productsPageInfo").textContent="الصفحة "+(productsPage+1)+" من "+productsTotalPages;
+      document.getElementById("productsPrevBtn").disabled=productsPage<=0;
+      document.getElementById("productsNextBtn").disabled=productsPage>=productsTotalPages-1;
       setStatus(productsStatus,"تم جلب " + (data.content || []).length + " منتجاً من أصل " + (data.totalElements == null ? "عدد غير محدد" : data.totalElements) + " لهذه الحالة.","good");
     }catch(error){
+      document.getElementById("productsPageInfo").textContent="تعذر تحميل الصفحة";
       setStatus(productsStatus,error.message,"bad");
       productsTable.innerHTML = '<tr><td colspan="7" class="empty">تعذر تحميل المنتجات.</td></tr>';
     }
@@ -628,9 +652,14 @@
     }catch(error){setStatus(document.getElementById("batchStatus"),error.message,"bad");}
   });
   document.getElementById("connectBtn").addEventListener("click",loadConnection);
-  document.getElementById("ordersBtn").addEventListener("click",loadOrders);
-  document.getElementById("productsBtn").addEventListener("click",loadProducts);
-  document.getElementById("orderStatus").addEventListener("change",loadOrders);
+  document.getElementById("ordersBtn").addEventListener("click",function(){ordersPage=0;loadOrders();});
+  document.getElementById("productsBtn").addEventListener("click",function(){productsPage=0;loadProducts();});
+  document.getElementById("orderStatus").addEventListener("change",function(){ordersPage=0;loadOrders();});
+  document.getElementById("productStatus").addEventListener("change",function(){productsPage=0;loadProducts();});
+  document.getElementById("ordersPrevBtn").addEventListener("click",function(){if(ordersPage>0){ordersPage--;loadOrders();}});
+  document.getElementById("ordersNextBtn").addEventListener("click",function(){if(ordersPage<ordersTotalPages-1){ordersPage++;loadOrders();}});
+  document.getElementById("productsPrevBtn").addEventListener("click",function(){if(productsPage>0){productsPage--;loadProducts();}});
+  document.getElementById("productsNextBtn").addEventListener("click",function(){if(productsPage<productsTotalPages-1){productsPage++;loadProducts();}});
   document.getElementById("forgetBtn").addEventListener("click",function(){
     sessionStorage.removeItem(SESSION_KEY);
     accessInput.value = "";
