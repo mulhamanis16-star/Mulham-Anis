@@ -129,7 +129,8 @@ function orderSummary(value: unknown): Record<string, unknown> {
       stockCode: asText(line.stockCode),
       quantity: typeof line.quantity === "number" ? line.quantity : null,
       unitPrice: typeof line.lineUnitPrice === "number" ? line.lineUnitPrice : null,
-      status: asText(line.orderLineItemStatusName),\n      lineId: typeof line.lineId === "number" ? line.lineId : null
+      status: asText(line.orderLineItemStatusName),
+      lineId: typeof line.lineId === "number" ? line.lineId : null
     };
   });
   // Deliberately omit customer names, phone numbers, email, addresses, identity data,
@@ -242,7 +243,7 @@ function validateCreateItems(rawItems: unknown): { items: Record<string, unknown
     const title = asText(row.title).trim();
     const productMainId = asText(row.productMainId).trim();
     const description = asText(row.description).trim();
-    if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
+    if (!barcode || barcode.length > 40 || /[\r\n\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
     if (barcode && seen.has(barcode)) errors.push(prefix + "الباركود مكرر ضمن الطلب.");
     if (barcode) seen.add(barcode);
     if (!title || title.length > 100) errors.push(prefix + "العنوان مطلوب وبحد أقصى 100 حرف.");
@@ -460,7 +461,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     const barcodesParam = requestUrl.searchParams.get("barcodes");
     if (barcodesParam) {
       const barcodes = [...new Set(barcodesParam.split(",").map((value) => value.trim()).filter(Boolean))];
-      if (barcodes.length < 1 || barcodes.length > 100 || barcodes.some((barcode) => barcode.length > 40 || /[\\r\\n\\t]/.test(barcode))) {
+      if (barcodes.length < 1 || barcodes.length > 100 || barcodes.some((barcode) => barcode.length > 40 || /[\r\n\t]/.test(barcode))) {
         return responseJson({ error: "قائمة الباركودات غير صالحة؛ الحد الأقصى 100 باركود." }, 400);
       }
       query.set("barcodes", barcodes.join(","));
@@ -551,7 +552,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       const row = asRecord(raw);
       const barcode = asText(row.barcode).trim();
       const prefix = "المتغير " + (index + 1) + ": ";
-      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
+      if (!barcode || barcode.length > 40 || /[\r\n\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
       if (barcode && seen.has(barcode)) errors.push(prefix + "الباركود مكرر ضمن الدفعة.");
       if (barcode) seen.add(barcode);
       const clean: Record<string, unknown> = { barcode };
@@ -596,7 +597,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (status) query.set("packageItemStatuses", status);
     const cursor = requestUrl.searchParams.get("nextCursor");
     if (cursor) {
-      if (cursor.length > 4000 || /[\\r\\n]/.test(cursor)) return responseJson({ error: "مؤشر متابعة الطلبات غير صالح." }, 400);
+      if (cursor.length > 4000 || /[\r\n]/.test(cursor)) return responseJson({ error: "مؤشر متابعة الطلبات غير صالح." }, 400);
       query.set("nextCursor", cursor);
     }
     try {
@@ -607,7 +608,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
-  const orderStatusMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/status$/);
+  const orderStatusMatch = requestUrl.pathname.match(/^\/trendyol\/orders\/([0-9]{1,30})\/status$/);
   if (request.method === "POST" && orderStatusMatch) {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); }
@@ -674,7 +675,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
-  const answerMatch = requestUrl.pathname.match(/^\\/trendyol\\/questions\\/([0-9]{1,30})\\/answer$/);
+  const answerMatch = requestUrl.pathname.match(/^\/trendyol\/questions\/([0-9]{1,30})\/answer$/);
   if (request.method === "POST" && answerMatch) {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); }
