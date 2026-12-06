@@ -589,6 +589,137 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/content-update") {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات التحديث غير صالحة." }, 400); }
+    if (body.confirmUpdate !== true) return responseJson({ error: "يجب تأكيد تحديث محتوى المنتجات صراحةً." }, 400);
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 1000) return responseJson({ error: "يجب إرسال 1 إلى 1000 منتج في الدفعة الواحدة." }, 400);
+    const errors: string[] = [];
+    const items: Record<string, unknown>[] = [];
+    const seen = new Set<number>();
+    body.items.forEach((raw, index) => {
+      const row = asRecord(raw);
+      const contentId = Number(row.contentId);
+      const prefix = "المنتج " + (index + 1) + ": ";
+      if (!Number.isSafeInteger(contentId) || contentId <= 0) errors.push(prefix + "معرّف المحتوى غير صالح.");
+      if (seen.has(contentId)) errors.push(prefix + "معرّف المحتوى مكرر.");
+      if (Number.isSafeInteger(contentId)) seen.add(contentId);
+      const clean: Record<string, unknown> = { contentId };
+      let hasUpdate = false;
+      if (row.title !== undefined) {
+        const title = asText(row.title).trim();
+        if (!title || title.length > 100) errors.push(prefix + "العنوان يجب أن يكون من 1 إلى 100 حرف.");
+        else { clean.title = title; hasUpdate = true; }
+      }
+      if (row.description !== undefined) {
+        const description = asText(row.description).trim();
+        if (!description || description.length > 30000) errors.push(prefix + "الوصف يجب أن يكون من 1 إلى 30000 حرف.");
+        else { clean.description = description; hasUpdate = true; }
+      }
+      if (row.images !== undefined) {
+        if (!Array.isArray(row.images) || row.images.length < 1 || row.images.length > 8 ||
+            row.images.some((image) => {
+              const url = asText(asRecord(image).url);
+              try { return !url || new URL(url).protocol !== "https:"; } catch { return true; }
+            })) errors.push(prefix + "قائمة الصور يجب أن تحتوي 1 إلى 8 روابط HTTPS.");
+        else { clean.images = row.images.map((image) => ({ url: asText(asRecord(image).url) })); hasUpdate = true; }
+      }
+      if (!hasUpdate) errors.push(prefix + "أدخل العنوان أو الوصف أو الصور المراد تحديثها.");
+      items.push(clean);
+    });
+    if (errors.length) return responseJson({ error: "تعذر تحديث المحتوى بسبب بيانات غير صالحة.", validationErrors: errors }, 400);
+    try {
+      const result = await callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/content-bulk-update", new URLSearchParams(), env, { method: "POST", body: { items } });
+      return responseJson({ accepted: true, batchRequestId: asText(result.batchRequestId), itemCount: items.length, message: "استلمت ترنديول تحديث محتوى المنتجات. افحص نتيجة الدفعة قبل اعتبار التعديلات مكتملة." }, 202);
+    } catch (error) {
+      const apiError = error as Error & { status?: number; exception?: string; detail?: string };
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تحديث محتوى المنتجات.", httpStatus: apiError.status ?? null, exception: apiError.exception ?? null, detail: apiError.detail ?? null }, 502);
+    }
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/variant-update") {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات التحديث غير صالحة." }, 400); }
+    if (body.confirmUpdate !== true) return responseJson({ error: "يجب تأكيد تحديث بيانات المتغيرات صراحةً." }, 400);
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 1000) return responseJson({ error: "يجب إرسال 1 إلى 1000 متغير في الدفعة الواحدة." }, 400);
+    const errors: string[] = [];
+    const items: Record<string, unknown>[] = [];
+    const seen = new Set<string>();
+    body.items.forEach((raw, index) => {
+      const row = asRecord(raw);
+      const barcode = asText(row.barcode).trim();
+      const prefix = "المتغير " + (index + 1) + ": ";
+      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode)) errors.push(prefix + "الباركود مفقود أو غير صالح.");
+      if (seen.has(barcode)) errors.push(prefix + "الباركود مكرر.");
+      if (barcode) seen.add(barcode);
+      const clean: Record<string, unknown> = { barcode };
+      let hasUpdate = false;
+      if (row.stockCode !== undefined) {
+        const value = asText(row.stockCode).trim();
+        if (!value || value.length > 100) errors.push(prefix + "رمز المخزون الداخلي غير صالح.");
+        else { clean.stockCode = value; hasUpdate = true; }
+      }
+      if (row.origin !== undefined) {
+        const value = asText(row.origin).trim().toUpperCase();
+        if (!/^[A-Z]{2}$/.test(value)) errors.push(prefix + "بلد المنشأ يجب أن يكون رمزاً من حرفين.");
+        else { clean.origin = value; hasUpdate = true; }
+      }
+      if (row.vatRate !== undefined) {
+        if (!Number.isInteger(row.vatRate) || Number(row.vatRate) < 0) errors.push(prefix + "نسبة الضريبة يجب أن تكون عدداً صحيحاً غير سالب.");
+        else { clean.vatRate = Number(row.vatRate); hasUpdate = true; }
+      }
+      if (row.dimensionalWeight !== undefined) {
+        const value = Number(row.dimensionalWeight);
+        if (!Number.isFinite(value) || value <= 0) errors.push(prefix + "الوزن الحجمي يجب أن يكون أكبر من صفر.");
+        else { clean.dimensionalWeight = value; hasUpdate = true; }
+      }
+      if (row.shipmentAddressId !== undefined) {
+        if (!Number.isInteger(row.shipmentAddressId) || Number(row.shipmentAddressId) <= 0) errors.push(prefix + "معرّف عنوان الشحن غير صالح.");
+        else { clean.shipmentAddressId = Number(row.shipmentAddressId); hasUpdate = true; }
+      }
+      if (row.returningAddressId !== undefined) {
+        if (!Number.isInteger(row.returningAddressId) || Number(row.returningAddressId) <= 0) errors.push(prefix + "معرّف عنوان الإرجاع غير صالح.");
+        else { clean.returningAddressId = Number(row.returningAddressId); hasUpdate = true; }
+      }
+      if (!hasUpdate) errors.push(prefix + "لا توجد بيانات لتحديثها.");
+      items.push(clean);
+    });
+    if (errors.length) return responseJson({ error: "تعذر تحديث بيانات المتغيرات.", validationErrors: errors }, 400);
+    try {
+      const result = await callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/variant-bulk-update", new URLSearchParams(), env, { method: "POST", body: { items } });
+      return responseJson({ accepted: true, batchRequestId: asText(result.batchRequestId), itemCount: items.length, message: "استلمت ترنديول تحديث بيانات المتغيرات. افحص نتيجة الدفعة قبل اعتماد النتيجة." }, 202);
+    } catch (error) {
+      const apiError = error as Error & { status?: number; exception?: string; detail?: string };
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تحديث بيانات المتغيرات.", httpStatus: apiError.status ?? null, exception: apiError.exception ?? null, detail: apiError.detail ?? null }, 502);
+    }
+  }
+
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/delivery-update") {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الشحن غير صالحة." }, 400); }
+    if (body.confirmUpdate !== true) return responseJson({ error: "يجب تأكيد تحديث مدة الشحن صراحةً." }, 400);
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 1000) return responseJson({ error: "يجب إرسال 1 إلى 1000 متغير." }, 400);
+    const errors: string[] = [];
+    const items: Record<string, unknown>[] = [];
+    const seen = new Set<string>();
+    body.items.forEach((raw, index) => {
+      const row = asRecord(raw);
+      const barcode = asText(row.barcode).trim();
+      if (!barcode || barcode.length > 40 || seen.has(barcode)) errors.push("السطر " + (index + 1) + ": الباركود مفقود أو مكرر أو غير صالح.");
+      if (barcode) seen.add(barcode);
+      if (row.deliveryDuration !== 0 && row.deliveryDuration !== 1) errors.push("السطر " + (index + 1) + ": مدة الشحن يجب أن تكون 0 أو 1.");
+      items.push({ barcode, deliveryOptions: { deliveryDuration: row.deliveryDuration } });
+    });
+    if (errors.length) return responseJson({ error: "تعذر تحديث مدة الشحن.", validationErrors: errors }, 400);
+    try {
+      const result = await callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/delivery-info-bulk-update", new URLSearchParams(), env, { method: "POST", body: { items } });
+      return responseJson({ accepted: true, batchRequestId: asText(result.batchRequestId), itemCount: items.length, message: "استلمت ترنديول تحديث مدة الشحن. افحص نتيجة الدفعة قبل اعتماد النتيجة." }, 202);
+    } catch (error) {
+      const apiError = error as Error & { status?: number; exception?: string; detail?: string };
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تحديث مدة الشحن.", httpStatus: apiError.status ?? null, exception: apiError.exception ?? null, detail: apiError.detail ?? null }, 502);
+    }
+  }
+
   if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/price-inventory") {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); }
