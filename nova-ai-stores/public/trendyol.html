@@ -251,6 +251,8 @@
       <div><label for="cancelQuantity">الكمية المطلوب إلغاؤها</label><input id="cancelQuantity" type="number" min="1" step="1" placeholder="1"></div>
       <div><label for="cancelReason">سبب الإلغاء</label><select id="cancelReason"><option value="500">نفاد المخزون</option><option value="501">تالف أو معيب</option><option value="502">السعر غير صحيح</option><option value="504">خطأ في الربط التقني</option><option value="505">شراء بكميات كبيرة</option><option value="506">قوة قاهرة</option></select></div>
     </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="keepCancelStatus" type="checkbox" style="min-width:18px;width:18px;height:18px"> الحفاظ على حالة الحزمة السابقة للحزمة الجديدة (اختياري)</label>
+    <div class="muted">عند ترك الخيار فارغاً، تنشئ ترنديول الحزمة الجديدة بحالة «جديد» تلقائياً.</div>
     <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmCancel" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على إلغاء الكمية المحددة من الطلب</label>
     <button type="button" id="submitCancelBtn" disabled>إرسال إلغاء الكمية</button>
     <div id="cancelStatus" class="status">قد تنشئ ترنديول حزمة جديدة بعد إلغاء جزء من الطلب.</div>
@@ -260,6 +262,8 @@
       <div><label for="splitPackageId">رقم الحزمة</label><input id="splitPackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
       <div><label for="splitLineIds">معرّفات الأسطر المطلوب فصلها</label><input id="splitLineIds" dir="ltr" placeholder="12345,12346"></div>
     </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="keepSplitStatus" type="checkbox" style="min-width:18px;width:18px;height:18px"> الحفاظ على حالة الحزمة السابقة للحزم الجديدة (اختياري)</label>
+    <div class="muted">عند ترك الخيار فارغاً، تنشئ ترنديول الحزم الجديدة بحالة «جديد» تلقائياً.</div>
     <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmSplit" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على تقسيم الحزمة وإنشاء أرقام حزم جديدة</label>
     <button type="button" id="submitSplitBtn" disabled>إرسال طلب التقسيم</button>
     <div id="splitStatus" class="status">راجع معرّفات الأسطر قبل إرسال التقسيم.</div>
@@ -1465,7 +1469,7 @@ document.getElementById("paymentOrdersPrevBtn").addEventListener("click",functio
     if(!window.confirm("تأكيد إلغاء كمية "+quantity+" من السطر "+lineId+" في الحزمة "+packageId+"؟ هذا الإجراء قد ينشئ حزمة جديدة."))return;
     this.disabled=true;setStatus(status,"جارٍ إرسال طلب الإلغاء…","");
     try{
-      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/cancel-items",{confirmCancel:true,reasonId:reasonId,lines:[{lineId:lineId,quantity:quantity}]});
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/cancel-items",{confirmCancel:true,reasonId:reasonId,shouldKeepPreviousStatus:document.getElementById("keepCancelStatus").checked,lines:[{lineId:lineId,quantity:quantity}]});
       setStatus(status,data.message||"تم إرسال طلب الإلغاء.","good");
       document.getElementById("confirmCancel").checked=false;
       await loadOrders();
@@ -1482,7 +1486,7 @@ document.getElementById("paymentOrdersPrevBtn").addEventListener("click",functio
     if(!window.confirm("تأكيد تقسيم الحزمة "+packageId+" وفصل الأسطر: "+ids.join("، ")+"؟ ستنشأ أرقام حزم جديدة."))return;
     this.disabled=true;setStatus(status,"جارٍ إرسال طلب تقسيم الحزمة…","");
     try{
-      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/split",{confirmSplit:true,orderLineIds:ids});
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/split",{confirmSplit:true,shouldKeepPreviousStatus:document.getElementById("keepSplitStatus").checked,orderLineIds:ids});
       setStatus(status,data.message||"تم إرسال طلب التقسيم.","good");
       document.getElementById("confirmSplit").checked=false;
       await loadOrders();
