@@ -599,7 +599,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     const items = body.items.map((raw, index) => {
       const row = asRecord(raw);
       const barcode = asText(row.barcode).trim();
-      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode) || seen.has(barcode)) errors.push("السطر " + (index + 1) + ": باركود مفقود أو غير صالح أو مكرر.");
+      if (!barcode || barcode.length > 40 || /[\r\n\t]/.test(barcode) || seen.has(barcode)) errors.push("السطر " + (index + 1) + ": باركود مفقود أو غير صالح أو مكرر.");
       if (barcode) seen.add(barcode);
       if (typeof row.archived !== "boolean") errors.push("السطر " + (index + 1) + ": حالة الأرشفة يجب أن تكون true أو false.");
       return { barcode, archived: row.archived };
@@ -621,7 +621,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     const seen = new Set<string>();
     const items = body.items.map((raw, index) => {
       const barcode = asText(asRecord(raw).barcode).trim();
-      if (!barcode || barcode.length > 40 || /[\\r\\n\\t]/.test(barcode) || seen.has(barcode)) return null;
+      if (!barcode || barcode.length > 40 || /[\r\n\t]/.test(barcode) || seen.has(barcode)) return null;
       seen.add(barcode);
       return { barcode };
     });
