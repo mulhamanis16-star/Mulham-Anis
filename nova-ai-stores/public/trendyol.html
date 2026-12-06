@@ -177,6 +177,16 @@
       </div>
       <div class="status">الحساب يضيف 118 ر.س لطقم المخدتين و89 ر.س لطقم واقيي المخدات. الأسعار الاختبارية تخفّض مجموع أسعار العرض بنحو 4–6% فقط؛ لا تعتمدها قبل احتساب تكلفة المكونات وعمولة ترنديول والشحن والخصومات.</div>
       <div class="note">ترتيب الباركودات بالجدول لا يحدد مقاس المرتبة. بعد تحديث الصفحة ستظهر خصائص المتغيرات بجانب كل باركود في جدول المنتجات لمطابقة السعر مع المقاس قبل إنشاء البكج.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button id="matchBundleVariantsBtn" type="button" class="secondary">استخراج مقاسات متغيرات اللباد الحالية</button>
+        <span id="bundleVariantsStatus" class="muted">سيتم البحث بالباركودات السبعة من المنتج الحالي مع واقي المرتبة.</span>
+      </div>
+      <div class="table-wrap">
+        <table style="min-width:620px">
+          <thead><tr><th>باركود المكوّن الحالي</th><th>خصائص ومقاس المتغير في ترنديول</th><th>المخزون</th><th>السعر</th></tr></thead>
+          <tbody id="bundleVariantsTable"><tr><td colspan="4" class="empty">اضغط زر استخراج المقاسات.</td></tr></tbody>
+        </table>
+      </div>
       <div class="note">مهم: أحدث باركود ظاهر في متجرك 101020200491 مستخدم بالفعل لمنتج لباد 14 سم، وليس باركوداً للبكج الجديد. لا نعيد استخدام أي باركود لمكوّن حالي.</div>
     </div>
     <div class="form-grid" style="margin-top:14px">
@@ -396,6 +406,29 @@
       productsTable.innerHTML = '<tr><td colspan="7" class="empty">تعذر تحميل المنتجات.</td></tr>';
     }
   }
+  document.getElementById("matchBundleVariantsBtn").addEventListener("click",async function(){
+    const status=document.getElementById("bundleVariantsStatus");
+    const table=document.getElementById("bundleVariantsTable");
+    const codes=["1010303004321","1010303004322","1010303004323","1010303004324","1010303004325","1010303004326","1010303004327"];
+    setStatus(status,"جارٍ جلب سبعة متغيرات من كتالوج ترنديول…","");
+    table.innerHTML='<tr><td colspan="4" class="empty">جارٍ التحميل</td></tr>';
+    try{
+      const data=await api("/trendyol/products?"+new URLSearchParams({status:"onSale",size:"100",page:"0",barcodes:codes.join(",")}).toString());
+      const rows=[];
+      (data.content||[]).forEach(function(product){
+        (product.variants||[]).forEach(function(variant){
+          const common=(product.attributes||[]).map(function(a){return (a.attributeName? a.attributeName+": ":"")+(a.attributeValue||a.customAttributeValue||"");}).filter(Boolean);
+          const specific=(variant.attributes||[]).map(function(a){return (a.attributeName? a.attributeName+": ":"")+(a.attributeValue||a.customAttributeValue||"");}).filter(Boolean);
+          rows.push('<tr><td><strong>'+escapeHtml(variant.barcode||"—")+'</strong><span class="muted">'+escapeHtml(product.title||"")+'</span></td><td>'+escapeHtml([...common,...specific].join(" · ")||"ترنديول لم يُرجع خصائص مقاس لهذا المتغير")+'</td><td>'+escapeHtml(variant.quantity==null?"—":variant.quantity)+'</td><td>'+escapeHtml(formatMoney(variant.salePrice,"SAR"))+'</td></tr>');
+        });
+      });
+      table.innerHTML=rows.length?rows.join(""):'<tr><td colspan="4" class="empty">لم تُرجع ترنديول هذه الباركودات. افحص حالة المنتج أو تأكد من صلاحية أرقامها.</td></tr>';
+      setStatus(status,"تم العثور على "+rows.length+" متغيراً من أصل 7 باركودات مطلوبة.","good");
+    }catch(error){
+      table.innerHTML='<tr><td colspan="4" class="empty">تعذر استخراج المقاسات.</td></tr>';
+      setStatus(status,error.message,"bad");
+    }
+  });
   const bundleTitle="باكج نوم فندقي 6 قطع | لباد 14 سم مع واقي مرتبة ومخدتين وواقيا مخدات";
   const bundleSpecs=[
     "عدد القطع الفعلية: 6",
