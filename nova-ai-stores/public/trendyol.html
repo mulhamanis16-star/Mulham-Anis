@@ -226,6 +226,32 @@
   </section>
 
   <section class="card">
+    <h2>إدارة بيانات المنتجات المعتمدة</h2>
+    <div class="sub">تعديل محتوى المنتج وبيانات المتغير ومهلة الشحن عبر واجهات Product V2 الرسمية. كل عملية مستقلة وتحتاج تأكيداً خاصاً.</div>
+    <div class="divider-line"></div>
+    <h3>1. تحديث العنوان والوصف</h3>
+    <div class="note">سطر واحد لكل منتج: <strong>معرّف المحتوى | العنوان الجديد | الوصف الجديد</strong>. اترك العنوان أو الوصف فارغاً للحفاظ على قيمته الحالية. لا تضع فاصلة عمودية داخل النص.</div>
+    <textarea id="contentBulkInput" rows="4" style="width:100%;margin-top:8px" dir="ltr" placeholder="9510902 | عنوان جديد للمنتج | وصف المنتج الجديد الكامل"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input id="confirmContentBulk" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على تحديث العناوين والأوصاف المكتوبة أعلاه</label>
+    <button type="button" id="submitContentBulkBtn" disabled>إرسال تحديث المحتوى</button>
+    <div id="contentBulkStatus" class="status">لم يتم إرسال أي تعديل.</div>
+    <div class="divider-line"></div>
+    <h3>2. تحديث بيانات المتغيرات</h3>
+    <div class="note">سطر واحد لكل باركود: <strong>الباركود | رمز المخزون | بلد المنشأ | نسبة الضريبة | الوزن الحجمي</strong>. اترك الحقول غير المطلوبة فارغة. بلد المنشأ رمز حرفين مثل SA أو TR. لا يمكن تغيير الباركود نفسه.</div>
+    <textarea id="variantBulkInput" rows="4" style="width:100%;margin-top:8px" dir="ltr" placeholder="1010303004321 | KH-14-180 | CN | 15 | 1.8"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input id="confirmVariantBulk" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على تحديث بيانات المتغيرات المكتوبة أعلاه</label>
+    <button type="button" id="submitVariantBulkBtn" disabled>إرسال تحديث بيانات المتغيرات</button>
+    <div id="variantBulkStatus" class="status">لم يتم إرسال أي تعديل.</div>
+    <div class="divider-line"></div>
+    <h3>3. تحديث مدة تجهيز الشحن</h3>
+    <div class="note">سطر واحد لكل باركود: <strong>الباركود | مدة الشحن</strong>. القيمة 0 تعني اليوم، والقيمة 1 تعني بحد أقصى يوم الغد حسب تعريف ترنديول.</div>
+    <textarea id="deliveryBulkInput" rows="3" style="width:100%;margin-top:8px" dir="ltr" placeholder="1010303004321 | 0&#10;1010303004322 | 1"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input id="confirmDeliveryBulk" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على تحديث مدد الشحن للباركودات المكتوبة أعلاه</label>
+    <button type="button" id="submitDeliveryBulkBtn" disabled>إرسال تحديث مدد الشحن</button>
+    <div id="deliveryBulkStatus" class="status">لم يتم إرسال أي تعديل.</div>
+  </section>
+
+  <section class="card">
     <div class="toolbar">
       <div>
         <h2>إضافة منتج جديد</h2>
@@ -975,6 +1001,86 @@
   document.getElementById("loadFinanceBtn").addEventListener("click",function(){financePage=0;loadFinance();});
   document.getElementById("financePrevBtn").addEventListener("click",function(){if(financePage>0){financePage--;loadFinance();}});
   document.getElementById("financeNextBtn").addEventListener("click",function(){if(financePage<financeTotalPages-1){financePage++;loadFinance();}});
+  function parseBulkRows(inputId,columns){
+    const raw=document.getElementById(inputId).value.trim();
+    if(!raw)throw new Error("أدخل سطراً واحداً على الأقل.");
+    const errors=[];
+    const rows=[];
+    const seen=new Set();
+    raw.split(/\r?\n/).forEach(function(line,index){
+      if(!line.trim())return;
+      const parts=line.split("|").map(function(value){return value.trim();});
+      if(parts.length!==columns){errors.push("السطر "+(index+1)+": مطلوب "+columns+" خانات مفصولة بعلامة |.");return;}
+      const key=parts[0];
+      if(!key||seen.has(key)){errors.push("السطر "+(index+1)+": المعرّف مفقود أو مكرر.");return;}
+      seen.add(key);
+      rows.push(parts);
+    });
+    if(errors.length)throw new Error(errors.join(" "));
+    if(!rows.length||rows.length>1000)throw new Error("عدد الأسطر يجب أن يكون من 1 إلى 1000.");
+    return rows;
+  }
+  function setupBulkAction(config){
+    const confirm=document.getElementById(config.confirmId);
+    const button=document.getElementById(config.buttonId);
+    const status=document.getElementById(config.statusId);
+    confirm.addEventListener("change",function(){button.disabled=!this.checked;});
+    button.addEventListener("click",async function(){
+      if(!confirm.checked)return;
+      let items;
+      try{items=config.parse();}catch(error){setStatus(status,error.message,"bad");return;}
+      if(!window.confirm("هل تؤكد إرسال "+items.length+" سجل إلى ترنديول؟"))return;
+      button.disabled=true;
+      setStatus(status,"جارٍ إرسال التعديلات إلى ترنديول…","");
+      try{
+        const data=await apiPost(config.endpoint,{confirmUpdate:true,items:items});
+        if(data.batchRequestId)document.getElementById("batchRequestId").value=data.batchRequestId;
+        setStatus(status,(data.message||"استلمت ترنديول طلب التحديث.")+(data.batchRequestId?" رقم الدفعة: "+data.batchRequestId:"")+" — افحص حالة الدفعة قبل اعتبار التعديلات مكتملة.","good");
+        confirm.checked=false;
+      }catch(error){
+        setStatus(status,error.message,"bad");
+        confirm.checked=false;
+      }finally{button.disabled=true;}
+    });
+  }
+  setupBulkAction({
+    confirmId:"confirmContentBulk",buttonId:"submitContentBulkBtn",statusId:"contentBulkStatus",endpoint:"/trendyol/products/content-update",
+    parse:function(){
+      return parseBulkRows("contentBulkInput",3).map(function(row,index){
+        const id=Number(row[0]);
+        if(!Number.isSafeInteger(id)||id<=0)throw new Error("معرّف المحتوى في السطر "+(index+1)+" غير صالح.");
+        if(!row[1]&&!row[2])throw new Error("أدخل عنواناً أو وصفاً واحداً على الأقل في السطر "+(index+1)+".");
+        const item={contentId:id};
+        if(row[1])item.title=row[1];
+        if(row[2])item.description=row[2];
+        return item;
+      });
+    }
+  });
+  setupBulkAction({
+    confirmId:"confirmVariantBulk",buttonId:"submitVariantBulkBtn",statusId:"variantBulkStatus",endpoint:"/trendyol/products/variant-update",
+    parse:function(){
+      return parseBulkRows("variantBulkInput",5).map(function(row,index){
+        const item={barcode:row[0]};
+        if(row[1])item.stockCode=row[1];
+        if(row[2])item.origin=row[2];
+        if(row[3]!==""){const n=Number(row[3]);if(!Number.isInteger(n)||n<0)throw new Error("نسبة الضريبة في السطر "+(index+1)+" غير صحيحة.");item.vatRate=n;}
+        if(row[4]!==""){const n=Number(row[4]);if(!Number.isFinite(n)||n<=0)throw new Error("الوزن الحجمي في السطر "+(index+1)+" يجب أن يكون أكبر من صفر.");item.dimensionalWeight=n;}
+        if(Object.keys(item).length===1)throw new Error("لا توجد بيانات لتحديثها في السطر "+(index+1)+".");
+        return item;
+      });
+    }
+  });
+  setupBulkAction({
+    confirmId:"confirmDeliveryBulk",buttonId:"submitDeliveryBulkBtn",statusId:"deliveryBulkStatus",endpoint:"/trendyol/products/delivery-update",
+    parse:function(){
+      return parseBulkRows("deliveryBulkInput",2).map(function(row,index){
+        const duration=Number(row[1]);
+        if(duration!==0&&duration!==1)throw new Error("مدة الشحن في السطر "+(index+1)+" يجب أن تكون 0 أو 1.");
+        return {barcode:row[0],deliveryDuration:duration};
+      });
+    }
+  });
   document.getElementById("questionsBtn").addEventListener("click",loadQuestions);
   document.getElementById("questionStatus").addEventListener("change",loadQuestions);
   document.getElementById("questionsList").addEventListener("click",async function(event){
