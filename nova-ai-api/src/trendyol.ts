@@ -789,6 +789,50 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  if (request.method === "POST" && requestUrl.pathname === "/trendyol/invoices/upload") {
+    let form: FormData;
+    try { form = await request.formData(); }
+    catch { return responseJson({ error: "تعذر قراءة ملف الفاتورة." }, 400); }
+    const packageId = asText(form.get("shipmentPackageId")).trim();
+    const invoiceFile = form.get("file");
+    if (!/^\\d{1,30}$/.test(packageId)) return responseJson({ error: "رقم حزمة الطلب غير صالح." }, 400);
+    if (!(invoiceFile instanceof File)) return responseJson({ error: "اختر ملف الفاتورة أولاً." }, 400);
+    if (invoiceFile.size < 1 || invoiceFile.size > 10 * 1024 * 1024) return responseJson({ error: "يجب أن يكون حجم الفاتورة أكبر من صفر ولا يتجاوز 10 ميغابايت." }, 400);
+    const filename = invoiceFile.name.toLowerCase();
+    const extensionAllowed = /\\.(pdf|jpe?g|png)$/.test(filename);
+    const mimeAllowed = ["application/pdf", "image/jpeg", "image/png"].includes(invoiceFile.type);
+    if (!extensionAllowed || !mimeAllowed) return responseJson({ error: "صيغة الفاتورة يجب أن تكون PDF أو JPG أو PNG." }, 400);
+    const apiKey = env.TRENDYOL_API_KEY?.trim() || "";
+    const apiSecret = env.TRENDYOL_API_SECRET?.trim() || "";
+    if (!apiKey || !apiSecret) return responseJson({ error: "مفاتيح ربط ترنديول غير مكتملة على الخادم." }, 503);
+    const upstreamForm = new FormData();
+    upstreamForm.append("shipmentPackageId", packageId);
+    upstreamForm.append("file", invoiceFile, invoiceFile.name);
+    try {
+      const upstream = await fetch(API_BASE + "/integration/sellers/" + SELLER_ID + "/seller-invoice-file", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Authorization": "Basic " + btoa(apiKey + ":" + apiSecret),
+          "User-Agent": SELLER_ID + " - SelfIntegration",
+          "storeFrontCode": STORE_FRONT_CODE,
+          "Accept-Language": "ar"
+        },
+        body: upstreamForm,
+        cache: "no-store"
+      });
+      if (!upstream.ok) {
+        return responseJson({ error: upstream.status === 409 ? "الفاتورة مسجلة مسبقاً لهذه الحزمة." : "رفضت ترنديول رفع الفاتورة (HTTP " + upstream.status + ").", httpStatus: upstream.status }, 502);
+      }
+      const responseText = await upstream.text().catch(() => "");
+      let upstreamResult: unknown = null;
+      try { upstreamResult = responseText ? JSON.parse(responseText) : { uploaded: true }; } catch { upstreamResult = { uploaded: true }; }
+      return responseJson({ success: true, shipmentPackageId: packageId, fileName: invoiceFile.name, size: invoiceFile.size, message: "تم رفع ملف الفاتورة إلى ترنديول بنجاح.", result: upstreamResult }, 201);
+    } catch {
+      return responseJson({ error: "تعذر الاتصال بخدمة رفع الفواتير في ترنديول." }, 502);
+    }
+  }
+
   const trackingMatch = requestUrl.pathname.match(/^\/trendyol\/orders\/([0-9]{1,30})\/tracking$/);
   if (request.method === "POST" && trackingMatch) {
     let body: Record<string, unknown>;
