@@ -190,6 +190,16 @@
     <button type="button" id="submitTrackingBtn" disabled>تسجيل رقم التتبع</button>
     <div id="trackingStatus" class="status">لن يتم إرسال رقم التتبع قبل تأكيدك.</div>
     <div class="divider-line"></div>
+    <h3>رفع ملف فاتورة العميل</h3>
+    <div class="note">ملف PDF أو JPG أو PNG فقط، وبحجم لا يتجاوز 10 ميغابايت. يجب أن تكون الفاتورة صادرة وصحيحة لهذه الحزمة؛ ترنديول ترفض إعادة رفع فاتورة مسجلة مسبقاً.</div>
+    <div class="form-grid" style="margin-top:10px">
+      <div><label for="invoicePackageId">رقم الحزمة</label><input id="invoicePackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
+      <div><label for="invoiceFile">ملف الفاتورة</label><input id="invoiceFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="width:100%;min-width:0;padding:7px;height:auto"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmInvoiceUpload" type="checkbox" style="min-width:18px;width:18px;height:18px"> راجعت رقم الحزمة وملف الفاتورة وأوافق على رفعه إلى ترنديول</label>
+    <button type="button" id="submitInvoiceBtn" disabled>رفع ملف الفاتورة</button>
+    <div id="invoiceStatus" class="status">لن يتم رفع أي ملف قبل تأكيدك.</div>
+    <div class="divider-line"></div>
     <h3>إلغاء كمية من سطر طلب</h3>
     <div class="form-grid">
       <div><label for="cancelPackageId">رقم الحزمة</label><input id="cancelPackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
@@ -1137,6 +1147,30 @@
       setStatus(status,data.message||"تم إرسال بيانات التتبع.","good");
       document.getElementById("confirmTracking").checked=false;
     }catch(error){setStatus(status,error.message,"bad");document.getElementById("confirmTracking").checked=false;}
+    finally{this.disabled=true;}
+  });
+  setupConfirmedButton("confirmInvoiceUpload","submitInvoiceBtn");
+  document.getElementById("submitInvoiceBtn").addEventListener("click",async function(){
+    const packageId=document.getElementById("invoicePackageId").value.trim();
+    const file=document.getElementById("invoiceFile").files[0];
+    const status=document.getElementById("invoiceStatus");
+    if(!/^\d+$/.test(packageId)||!file){setStatus(status,"أدخل رقم الحزمة واختر ملف الفاتورة.","bad");return;}
+    if(file.size<1||file.size>10*1024*1024){setStatus(status,"حجم الملف يجب ألا يتجاوز 10 ميغابايت.","bad");return;}
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    if(!allowed.includes(file.type)||! /\.(pdf|jpe?g|png)$/i.test(file.name)){setStatus(status,"الصيغة يجب أن تكون PDF أو JPG أو PNG.","bad");return;}
+    if(!window.confirm("هل تؤكد رفع ملف الفاتورة "+file.name+" للحزمة "+packageId+"؟"))return;
+    const form=new FormData();
+    form.append("shipmentPackageId",packageId);
+    form.append("file",file,file.name);
+    this.disabled=true;setStatus(status,"جارٍ رفع ملف الفاتورة إلى ترنديول…","");
+    try{
+      const response=await fetch(API_BASE+"/trendyol/invoices/upload",{method:"POST",headers:{"X-Dashboard-Token":token(),"Accept":"application/json"},body:form,cache:"no-store"});
+      const data=await response.json().catch(function(){return {};});
+      if(!response.ok)throw new Error(data.error||"تعذر رفع ملف الفاتورة.");
+      setStatus(status,data.message||"تم رفع الفاتورة بنجاح.","good");
+      document.getElementById("confirmInvoiceUpload").checked=false;
+      document.getElementById("invoiceFile").value="";
+    }catch(error){setStatus(status,error.message,"bad");document.getElementById("confirmInvoiceUpload").checked=false;}
     finally{this.disabled=true;}
   });
   setupConfirmedButton("confirmCancel","submitCancelBtn");
