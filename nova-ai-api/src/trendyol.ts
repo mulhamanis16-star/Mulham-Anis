@@ -150,6 +150,46 @@ function orderSummary(value: unknown): Record<string, unknown> {
   };
 }
 
+async function getShipmentPackageById(packageId: string, env: TrendyolEnv): Promise<Record<string, unknown> | null> {
+  const query = new URLSearchParams({ supplierId: SELLER_ID, shipmentPackageIds: packageId, page: "0", size: "10" });
+  const data = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/v2/orders", query, env);
+  const packages = asArray(data.content).map(asRecord);
+  return packages.find((item) => asText(item.shipmentPackageId || item.id) === packageId) || null;
+}
+
+async function getGulfClaimById(claimId: string, env: TrendyolEnv): Promise<Record<string, unknown> | null> {
+  const data = await callTrendyol(
+    "/integration/order/sellers/" + SELLER_ID + "/claims-gulf",
+    new URLSearchParams({ claimIds: claimId }),
+    env
+  );
+  const claims = asArray(data.content).map(asRecord);
+  return claims.find((claim) => asText(claim.id || claim.claimId) === claimId) || claims[0] || null;
+}
+
+function flattenGulfClaimItems(claim: Record<string, unknown>): Record<string, unknown>[] {
+  const result: Record<string, unknown>[] = [];
+  for (const rawGroup of asArray(claim.items)) {
+    const group = asRecord(rawGroup);
+    const orderLine = asRecord(group.orderLine);
+    for (const rawClaimItem of asArray(group.claimItems)) {
+      const claimItem = asRecord(rawClaimItem);
+      const itemStatus = asRecord(claimItem.claimItemStatus);
+      const customerReason = asRecord(claimItem.customerClaimItemReason);
+      result.push({
+        id: asText(claimItem.id),
+        barcode: asText(orderLine.barcode),
+        productName: asText(orderLine.productName),
+        quantity: typeof claimItem.quantity === "number" ? claimItem.quantity : null,
+        status: asText(itemStatus.name),
+        reason: asText(customerReason.name),
+        reasonId: customerReason.externalReasonId ?? null
+      });
+    }
+  }
+  return result;
+}
+
 async function callTrendyol(
   path: string,
   query: URLSearchParams,
@@ -851,26 +891,13 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       const data = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/claims-gulf", query, env);
       const content = asArray(data.content).map((raw) => {
         const claim = asRecord(raw);
-        const items = asArray(claim.claimItems || claim.items).map((rawItem) => {
-          const item = asRecord(rawItem);
-          return {
-            id: asText(item.id || item.claimItemId || item.claimLineItemId),
-            barcode: asText(item.barcode),
-            productName: asText(item.productName),
-            quantity: typeof item.quantity === "number" ? item.quantity : null,
-            status: asText(item.claimItemStatus || item.status),
-            reason: asText(item.customerClaimItemReason || item.reason),
-            reasonId: item.customerClaimItemReasonId ?? null
-          };
-        });
         return {
           id: asText(claim.id || claim.claimId),
-          orderNumber: asText(claim.orderNumber || claim.orderParentNumber),
+          orderNumber: asText(claim.orderNumber),
           orderShipmentPackageId: asText(claim.orderShipmentPackageId),
-          status: asText(claim.claimItemStatus || claim.status),
           claimDate: typeof claim.claimDate === "number" ? claim.claimDate : null,
           lastModifiedDate: typeof claim.lastModifiedDate === "number" ? claim.lastModifiedDate : null,
-          items
+          items: flattenGulfClaimItems(claim)
         };
       });
       return responseJson({ totalElements: typeof data.totalElements === "number" ? data.totalElements : null, totalPages: typeof data.totalPages === "number" ? data.totalPages : null, page, size, content });
@@ -897,6 +924,12 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     const ids = body.claimLineItemIdList.map((id) => asText(id).trim());
     if (ids.some((id) => !id || id.length > 100) || new Set(ids).size !== ids.length) return responseJson({ error: "معرّفات عناصر المرتجع غير صالحة أو مكررة." }, 400);
     try {
+      const claim = await getGulfClaimById(returnApproveMatch[1], env);
+      if (!claim) return responseJson({ error: "لم نعثر على المرتجع في ترنديول." }, 404);
+      const availableItems = flattenGulfClaimItems(claim);
+      const selectedItems = ids.map((id) => availableItems.find((item) => item.id === id));
+      if (selectedItems.some((item) => !item)) return responseJson({ error: "بعض معرّفات العناصر لا تتبع لهذا المرتجع." }, 400);
+      if (selectedItems.some((item) => item.status !== "WaitingInAction")) return responseJson({ error: "لا يمكن اعتماد إلا عناصر المرتجع بحالة «بانتظار الإجراء»." }, 409);
       const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/claims/" + returnApproveMatch[1] + "/items/approve-gulf", new URLSearchParams(), env, { method: "PUT", body: { claimLineItemIdList: ids } });
       return responseJson({ success: true, message: "تم إرسال اعتماد عناصر المرتجع إلى ترنديول.", result });
     } catch (error) {
@@ -906,17 +939,57 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
 
   const returnRejectMatch = requestUrl.pathname.match(/^\/trendyol\/returns\/([A-Za-z0-9-]{1,80})\/reject$/);
   if (request.method === "POST" && returnRejectMatch) {
-    let body: Record<string, unknown>;
-    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الاعتراض غير صالحة." }, 400); }
-    if (body.confirmReject !== true) return responseJson({ error: "يجب تأكيد إرسال اعتراض المرتجع صراحةً." }, 400);
-    const reasonId = Number(body.claimIssueReasonId);
-    const itemIds = asText(body.claimItemIdList).split(",").map((id) => id.trim()).filter(Boolean);
-    const description = asText(body.description).trim();
+    let form: FormData;
+    try { form = await request.formData(); }
+    catch { return responseJson({ error: "بيانات الاعتراض غير صالحة." }, 400); }
+    if (asText(form.get("confirmReject")) !== "true") return responseJson({ error: "يجب تأكيد إرسال اعتراض المرتجع صراحةً." }, 400);
+    const reasonId = Number(form.get("claimIssueReasonId"));
+    const itemIds = asText(form.get("claimItemIdList")).split(",").map((id) => id.trim()).filter(Boolean);
+    const description = asText(form.get("description")).trim();
     if (!Number.isSafeInteger(reasonId) || reasonId <= 0) return responseJson({ error: "اختر سبب اعتراض صحيحاً من قائمة ترنديول." }, 400);
     if (!itemIds.length || itemIds.length > 50 || itemIds.some((id) => id.length > 100) || new Set(itemIds).size !== itemIds.length) return responseJson({ error: "معرّفات عناصر المرتجع غير صالحة أو مكررة." }, 400);
     if (!description || description.length > 500) return responseJson({ error: "سبب الاعتراض التفصيلي مطلوب وبحد أقصى 500 حرف." }, 400);
+    const files = form.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
+    if (files.length > 10 || files.some((file) => file.size > 5 * 1024 * 1024)) return responseJson({ error: "يسمح بحد أقصى 10 مرفقات، وبحجم 5 ميغابايت لكل ملف." }, 400);
     try {
-      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/claims/" + returnRejectMatch[1] + "/issue-gulf", new URLSearchParams(), env, { method: "POST", body: { claimIssueReasonId: reasonId, claimItemIdList: itemIds.join(","), description } });
+      const claim = await getGulfClaimById(returnRejectMatch[1], env);
+      if (!claim) return responseJson({ error: "لم نعثر على المرتجع في ترنديول." }, 404);
+      const availableItems = flattenGulfClaimItems(claim);
+      const selectedItems = itemIds.map((id) => availableItems.find((item) => item.id === id));
+      if (selectedItems.some((item) => !item)) return responseJson({ error: "بعض معرّفات العناصر لا تتبع لهذا المرتجع." }, 400);
+      if (selectedItems.some((item) => item.status !== "WaitingInAction")) return responseJson({ error: "لا يمكن الاعتراض إلا على عناصر المرتجع بحالة «بانتظار الإجراء»." }, 409);
+      const apiKey = env.TRENDYOL_API_KEY?.trim() || "";
+      const apiSecret = env.TRENDYOL_API_SECRET?.trim() || "";
+      if (!apiKey || !apiSecret) return responseJson({ error: "مفاتيح ربط ترنديول غير مكتملة على الخادم." }, 503);
+      const upstreamForm = new FormData();
+      upstreamForm.append("claimIssueReasonId", String(reasonId));
+      upstreamForm.append("claimItemIdList", itemIds.join(","));
+      upstreamForm.append("description", description);
+      files.forEach((file) => upstreamForm.append("files", file, file.name));
+      const upstream = await fetch(API_BASE + "/integration/order/sellers/" + SELLER_ID + "/claims/" + returnRejectMatch[1] + "/issue-gulf", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Authorization": "Basic " + btoa(apiKey + ":" + apiSecret),
+          "User-Agent": SELLER_ID + " - SelfIntegration",
+          "storeFrontCode": STORE_FRONT_CODE,
+          "Accept-Language": "ar"
+        },
+        body: upstreamForm,
+        cache: "no-store"
+      });
+      if (!upstream.ok) {
+        const errorText = await upstream.text().catch(() => "");
+        let detail = "";
+        try {
+          const parsed = JSON.parse(errorText) as Record<string, unknown>;
+          detail = asText(parsed.message || parsed.error || parsed.description).slice(0, 240);
+        } catch {}
+        return responseJson({ error: "رفضت ترنديول طلب الاعتراض (HTTP " + upstream.status + ").", httpStatus: upstream.status, detail }, 502);
+      }
+      const responseText = await upstream.text().catch(() => "");
+      let result: unknown = null;
+      try { result = responseText ? JSON.parse(responseText) : { accepted: true }; } catch { result = { accepted: true }; }
       return responseJson({ success: true, message: "تم إرسال اعتراض المرتجع إلى ترنديول.", result });
     } catch (error) {
       return responseJson({ error: error instanceof Error ? error.message : "تعذر إرسال اعتراض المرتجع." }, 502);
@@ -977,6 +1050,10 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (!cargoSenderNumber || cargoSenderNumber.length > 100 || /[\r\n]/.test(cargoSenderNumber)) return responseJson({ error: "رقم تتبع الشحنة غير صالح." }, 400);
     if (!providerCode || providerCode.length > 50 || !/^[A-Za-z0-9_-]+$/.test(providerCode)) return responseJson({ error: "رمز شركة الشحن غير صالح." }, 400);
     try {
+      const packageData = await getShipmentPackageById(trackingMatch[1], env);
+      if (!packageData) return responseJson({ error: "لم نعثر على حزمة الطلب في ترنديول." }, 404);
+      const currentStatus = asText(packageData.shipmentPackageStatus || packageData.status);
+      if (currentStatus !== "Picking") return responseJson({ error: "يجب أن تكون الحزمة بحالة «قيد التجهيز» قبل تسجيل رقم التتبع." }, 409);
       const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + trackingMatch[1] + "/tracking-details", new URLSearchParams(), env, { method: "PUT", body: { cargoSenderNumber, providerCode } });
       return responseJson({ success: true, message: "تم إرسال بيانات التتبع إلى ترنديول.", result });
     } catch (error) {
@@ -990,7 +1067,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الإلغاء غير صالحة." }, 400); }
     if (body.confirmCancel !== true) return responseJson({ error: "يجب تأكيد إلغاء الكميات المختارة صراحةً." }, 400);
     const reasonId = Number(body.reasonId);
-    if (![500, 501, 502, 503, 504, 505, 506].includes(reasonId)) return responseJson({ error: "سبب الإلغاء غير معروف." }, 400);
+    if (![500, 501, 502, 504, 505, 506].includes(reasonId)) return responseJson({ error: "سبب الإلغاء غير معروف." }, 400);
     if (!Array.isArray(body.lines) || body.lines.length < 1 || body.lines.length > 100) return responseJson({ error: "حدد سطراً واحداً على الأقل للإلغاء." }, 400);
     const seen = new Set<number>();
     const lines: { lineId: number; quantity: number }[] = [];
@@ -1004,9 +1081,16 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       seen.add(lineId);
       lines.push({ lineId, quantity });
     }
-    const shouldKeepPreviousStatus = body.shouldKeepPreviousStatus === true;
     try {
-      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + cancelMatch[1] + "/items/unsupplied", new URLSearchParams(), env, { method: "PUT", body: { lines, reasonId, shouldKeepPreviousStatus } });
+      const packageData = await getShipmentPackageById(cancelMatch[1], env);
+      if (!packageData) return responseJson({ error: "لم نعثر على حزمة الطلب في ترنديول." }, 404);
+      const packageLines = asArray(packageData.lines).map(asRecord);
+      for (const line of lines) {
+        const found = packageLines.find((item) => Number(item.lineId) === line.lineId);
+        if (!found) return responseJson({ error: "معرّف السطر " + line.lineId + " لا يتبع لهذه الحزمة." }, 400);
+        if (line.quantity > Number(found.quantity || 0)) return responseJson({ error: "كمية الإلغاء أكبر من الكمية الموجودة في السطر " + line.lineId + "." }, 400);
+      }
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + cancelMatch[1] + "/items/unsupplied", new URLSearchParams(), env, { method: "PUT", body: { lines, reasonId } });
       return responseJson({ success: true, message: "تم إرسال طلب إلغاء الكميات المحددة. قد تنشئ ترنديول معرّف حزمة جديداً بعد الإلغاء.", result });
     } catch (error) {
       return responseJson({ error: error instanceof Error ? error.message : "تعذر إرسال طلب الإلغاء." }, 502);
@@ -1021,9 +1105,14 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (!Array.isArray(body.orderLineIds) || body.orderLineIds.length < 1 || body.orderLineIds.length > 100) return responseJson({ error: "حدد سطراً واحداً على الأقل لتقسيمه." }, 400);
     const ids = body.orderLineIds.map(Number);
     if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0) || new Set(ids).size !== ids.length) return responseJson({ error: "معرّفات أسطر الطلب غير صالحة أو مكررة." }, 400);
-    const shouldKeepPreviousStatus = body.shouldKeepPreviousStatus === true;
     try {
-      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + splitMatch[1] + "/split", new URLSearchParams(), env, { method: "POST", body: { orderLineIds: ids, shouldKeepPreviousStatus } });
+      const packageData = await getShipmentPackageById(splitMatch[1], env);
+      if (!packageData) return responseJson({ error: "لم نعثر على حزمة الطلب في ترنديول." }, 404);
+      const currentStatus = asText(packageData.shipmentPackageStatus || packageData.status);
+      if (!["Created", "Picking", "Invoiced"].includes(currentStatus)) return responseJson({ error: "لا يمكن تقسيم الحزمة في حالتها الحالية. الحالات المسموحة: جديد، قيد التجهيز، تمت الفوترة." }, 409);
+      const packageLineIds = new Set(asArray(packageData.lines).map((raw) => Number(asRecord(raw).lineId)));
+      if (ids.some((id) => !packageLineIds.has(id))) return responseJson({ error: "يوجد معرّف سطر لا يتبع لهذه الحزمة." }, 400);
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + splitMatch[1] + "/split", new URLSearchParams(), env, { method: "POST", body: { orderLineIds: ids } });
       return responseJson({ success: true, message: "تم إرسال طلب تقسيم الحزمة. ستنشئ ترنديول معرّفات حزم جديدة.", result });
     } catch (error) {
       return responseJson({ error: error instanceof Error ? error.message : "تعذر تقسيم الحزمة." }, 502);
@@ -1044,7 +1133,8 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       if (!invoiceNumber || invoiceNumber.length > 100) return responseJson({ error: "رقم الفاتورة غير صالح." }, 400);
       params.invoiceNumber = invoiceNumber;
     }
-    const payload: Record<string, unknown> = { status, params };
+    const payload: Record<string, unknown> = { status };
+    if (status === "Invoiced" && Object.keys(params).length) payload.params = params;
     if (Array.isArray(body.lines)) {
       if (body.lines.length > 100) return responseJson({ error: "عدد أسطر الطلب غير صالح." }, 400);
       const lines = body.lines.map((raw) => {
@@ -1057,6 +1147,11 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       payload.lines = lines;
     }
     try {
+      const packageData = await getShipmentPackageById(orderStatusMatch[1], env);
+      if (!packageData) return responseJson({ error: "لم نعثر على حزمة الطلب في ترنديول." }, 404);
+      const currentStatus = asText(packageData.shipmentPackageStatus || packageData.status);
+      if (status === "Picking" && currentStatus !== "Created") return responseJson({ error: "يمكن بدء التجهيز فقط عندما تكون الحزمة بحالة «جديد»." }, 409);
+      if (status === "Invoiced" && currentStatus !== "Picking") return responseJson({ error: "يجب نقل الحزمة إلى «قيد التجهيز» قبل تأكيد الفاتورة." }, 409);
       const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + orderStatusMatch[1], new URLSearchParams(), env, { method: "PUT", body: payload });
       return responseJson({ success: true, message: "تم إرسال تحديث حالة الحزمة إلى ترنديول.", result });
     } catch (error) {
@@ -1067,7 +1162,7 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
   const questionsPath = requestUrl.pathname === "/trendyol/questions";
   if (request.method === "GET" && questionsPath) {
     const status = requestUrl.searchParams.get("status") || "WAITING_FOR_ANSWER";
-    const allowedQuestionStatuses = new Set(["WAITING_FOR_ANSWER", "WAITING_FOR_APPROVE", "ANSWERED", "REPORTED", "REJECTED", "UNANSWERED"]);
+    const allowedQuestionStatuses = new Set(["WAITING_FOR_ANSWER", "ANSWERED", "REJECTED", "REPORTED"]);
     if (!allowedQuestionStatuses.has(status)) return responseJson({ error: "حالة الأسئلة غير صالحة." }, 400);
     const now = Date.now();
     const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), now - 7 * 24 * 60 * 60 * 1000, 0, now);
