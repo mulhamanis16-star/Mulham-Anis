@@ -167,6 +167,9 @@
       <div><label for="financeType">نوع الحركة</label><select id="financeType"><option value="Sale">مبيعات</option><option value="Return">مرتجعات</option></select></div>
       <div><label for="financeStartDate">من تاريخ</label><input id="financeStartDate" type="date" style="width:100%;min-width:0"></div>
       <div><label for="financeEndDate">إلى تاريخ</label><input id="financeEndDate" type="date" style="width:100%;min-width:0"></div>
+      <div class="wide"><label for="financePaymentOrder">كشف حسب أمر دفع مكتمل (اختياري)</label><div class="toolbar"><select id="financePaymentOrder" style="flex:1;min-width:220px"><option value="">استخدم نطاق التاريخ المحدد</option></select><button type="button" id="loadPaymentOrdersBtn" class="secondary">تحميل أوامر الدفع</button></div><div class="muted">اختر أمراً مدفوعاً لجلب كشفه المالي مباشرةً بدلاً من نطاق التاريخ. ترنديول تعرض 10 أوامر كحد أقصى في الصفحة.</div></div>
+      <div><label for="financePaymentDate">تاريخ استحقاق الدفع (اختياري)</label><input id="financePaymentDate" type="date" style="width:100%;min-width:0"><div class="muted">عند اختياره لا يُستخدم نطاق التاريخ.</div></div>
+      <div><label for="financeSubType">تصفية فرعية</label><select id="financeSubType" style="width:100%;min-width:0"><option value="">كل الحركات</option><option value="PlatformServiceFee">رسوم خدمات المنصة فقط</option></select></div>
     </div>
     <div class="toolbar" style="margin-top:12px">
       <button id="loadFinanceBtn">جلب التقرير المالي</button>
@@ -190,7 +193,7 @@
       <span id="financePageInfo" class="muted">الصفحة 1</span>
       <button id="financeNextBtn" class="secondary" disabled>الصفحة التالية</button>
     </div>
-    <div class="note">الأرقام المعروضة كما ترد من سجل ترنديول. قد تظهر حركة البيع والعمولة كسجلين منفصلين؛ لا تجمع الإيراد والعمولة مرة ثانية قبل مطابقة نوع الحركة ورقم التسوية.</div>
+    <div class="note">الأرقام المعروضة تخص نوع الحركة والصفحة المحددة فقط، وليست صافي الربح النهائي. ترنديول توصي بمطابقة تسويات إيراد البائع مع قيود العمولة المقابلة، كما أن سجلات التسويات والفواتير وأوامر الدفع خدمات منفصلة.</div>
   </section>
 
   <section class="card">
@@ -642,9 +645,26 @@
     const service=document.getElementById("financeService").value;
     const select=document.getElementById("financeType");
     const options=service==="settlements"
-      ? [["Sale","مبيعات"],["Return","مرتجعات"]]
-      : [["PaymentOrder","دفعات مستحقة"],["DeductionInvoices","فواتير الخصومات والخدمات"],["CreditNote","إشعارات دائنة"],["CommissionInvocie","فواتير العمولات"]];
+      ? [
+        ["Sale","مبيعات"],["Return","مرتجعات"],["Discount","خصومات يتحملها البائع"],["DiscountCancel","إلغاء خصومات"],
+        ["Coupon","كوبونات يتحملها البائع"],["CouponCancel","إلغاء كوبونات"],["ProvisionPositive","تسوية وزن موجبة"],
+        ["ProvisionNegative","تسوية وزن سالبة"],["ManualRefund","استرداد جزئي يدوي"],["ManualRefundCancel","إلغاء استرداد جزئي"],
+        ["TyDiscount","خصم ممول من ترنديول"],["TyDiscountCancel","إلغاء خصم ترنديول"],["TyCoupon","كوبون ممول من ترنديول"],
+        ["TyCouponCancel","إلغاء كوبون ترنديول"],["SellerRevenuePositive","تعديل مستحقات موجب"],
+        ["SellerRevenueNegative","تعديل مستحقات سالب"],["CommissionPositive","تعديل عمولة موجب"],
+        ["CommissionNegative","تعديل عمولة سالب"],["SellerRevenuePositiveCancel","إلغاء تعديل مستحقات موجب"],
+        ["SellerRevenueNegativeCancel","إلغاء تعديل مستحقات سالب"],["CommissionPositiveCancel","إلغاء تعديل عمولة موجب"],
+        ["CommissionNegativeCancel","إلغاء تعديل عمولة سالب"],["DeliveryFee","رسوم توصيل"],["DeliveryFeeCancel","إلغاء رسوم توصيل"],
+        ["PayByLink","مبيعات رابط الدفع"]
+      ]
+      : [
+        ["Stoppage","ضريبة الاستقطاع الإلكتروني"],["CashAdvance","دفعة مقدمة"],["WireTransfer","تحويل مالي"],
+        ["IncomingTransfer","حوالة واردة"],["ReturnInvoice","فاتورة مرتجع إلى ترنديول"],
+        ["CommissionAgreementInvoice","فاتورة تسوية عمولة"],["PaymentOrder","أمر دفع"],
+        ["DeductionInvoices","فواتير الخصومات والخدمات"],["FinancialItem","قيد مالي تصحيحي"]
+      ];
     select.innerHTML=options.map(function(item){return '<option value="'+item[0]+'">'+item[1]+'</option>';}).join("");
+    document.getElementById("financeSubType").disabled=service!=="otherfinancials"||select.value!=="DeductionInvoices";
     financePage=0;
   }
   async function loadFinance(){
@@ -652,17 +672,29 @@
     const type=document.getElementById("financeType").value;
     const startValue=document.getElementById("financeStartDate").value;
     const endValue=document.getElementById("financeEndDate").value;
+    const paymentOrderId=document.getElementById("financePaymentOrder").value;
+    const paymentDate=document.getElementById("financePaymentDate").value;
+    const transactionSubType=document.getElementById("financeSubType").value;
     const table=document.getElementById("financeTable");
     const status=document.getElementById("financeStatus");
-    if(!startValue||!endValue){setStatus(status,"حدد تاريخ البداية والنهاية.","bad");return;}
-    const startDate=new Date(startValue+"T00:00:00").getTime();
-    const endDate=new Date(endValue+"T23:59:59.999").getTime();
-    if(!Number.isFinite(startDate)||!Number.isFinite(endDate)||endDate<startDate){setStatus(status,"فترة التاريخ غير صحيحة.","bad");return;}
-    if(endDate-startDate>15*24*60*60*1000){setStatus(status,"الفترة يجب ألا تتجاوز 15 يوماً حسب قيود ترنديول.","bad");return;}
+    if(paymentOrderId&&paymentDate){setStatus(status,"اختر أمر دفع أو تاريخ استحقاق، وليس الاثنين معاً.","bad");return;}
+    let startDate=null,endDate=null;
+    if(!paymentOrderId&&!paymentDate){
+      if(!startValue||!endValue){setStatus(status,"حدد تاريخ البداية والنهاية أو اختر أمراً مدفوعاً.","bad");return;}
+      startDate=new Date(startValue+"T00:00:00").getTime();
+      endDate=new Date(endValue+"T23:59:59.999").getTime();
+      if(!Number.isFinite(startDate)||!Number.isFinite(endDate)||endDate<startDate){setStatus(status,"فترة التاريخ غير صحيحة.","bad");return;}
+      if(endDate-startDate>15*24*60*60*1000){setStatus(status,"الفترة يجب ألا تتجاوز 15 يوماً حسب قيود ترنديول.","bad");return;}
+    }
     setStatus(status,"جارٍ جلب السجل المالي من ترنديول…","");
     table.innerHTML='<tr><td colspan="9" class="empty">جارٍ التحميل</td></tr>';
     try{
-      const query=new URLSearchParams({service:service,transactionType:type,startDate:String(startDate),endDate:String(endDate),page:String(financePage),size:"500"});
+      const params={service:service,transactionType:type,page:String(financePage),size:"500"};
+      if(paymentOrderId)params.paymentOrderId=paymentOrderId;
+      else if(paymentDate)params.paymentDate=paymentDate;
+      else {params.startDate=String(startDate);params.endDate=String(endDate);}
+      if(transactionSubType&&service==="otherfinancials"&&type==="DeductionInvoices")params.transactionSubType=transactionSubType;
+      const query=new URLSearchParams(params);
       const data=await api("/trendyol/finance?"+query.toString());
       const rows=data.content||[];
       const sum=function(key){return rows.reduce(function(total,row){return total+(typeof row[key]==="number"?row[key]:0);},0);};
@@ -687,6 +719,23 @@
       table.innerHTML='<tr><td colspan="9" class="empty">تعذر تحميل التقرير.</td></tr>';
       setStatus(status,error.message,"bad");
     }
+  }
+  async function loadPaymentOrders(){
+    const select=document.getElementById("financePaymentOrder");
+    const status=document.getElementById("financeStatus");
+    setStatus(status,"جارٍ تحميل أوامر الدفع المدفوعة…","");
+    try{
+      const data=await api("/trendyol/finance/payment-orders?page=0");
+      const orders=data.content||[];
+      select.innerHTML='<option value="">استخدم نطاق التاريخ المحدد</option>'+orders.map(function(order){
+        const payout=order.payoutDate?formatDate(order.payoutDate):"تاريخ غير متاح";
+        const amount=typeof order.amount==="number"?new Intl.NumberFormat("ar-SA",{maximumFractionDigits:2}).format(order.amount)+" "+(order.regionCode==="SA"?"SAR":""): "قيمة غير متاحة";
+        return '<option value="'+escapeHtml(order.id)+'">#'+escapeHtml(order.id)+' · '+escapeHtml(payout)+' · '+escapeHtml(amount)+' · '+escapeHtml(order.status)+'</option>';
+      }).join("");
+      if(orders.length){
+        setStatus(status,"تم تحميل "+orders.length+" أمر دفع. اختر أمراً ثم اضغط جلب التقرير المالي.","good");
+      }else setStatus(status,"لا توجد أوامر دفع مدفوعة في الصفحة الأولى.","");
+    }catch(error){setStatus(status,error.message,"bad");}
   }
   async function loadQuestions(){
     const status=document.getElementById("questionStatus").value;
@@ -1200,6 +1249,26 @@
       await loadReturns();
     }catch(error){setStatus(status,error.message,"bad");}
     finally{this.disabled=false;}
+  });
+  document.getElementById("loadPaymentOrdersBtn").addEventListener("click",loadPaymentOrders);
+  document.getElementById("financePaymentOrder").addEventListener("change",function(){
+    const selected=Boolean(this.value);
+    document.getElementById("financeStartDate").disabled=selected;
+    document.getElementById("financeEndDate").disabled=selected;
+    if(selected)document.getElementById("financePaymentDate").value="";
+  });
+  document.getElementById("financePaymentDate").addEventListener("change",function(){
+    if(this.value){
+      document.getElementById("financePaymentOrder").value="";
+      document.getElementById("financeStartDate").disabled=true;
+      document.getElementById("financeEndDate").disabled=true;
+    }else{
+      document.getElementById("financeStartDate").disabled=false;
+      document.getElementById("financeEndDate").disabled=false;
+    }
+  });
+  document.getElementById("financeType").addEventListener("change",function(){
+    document.getElementById("financeSubType").disabled=document.getElementById("financeService").value!=="otherfinancials"||this.value!=="DeductionInvoices";
   });
   document.getElementById("financeService").addEventListener("change",updateFinanceTypes);
   document.getElementById("loadFinanceBtn").addEventListener("click",function(){financePage=0;loadFinance();});
