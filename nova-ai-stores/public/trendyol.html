@@ -132,6 +132,7 @@
       <div><label for="returnItemIds">معرّفات عناصر المرتجع</label><input id="returnItemIds" dir="ltr" placeholder="ID1,ID2"></div>
       <div class="wide"><label for="returnIssueReason">سبب الاعتراض (عند الرفض)</label><select id="returnIssueReason"><option value="">حمّل قائمة الأسباب أولاً</option></select></div>
       <div class="wide"><label for="returnRejectDescription">شرح الاعتراض</label><textarea id="returnRejectDescription" rows="3" maxlength="500" placeholder="اكتب سبب الاعتراض مع توضيح حالة المنتج أو مستندات الاستلام، حتى 500 حرف"></textarea></div>
+      <div class="wide"><label for="returnRejectFiles">مرفقات الاعتراض (اختياري)</label><input id="returnRejectFiles" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.tif,.tiff,.doc,.docx,.mp4,.mov" style="width:100%;min-width:0;padding:7px;height:auto"><div class="muted">حتى 10 ملفات، وبحد أقصى 5 ميغابايت لكل ملف.</div></div>
     </div>
     <div class="toolbar" style="margin-top:12px;justify-content:flex-start">
       <button type="button" id="approveReturnBtn" class="secondary">اعتماد عناصر المرتجع</button>
@@ -202,9 +203,9 @@
         <label for="questionStatus">حالة السؤال</label>
         <select id="questionStatus">
           <option value="WAITING_FOR_ANSWER">بانتظار الرد</option>
-          <option value="REJECTED">رد مرفوض</option>
           <option value="ANSWERED">تم الرد</option>
-          <option value="WAITING_FOR_APPROVE">بانتظار اعتماد الرد</option>
+          <option value="REJECTED">مرفوض</option>
+          <option value="REPORTED">مبلّغ عنه</option>
         </select>
       </div>
       <button id="questionsBtn">تحديث الأسئلة</button>
@@ -227,6 +228,7 @@
     </div>
     <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmTracking" type="checkbox" style="min-width:18px;width:18px;height:18px"> تأكدت أن الحزمة في حالة التجهيز وأن بيانات الناقل صحيحة</label>
     <button type="button" id="submitTrackingBtn" disabled>تسجيل رقم التتبع</button>
+    <div class="note">تنبيه: ترنديول يشترط أن تكون الحزمة بحالة «قيد التجهيز» قبل تسجيل رقم التتبع. ستفحص اللوحة الحالة تلقائياً قبل الإرسال.</div>
     <div id="trackingStatus" class="status">لن يتم إرسال رقم التتبع قبل تأكيدك.</div>
     <div class="divider-line"></div>
     <h3>رفع ملف فاتورة العميل</h3>
@@ -244,9 +246,8 @@
       <div><label for="cancelPackageId">رقم الحزمة</label><input id="cancelPackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
       <div><label for="cancelLineId">معرّف سطر الطلب</label><input id="cancelLineId" inputmode="numeric" placeholder="Line ID"></div>
       <div><label for="cancelQuantity">الكمية المطلوب إلغاؤها</label><input id="cancelQuantity" type="number" min="1" step="1" placeholder="1"></div>
-      <div><label for="cancelReason">سبب الإلغاء</label><select id="cancelReason"><option value="500">نفاد المخزون</option><option value="501">تالف أو معيب</option><option value="502">السعر غير صحيح</option><option value="503">صورة أو باركود أو كمية غير صحيحة</option><option value="504">خطأ في الربط التقني</option><option value="505">شراء بكميات كبيرة</option><option value="506">قوة قاهرة</option></select></div>
+      <div><label for="cancelReason">سبب الإلغاء</label><select id="cancelReason"><option value="500">نفاد المخزون</option><option value="501">تالف أو معيب</option><option value="502">السعر غير صحيح</option><option value="504">خطأ في الربط التقني</option><option value="505">شراء بكميات كبيرة</option><option value="506">قوة قاهرة</option></select></div>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="keepCancelStatus" type="checkbox" style="min-width:18px;width:18px;height:18px"> الحفاظ على حالة الحزمة السابقة للحزم الجديدة</label>
     <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmCancel" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على إلغاء الكمية المحددة من الطلب</label>
     <button type="button" id="submitCancelBtn" disabled>إرسال إلغاء الكمية</button>
     <div id="cancelStatus" class="status">قد تنشئ ترنديول حزمة جديدة بعد إلغاء جزء من الطلب.</div>
@@ -256,7 +257,6 @@
       <div><label for="splitPackageId">رقم الحزمة</label><input id="splitPackageId" inputmode="numeric" placeholder="Shipment Package ID"></div>
       <div><label for="splitLineIds">معرّفات الأسطر المطلوب فصلها</label><input id="splitLineIds" dir="ltr" placeholder="12345,12346"></div>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="keepSplitStatus" type="checkbox" style="min-width:18px;width:18px;height:18px"> الحفاظ على الحالة السابقة للحزم الناتجة</label>
     <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="confirmSplit" type="checkbox" style="min-width:18px;width:18px;height:18px"> أوافق على تقسيم الحزمة وإنشاء أرقام حزم جديدة</label>
     <button type="button" id="submitSplitBtn" disabled>إرسال طلب التقسيم</button>
     <div id="splitStatus" class="status">راجع معرّفات الأسطر قبل إرسال التقسيم.</div>
@@ -701,7 +701,7 @@
         list.innerHTML='<div class="empty">لا توجد أسئلة بهذه الحالة خلال الفترة المحددة.</div>';
       }else{
         list.innerHTML=questions.map(function(q){
-          const canAnswer=q.status==="WAITING_FOR_ANSWER"||q.status==="REJECTED";
+          const canAnswer=q.status==="WAITING_FOR_ANSWER";
           return '<article class="card question-card" style="margin:0;padding:14px;background:#fbfcfe"><div class="toolbar"><strong>'+escapeHtml(q.productName||"منتج غير محدد")+'</strong><span class="pill">'+escapeHtml(q.status||"—")+'</span></div><div class="muted" style="margin:7px 0">رقم السؤال: '+escapeHtml(q.id)+' · '+escapeHtml(formatDate(q.creationDate))+'</div><p style="line-height:1.8;margin:8px 0">'+escapeHtml(q.text||"")+'</p>'+(q.answerText?'<div class="status">الرد الحالي: '+escapeHtml(q.answerText)+'</div>':"")+(canAnswer?'<label for="answer-'+escapeHtml(q.id)+'">الرد على العميل</label><textarea id="answer-'+escapeHtml(q.id)+'" data-answer-text rows="3" style="width:100%" maxlength="2000" placeholder="اكتب رداً واضحاً ودقيقاً بين 10 و2000 حرف"></textarea><div style="display:flex;justify-content:flex-start;margin-top:8px"><button type="button" class="question-answer-action" data-question-id="'+escapeHtml(q.id)+'">إرسال الرد للمراجعة</button></div>':'')+'</article>';
         }).join("");
       }
@@ -1181,8 +1181,22 @@
     if(!window.confirm("تأكيد إرسال اعتراض رسمي على عناصر المرتجع المحددة؟"))return;
     this.disabled=true;setStatus(status,"جارٍ إرسال الاعتراض…","");
     try{
-      const data=await apiPost("/trendyol/returns/"+encodeURIComponent(claimId)+"/reject",{confirmReject:true,claimIssueReasonId:reasonId,claimItemIdList:ids,description:description});
+      const form=new FormData();
+      form.append("confirmReject","true");
+      form.append("claimIssueReasonId",String(reasonId));
+      form.append("claimItemIdList",ids);
+      form.append("description",description);
+      Array.from(document.getElementById("returnRejectFiles").files||[]).forEach(function(file){form.append("files",file,file.name);});
+      const response=await fetch(API_BASE+"/trendyol/returns/"+encodeURIComponent(claimId)+"/reject",{
+        method:"POST",
+        headers:{"Accept":"application/json","X-Dashboard-Token":token()},
+        body:form,
+        cache:"no-store"
+      });
+      const data=await response.json().catch(function(){return {};});
+      if(!response.ok)throw new Error(data.error||"تعذر إرسال الاعتراض.");
       setStatus(status,data.message||"تم إرسال الاعتراض.","good");
+      document.getElementById("returnRejectFiles").value="";
       await loadReturns();
     }catch(error){setStatus(status,error.message,"bad");}
     finally{this.disabled=false;}
@@ -1368,7 +1382,7 @@
     if(!window.confirm("تأكيد إلغاء كمية "+quantity+" من السطر "+lineId+" في الحزمة "+packageId+"؟ هذا الإجراء قد ينشئ حزمة جديدة."))return;
     this.disabled=true;setStatus(status,"جارٍ إرسال طلب الإلغاء…","");
     try{
-      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/cancel-items",{confirmCancel:true,reasonId:reasonId,shouldKeepPreviousStatus:document.getElementById("keepCancelStatus").checked,lines:[{lineId:lineId,quantity:quantity}]});
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/cancel-items",{confirmCancel:true,reasonId:reasonId,lines:[{lineId:lineId,quantity:quantity}]});
       setStatus(status,data.message||"تم إرسال طلب الإلغاء.","good");
       document.getElementById("confirmCancel").checked=false;
       await loadOrders();
@@ -1385,7 +1399,7 @@
     if(!window.confirm("تأكيد تقسيم الحزمة "+packageId+" وفصل الأسطر: "+ids.join("، ")+"؟ ستنشأ أرقام حزم جديدة."))return;
     this.disabled=true;setStatus(status,"جارٍ إرسال طلب تقسيم الحزمة…","");
     try{
-      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/split",{confirmSplit:true,orderLineIds:ids,shouldKeepPreviousStatus:document.getElementById("keepSplitStatus").checked});
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/split",{confirmSplit:true,orderLineIds:ids});
       setStatus(status,data.message||"تم إرسال طلب التقسيم.","good");
       document.getElementById("confirmSplit").checked=false;
       await loadOrders();
