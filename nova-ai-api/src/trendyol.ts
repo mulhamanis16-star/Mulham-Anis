@@ -789,6 +789,68 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  const trackingMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/tracking$/);
+  if (request.method === "POST" && trackingMatch) {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الشحن غير صالحة." }, 400); }
+    if (body.confirmTracking !== true) return responseJson({ error: "يجب تأكيد تسجيل رقم الشحنة صراحةً." }, 400);
+    const cargoSenderNumber = asText(body.cargoSenderNumber).trim();
+    const providerCode = asText(body.providerCode).trim();
+    if (!cargoSenderNumber || cargoSenderNumber.length > 100 || /[\\r\\n]/.test(cargoSenderNumber)) return responseJson({ error: "رقم تتبع الشحنة غير صالح." }, 400);
+    if (!providerCode || providerCode.length > 50 || !/^[A-Za-z0-9_-]+$/.test(providerCode)) return responseJson({ error: "رمز شركة الشحن غير صالح." }, 400);
+    try {
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + trackingMatch[1] + "/tracking-details", new URLSearchParams(), env, { method: "PUT", body: { cargoSenderNumber, providerCode } });
+      return responseJson({ success: true, message: "تم إرسال بيانات التتبع إلى ترنديول.", result });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تسجيل رقم الشحنة." }, 502);
+    }
+  }
+
+  const cancelMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/cancel-items$/);
+  if (request.method === "POST" && cancelMatch) {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الإلغاء غير صالحة." }, 400); }
+    if (body.confirmCancel !== true) return responseJson({ error: "يجب تأكيد إلغاء الكميات المختارة صراحةً." }, 400);
+    const reasonId = Number(body.reasonId);
+    if (![500, 501, 502, 503, 504, 505, 506].includes(reasonId)) return responseJson({ error: "سبب الإلغاء غير معروف." }, 400);
+    if (!Array.isArray(body.lines) || body.lines.length < 1 || body.lines.length > 100) return responseJson({ error: "حدد سطراً واحداً على الأقل للإلغاء." }, 400);
+    const seen = new Set<number>();
+    const lines = body.lines.map((raw, index) => {
+      const row = asRecord(raw);
+      const lineId = Number(row.lineId);
+      const quantity = Number(row.quantity);
+      if (!Number.isSafeInteger(lineId) || lineId <= 0 || !Number.isInteger(quantity) || quantity <= 0 || seen.has(lineId)) {
+        throw new Error("بيانات السطر " + (index + 1) + " غير صالحة أو مكررة.");
+      }
+      seen.add(lineId);
+      return { lineId, quantity };
+    });
+    const shouldKeepPreviousStatus = body.shouldKeepPreviousStatus === true;
+    try {
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + cancelMatch[1] + "/items/unsupplied", new URLSearchParams(), env, { method: "PUT", body: { lines, reasonId, shouldKeepPreviousStatus } });
+      return responseJson({ success: true, message: "تم إرسال طلب إلغاء الكميات المحددة. قد تنشئ ترنديول معرّف حزمة جديداً بعد الإلغاء.", result });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر إرسال طلب الإلغاء." }, 502);
+    }
+  }
+
+  const splitMatch = requestUrl.pathname.match(/^\\/trendyol\\/orders\\/([0-9]{1,30})\\/split$/);
+  if (request.method === "POST" && splitMatch) {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات تقسيم الطلب غير صالحة." }, 400); }
+    if (body.confirmSplit !== true) return responseJson({ error: "يجب تأكيد تقسيم الحزمة صراحةً." }, 400);
+    if (!Array.isArray(body.orderLineIds) || body.orderLineIds.length < 1 || body.orderLineIds.length > 100) return responseJson({ error: "حدد سطراً واحداً على الأقل لتقسيمه." }, 400);
+    const ids = body.orderLineIds.map(Number);
+    if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0) || new Set(ids).size !== ids.length) return responseJson({ error: "معرّفات أسطر الطلب غير صالحة أو مكررة." }, 400);
+    const shouldKeepPreviousStatus = body.shouldKeepPreviousStatus === true;
+    try {
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + splitMatch[1] + "/split", new URLSearchParams(), env, { method: "POST", body: { orderLineIds: ids, shouldKeepPreviousStatus } });
+      return responseJson({ success: true, message: "تم إرسال طلب تقسيم الحزمة. ستنشئ ترنديول معرّفات حزم جديدة.", result });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر تقسيم الحزمة." }, 502);
+    }
+  }
+
   const orderStatusMatch = requestUrl.pathname.match(/^\/trendyol\/orders\/([0-9]{1,30})\/status$/);
   if (request.method === "POST" && orderStatusMatch) {
     let body: Record<string, unknown>;
