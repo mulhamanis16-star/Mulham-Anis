@@ -265,8 +265,8 @@ function extractProductBarcodes(data: Record<string, unknown>): string[] {
 
 function validateCreateItems(rawItems: unknown): { items: Record<string, unknown>[]; errors: string[] } {
   const errors: string[] = [];
-  if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 100) {
-    return { items: [], errors: ["يجب إرسال 1 إلى 100 متغير منتج في الطلب الواحد."] };
+  if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 1000) {
+    return { items: [], errors: ["يجب إرسال 1 إلى 1000 متغير منتج في الطلب الواحد."] };
   }
   const allowed = [
     "barcode", "title", "productMainId", "brandId", "categoryId", "quantity",
@@ -542,12 +542,20 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
 
     try {
       const barcodes = validation.items.map((item) => asText(item.barcode));
-      const barcodeQuery = new URLSearchParams({ barcodes: barcodes.join(","), size: "100" });
-      const [approved, unapproved] = await Promise.all([
-        callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/approved", barcodeQuery, env),
-        callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/unapproved", barcodeQuery, env)
-      ]);
-      const existing = new Set([...extractProductBarcodes(approved), ...extractProductBarcodes(unapproved)]);
+      // Trendyol product filters accept up to 100 barcodes per lookup.
+      // Chunk the preflight check so a valid Product V2 batch can contain up to 1,000 variants.
+      const existing = new Set<string>();
+      for (let offset = 0; offset < barcodes.length; offset += 100) {
+        const group = barcodes.slice(offset, offset + 100);
+        const barcodeQuery = new URLSearchParams({ barcodes: group.join(","), size: "100", page: "0" });
+        const [approved, unapproved] = await Promise.all([
+          callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/approved", barcodeQuery, env),
+          callTrendyol("/integration/product/sellers/" + SELLER_ID + "/products/unapproved", barcodeQuery, env)
+        ]);
+        for (const existingBarcode of [...extractProductBarcodes(approved), ...extractProductBarcodes(unapproved)]) {
+          existing.add(existingBarcode);
+        }
+      }
       const duplicates = barcodes.filter((barcode) => existing.has(barcode));
       if (duplicates.length) {
         return responseJson({ error: "بعض الباركودات مستخدمة مسبقاً في منتجات معتمدة أو قيد المراجعة.", duplicateBarcodes: duplicates }, 409);
