@@ -539,6 +539,56 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/finance") {
+    const service = requestUrl.searchParams.get("service") || "settlements";
+    if (service !== "settlements" && service !== "otherfinancials") return responseJson({ error: "نوع التقرير المالي غير معروف." }, 400);
+    const transactionType = requestUrl.searchParams.get("transactionType") || "";
+    const settlementTypes = new Set(["Sale", "Return"]);
+    const otherTypes = new Set(["PaymentOrder", "DeductionInvoices", "CreditNote", "CommissionInvocie"]);
+    if (!(service === "settlements" ? settlementTypes : otherTypes).has(transactionType)) return responseJson({ error: "نوع الحركة المالية غير مدعوم." }, 400);
+    const now = Date.now();
+    const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), now - 7 * 24 * 60 * 60 * 1000, 0, now);
+    const endDate = boundedInteger(requestUrl.searchParams.get("endDate"), now, startDate, now);
+    if (endDate - startDate > 15 * 24 * 60 * 60 * 1000) return responseJson({ error: "الفترة المالية يجب ألا تتجاوز 15 يوماً." }, 400);
+    const page = boundedInteger(requestUrl.searchParams.get("page"), 0, 0, 199);
+    const sizeParam = requestUrl.searchParams.get("size") || "500";
+    if (sizeParam !== "500" && sizeParam !== "1000") return responseJson({ error: "حجم الصفحة المالية يجب أن يكون 500 أو 1000." }, 400);
+    const size = Number(sizeParam);
+    const query = new URLSearchParams({ transactionType, startDate: String(startDate), endDate: String(endDate), page: String(page), size: String(size), supplierId: SELLER_ID });
+    try {
+      const data = await callTrendyol("/integration/finance/che/sellers/" + SELLER_ID + "/" + service, query, env);
+      const content = asArray(data.content).map((raw) => {
+        const row = asRecord(raw);
+        const keep = (key: string) => row[key] === undefined || row[key] === null ? null : row[key];
+        return {
+          id: asText(row.id || row.transactionId || row.paymentOrderId),
+          transactionDate: typeof row.transactionDate === "number" ? row.transactionDate : null,
+          paymentDate: typeof row.paymentDate === "number" ? row.paymentDate : null,
+          transactionType: asText(row.transactionType || transactionType),
+          description: asText(row.description),
+          orderNumber: asText(row.orderNumber),
+          shipmentPackageId: asText(row.shipmentPackageId),
+          barcode: asText(row.barcode),
+          receiptId: asText(row.receiptId),
+          paymentOrderId: asText(row.paymentOrderId),
+          paymentPeriod: keep("paymentPeriod"),
+          debt: typeof row.debt === "number" ? row.debt : null,
+          credit: typeof row.credit === "number" ? row.credit : null,
+          sellerRevenue: typeof row.sellerRevenue === "number" ? row.sellerRevenue : null,
+          commissionAmount: typeof row.commissionAmount === "number" ? row.commissionAmount : null,
+          commissionRate: typeof row.commissionRate === "number" ? row.commissionRate : null,
+          currencyCode: asText(row.currencyCode || row.currency),
+          invoiceNumber: asText(row.invoiceNumber || row.commissionInvoiceSerialNumber),
+          country: asText(row.country)
+        };
+      });
+      return responseJson({ service, transactionType, page, size, startDate, endDate, totalElements: typeof data.totalElements === "number" ? data.totalElements : null, totalPages: typeof data.totalPages === "number" ? data.totalPages : null, content });
+    } catch (error) {
+      const apiError = error as Error & { status?: number; exception?: string; detail?: string };
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب التقرير المالي.", httpStatus: apiError.status ?? null, exception: apiError.exception ?? null, detail: apiError.detail ?? null }, 502);
+    }
+  }
+
   if (request.method === "POST" && requestUrl.pathname === "/trendyol/products/price-inventory") {
     let body: Record<string, unknown>;
     try { body = asRecord(await request.json()); }
