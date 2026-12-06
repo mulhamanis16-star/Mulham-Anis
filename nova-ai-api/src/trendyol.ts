@@ -627,9 +627,9 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     if (!(service === "settlements" ? settlementTypes : otherTypes).has(transactionType)) return responseJson({ error: "نوع الحركة المالية غير مدعوم." }, 400);
     const paymentOrderId = requestUrl.searchParams.get("paymentOrderId") || "";
     const paymentDate = requestUrl.searchParams.get("paymentDate") || "";
-    if (paymentOrderId && (!/^\\d{1,30}$/.test(paymentOrderId) || Number(paymentOrderId) <= 0)) return responseJson({ error: "رقم أمر الدفع غير صالح." }, 400);
+    if (paymentOrderId && (!/^\d{1,30}$/.test(paymentOrderId) || Number(paymentOrderId) <= 0)) return responseJson({ error: "رقم أمر الدفع غير صالح." }, 400);
     if (paymentOrderId && paymentDate) return responseJson({ error: "اختر أمر دفع أو تاريخ استحقاق، وليس الاثنين معاً." }, 400);
-    if (paymentDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(paymentDate)) return responseJson({ error: "صيغة تاريخ الدفع يجب أن تكون YYYY-MM-DD." }, 400);
+    if (paymentDate && !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) return responseJson({ error: "صيغة تاريخ الدفع يجب أن تكون YYYY-MM-DD." }, 400);
     const now = Date.now();
     const defaultStart = now - 7 * 24 * 60 * 60 * 1000;
     const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), defaultStart, 0, now);
