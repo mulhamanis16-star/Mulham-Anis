@@ -104,13 +104,36 @@
     </div>
     <div id="ordersStatus" class="status">لم يتم جلب الطلبات بعد.</div>
     <div class="table-wrap">
-      <table><thead><tr><th>رقم الطلب</th><th>الحالة</th><th>التاريخ</th><th>المنتجات</th><th>القيمة</th></tr></thead>
-      <tbody id="ordersTable"><tr><td colspan="5" class="empty">بانتظار الاتصال</td></tr></tbody></table>
+      <table><thead><tr><th>رقم الطلب</th><th>الحالة</th><th>التاريخ</th><th>المنتجات</th><th>القيمة</th><th>الإجراء</th></tr></thead>
+      <tbody id="ordersTable"><tr><td colspan="6" class="empty">بانتظار الاتصال</td></tr></tbody></table>
     </div>
     <div class="toolbar" style="margin-top:12px">
       <button id="ordersPrevBtn" class="secondary" disabled>الطلبات الأقدم</button>
       <span id="ordersPageInfo" class="muted">الصفحة 1 من 1</span>
       <button id="ordersNextBtn" class="secondary" disabled>الطلبات الأحدث</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div>
+        <h2>أسئلة العملاء</h2>
+        <div class="sub">عرض السؤال والمنتج فقط، من دون إظهار بيانات العميل الشخصية.</div>
+      </div>
+      <div>
+        <label for="questionStatus">حالة السؤال</label>
+        <select id="questionStatus">
+          <option value="WAITING_FOR_ANSWER">بانتظار الرد</option>
+          <option value="REJECTED">رد مرفوض</option>
+          <option value="ANSWERED">تم الرد</option>
+          <option value="WAITING_FOR_APPROVE">بانتظار اعتماد الرد</option>
+        </select>
+      </div>
+      <button id="questionsBtn">تحديث الأسئلة</button>
+    </div>
+    <div id="questionsStatus" class="status">لم يتم تحميل أسئلة العملاء بعد.</div>
+    <div id="questionsList" style="display:grid;gap:12px;margin-top:12px">
+      <div class="empty">بانتظار الاتصال</div>
     </div>
   </section>
 
@@ -343,7 +366,7 @@
       const data = await api("/trendyol/connection");
       setStatus(connectionStatus,"الاتصال ناجح — السوق SA — عدد المنتجات المعتمدة: " + (data.approvedProductCount == null ? "غير متاح" : data.approvedProductCount),"good");
       productCount.textContent = data.approvedProductCount == null ? "—" : data.approvedProductCount;
-      await Promise.all([loadOrders(),loadProducts(),loadLatestBarcode(),loadCatalogs()]);
+      await Promise.all([loadOrders(),loadQuestions(),loadProducts(),loadLatestBarcode(),loadCatalogs()]);
       return true;
     }catch(error){
       const diagnostic = error && error.payload ? error.payload : {};
@@ -360,7 +383,7 @@
   }
   async function loadOrders(){
     setStatus(ordersStatus,"جارٍ جلب الطلبات…","");
-    ordersTable.innerHTML = '<tr><td colspan="5" class="empty">جارٍ التحميل</td></tr>';
+    ordersTable.innerHTML = '<tr><td colspan="6" class="empty">جارٍ التحميل</td></tr>';
     try{
       const status = document.getElementById("orderStatus").value;
       const query = new URLSearchParams({size:"50",page:String(ordersPage)});
@@ -368,13 +391,15 @@
       const data = await api("/trendyol/orders?" + query.toString());
       orderCount.textContent = data.totalElements == null ? "—" : data.totalElements;
       if(!data.content || !data.content.length){
-        ordersTable.innerHTML = '<tr><td colspan="5" class="empty">لا توجد طلبات ضمن الفترة المحددة.</td></tr>';
+        ordersTable.innerHTML = '<tr><td colspan="6" class="empty">لا توجد طلبات ضمن الفترة المحددة.</td></tr>';
       }else{
         ordersTable.innerHTML = data.content.map(function(order){
           const itemText = (order.lines || []).map(function(line){
             return '<div><strong>' + escapeHtml(line.productName || "منتج") + '</strong><span class="muted">الكمية: ' + escapeHtml(line.quantity) + ' · ' + escapeHtml(line.barcode) + '</span></div>';
           }).join("");
-          return '<tr><td><strong>' + escapeHtml(order.orderNumber || "—") + '</strong><span class="muted">حزمة: ' + escapeHtml(order.shipmentPackageId) + '</span></td><td><span class="pill">' + escapeHtml(order.status || "—") + '</span></td><td>' + escapeHtml(formatDate(order.orderDate)) + '</td><td>' + itemText + '</td><td>' + escapeHtml(formatMoney(order.totalAmount,order.currencyCode)) + '</td></tr>';
+          const nextStatus=order.status==="Created"?"Picking":order.status==="Picking"?"Invoiced":"";
+          const actionLabel=nextStatus==="Picking"?"بدء التجهيز":nextStatus==="Invoiced"?"تأكيد الفاتورة":"—";
+          return '<tr><td><strong>' + escapeHtml(order.orderNumber || "—") + '</strong><span class="muted">حزمة: ' + escapeHtml(order.shipmentPackageId) + '</span></td><td><span class="pill">' + escapeHtml(order.status || "—") + '</span></td><td>' + escapeHtml(formatDate(order.orderDate)) + '</td><td>' + itemText + '</td><td>' + escapeHtml(formatMoney(order.totalAmount,order.currencyCode)) + '</td><td>' + (nextStatus?'<button type="button" class="secondary order-status-action" data-package-id="'+escapeHtml(order.shipmentPackageId)+'" data-next-status="'+nextStatus+'">'+actionLabel+'</button>':'—') + '</td></tr>';
         }).join("");
       }
       ordersTotalPages=Math.max(1,Number(data.totalPages)||1);
@@ -385,7 +410,30 @@
     }catch(error){
       document.getElementById("ordersPageInfo").textContent="تعذر تحميل الصفحة";
       setStatus(ordersStatus,error.message,"bad");
-      ordersTable.innerHTML = '<tr><td colspan="5" class="empty">تعذر تحميل الطلبات.</td></tr>';
+      ordersTable.innerHTML = '<tr><td colspan="6" class="empty">تعذر تحميل الطلبات.</td></tr>';
+    }
+  }
+  async function loadQuestions(){
+    const status=document.getElementById("questionStatus").value;
+    const list=document.getElementById("questionsList");
+    const message=document.getElementById("questionsStatus");
+    setStatus(message,"جارٍ جلب أسئلة العملاء…","");
+    list.innerHTML='<div class="empty">جارٍ التحميل</div>';
+    try{
+      const data=await api("/trendyol/questions?"+new URLSearchParams({status:status,page:"0",size:"50"}).toString());
+      const questions=data.content||[];
+      if(!questions.length){
+        list.innerHTML='<div class="empty">لا توجد أسئلة بهذه الحالة خلال الفترة المحددة.</div>';
+      }else{
+        list.innerHTML=questions.map(function(q){
+          const canAnswer=q.status==="WAITING_FOR_ANSWER"||q.status==="REJECTED";
+          return '<article class="card question-card" style="margin:0;padding:14px;background:#fbfcfe"><div class="toolbar"><strong>'+escapeHtml(q.productName||"منتج غير محدد")+'</strong><span class="pill">'+escapeHtml(q.status||"—")+'</span></div><div class="muted" style="margin:7px 0">رقم السؤال: '+escapeHtml(q.id)+' · '+escapeHtml(formatDate(q.creationDate))+'</div><p style="line-height:1.8;margin:8px 0">'+escapeHtml(q.text||"")+'</p>'+(q.answerText?'<div class="status">الرد الحالي: '+escapeHtml(q.answerText)+'</div>':"")+(canAnswer?'<label for="answer-'+escapeHtml(q.id)+'">الرد على العميل</label><textarea id="answer-'+escapeHtml(q.id)+'" data-answer-text rows="3" style="width:100%" maxlength="2000" placeholder="اكتب رداً واضحاً ودقيقاً بين 10 و2000 حرف"></textarea><div style="display:flex;justify-content:flex-start;margin-top:8px"><button type="button" class="question-answer-action" data-question-id="'+escapeHtml(q.id)+'">إرسال الرد للمراجعة</button></div>':'')+'</article>';
+        }).join("");
+      }
+      setStatus(message,"تم جلب "+questions.length+" سؤالاً من أصل "+(data.totalElements==null?"عدد غير محدد":data.totalElements)+".","good");
+    }catch(error){
+      list.innerHTML='<div class="empty">تعذر تحميل الأسئلة.</div>';
+      setStatus(message,error.message,"bad");
     }
   }
   async function loadLatestBarcode(){
@@ -823,6 +871,54 @@
       setStatus(status,error.message,"bad");
       confirmInventoryUpdate.checked=false;
     }finally{submitInventoryUpdateBtn.disabled=true;}
+  });
+  document.getElementById("questionsBtn").addEventListener("click",loadQuestions);
+  document.getElementById("questionStatus").addEventListener("change",loadQuestions);
+  document.getElementById("questionsList").addEventListener("click",async function(event){
+    const button=event.target.closest(".question-answer-action");
+    if(!button)return;
+    const card=button.closest(".question-card");
+    const field=card&&card.querySelector("[data-answer-text]");
+    const answer=field?field.value.trim():"";
+    const id=button.dataset.questionId;
+    if(answer.length<10||answer.length>2000){setStatus(document.getElementById("questionsStatus"),"يجب أن يكون الرد بين 10 و2000 حرف.","bad");return;}
+    if(!window.confirm("تأكيد إرسال هذا الرد إلى ترنديول؟ سيُرسل للمراجعة قبل النشر."))return;
+    button.disabled=true;
+    setStatus(document.getElementById("questionsStatus"),"جارٍ إرسال الرد…","");
+    try{
+      const data=await apiPost("/trendyol/questions/"+encodeURIComponent(id)+"/answer",{confirmAnswer:true,text:answer});
+      setStatus(document.getElementById("questionsStatus"),data.message||"تم إرسال الرد للمراجعة.","good");
+      await loadQuestions();
+    }catch(error){
+      setStatus(document.getElementById("questionsStatus"),error.message,"bad");
+      button.disabled=false;
+    }
+  });
+  ordersTable.addEventListener("click",async function(event){
+    const button=event.target.closest(".order-status-action");
+    if(!button)return;
+    const packageId=button.dataset.packageId;
+    const nextStatus=button.dataset.nextStatus;
+    let invoiceNumber="";
+    if(nextStatus==="Invoiced"){
+      const entered=window.prompt("رقم الفاتورة (اتركه فارغاً إذا سترفع ملف الفاتورة بشكل منفصل):","");
+      if(entered===null)return;
+      invoiceNumber=entered.trim();
+    }
+    const label=nextStatus==="Picking"?"بدء تجهيز الطلب":"تأكيد إصدار فاتورة الطلب";
+    if(!window.confirm("هل تؤكد "+label+" للحزمة رقم "+packageId+"؟"))return;
+    button.disabled=true;
+    setStatus(ordersStatus,"جارٍ تحديث حالة الحزمة…","");
+    try{
+      const payload={confirmAction:true,status:nextStatus};
+      if(invoiceNumber)payload.invoiceNumber=invoiceNumber;
+      const data=await apiPost("/trendyol/orders/"+encodeURIComponent(packageId)+"/status",payload);
+      setStatus(ordersStatus,data.message||"تم إرسال تحديث الحالة.","good");
+      await loadOrders();
+    }catch(error){
+      setStatus(ordersStatus,error.message,"bad");
+      button.disabled=false;
+    }
   });
   document.getElementById("connectBtn").addEventListener("click",loadConnection);
   document.getElementById("ordersBtn").addEventListener("click",function(){ordersPage=0;loadOrders();});
