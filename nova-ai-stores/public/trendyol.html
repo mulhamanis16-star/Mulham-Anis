@@ -237,39 +237,22 @@
   }
   async function loadLatestBarcode(){
     latestBarcode.textContent = "جارٍ البحث…";
-    latestProductTitle.textContent = "فحص جميع حالات المنتجات حسب تاريخ الإضافة";
+    latestProductTitle.textContent = "فرز سجلات الباركود حسب تاريخ إضافتها في ترنديول";
     latestBarcodeDate.textContent = "";
-    const statuses = ["onSale","notOnSale","locked","blacklisted","archived"];
-    let latest = null;
-    const errors = [];
-    for(const status of statuses){
-      try{
-        const query = new URLSearchParams({status:status,size:"100",page:"0",orderByDirection:"DESC"});
-        const data = await api("/trendyol/products?" + query.toString());
-        (data.content || []).forEach(function(product){
-          (product.variants || []).forEach(function(variant){
-            if(!variant.barcode || typeof variant.sellerCreatedDate !== "number") return;
-            if(!latest || variant.sellerCreatedDate > latest.createdDate){
-              latest = {
-                barcode: variant.barcode,
-                title: product.title || "اسم المنتج غير متاح",
-                createdDate: variant.sellerCreatedDate,
-                status: status
-              };
-            }
-          });
-        });
-      }catch(error){
-        errors.push(status + ": " + error.message);
+    try{
+      const data = await api("/trendyol/latest-barcode");
+      const latest = data.latest;
+      if(latest && latest.barcode){
+        latestBarcode.textContent = latest.barcode;
+        latestProductTitle.textContent = latest.title || "اسم المنتج غير متاح";
+        latestBarcodeDate.textContent = "تاريخ الإضافة: " + formatDate(latest.sellerCreatedDate);
+      }else{
+        latestBarcode.textContent = "غير متاح";
+        latestProductTitle.textContent = "لم يُرجع ترنديول باركوداً مع تاريخ إنشاء.";
       }
-    }
-    if(latest){
-      latestBarcode.textContent = latest.barcode;
-      latestProductTitle.textContent = latest.title;
-      latestBarcodeDate.textContent = "تاريخ الإضافة: " + formatDate(latest.createdDate);
-    }else{
+    }catch(error){
       latestBarcode.textContent = "غير متاح";
-      latestProductTitle.textContent = errors.length ? errors.join(" | ") : "لم يظهر باركود بتاريخ إضافة";
+      latestProductTitle.textContent = error.message;
     }
   }
   async function loadProducts(){
