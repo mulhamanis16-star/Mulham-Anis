@@ -117,6 +117,33 @@
   <section class="card">
     <div class="toolbar">
       <div>
+        <h2>المرتجعات وطلبات الاسترداد</h2>
+        <div class="sub">متابعة المرتجعات لسوق الخليج واعتمادها أو فتح اعتراض على عناصر محددة بعد مراجعتها.</div>
+      </div>
+      <div><label for="returnStatus">حالة المرتجع</label><select id="returnStatus"><option value="Created">جديد</option><option value="WaitingInAction">بانتظار الإجراء</option><option value="Accepted">مقبول</option><option value="Rejected">مرفوض</option><option value="Unresolved">غير محسوم</option><option value="InAnalysis">قيد التحليل</option><option value="Cancelled">ملغي</option></select></div>
+      <button id="loadReturnsBtn">جلب المرتجعات</button>
+    </div>
+    <div id="returnsStatus" class="status">لم يتم جلب المرتجعات بعد.</div>
+    <div id="returnsList" style="display:grid;gap:10px;margin-top:12px"><div class="empty">بانتظار الاتصال</div></div>
+    <div class="divider-line"></div>
+    <h3>تنفيذ قرار على مرتجع</h3>
+    <div class="form-grid">
+      <div><label for="returnClaimId">معرّف المرتجع</label><input id="returnClaimId" dir="ltr" placeholder="Claim ID"></div>
+      <div><label for="returnItemIds">معرّفات عناصر المرتجع</label><input id="returnItemIds" dir="ltr" placeholder="ID1,ID2"></div>
+      <div class="wide"><label for="returnIssueReason">سبب الاعتراض (عند الرفض)</label><select id="returnIssueReason"><option value="">حمّل قائمة الأسباب أولاً</option></select></div>
+      <div class="wide"><label for="returnRejectDescription">شرح الاعتراض</label><textarea id="returnRejectDescription" rows="3" maxlength="500" placeholder="اكتب سبب الاعتراض مع توضيح حالة المنتج أو مستندات الاستلام، حتى 500 حرف"></textarea></div>
+    </div>
+    <div class="toolbar" style="margin-top:12px;justify-content:flex-start">
+      <button type="button" id="approveReturnBtn" class="secondary">اعتماد عناصر المرتجع</button>
+      <button type="button" id="rejectReturnBtn">إرسال اعتراض على المرتجع</button>
+      <button type="button" id="loadReturnReasonsBtn" class="secondary">تحديث أسباب الاعتراض</button>
+    </div>
+    <div id="returnActionStatus" class="status">الاعتماد يؤكد استلام المرتجع في المستودع؛ والاعتراض يفتح طلب نزاع على العناصر المحددة.</div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div>
         <h2>التقارير المالية والتسويات</h2>
         <div class="sub">مبيعات، مرتجعات، مستحقات، فواتير وعمولات — بيانات مالية من ترنديول فقط.</div>
       </div>
@@ -478,7 +505,7 @@
       const data = await api("/trendyol/connection");
       setStatus(connectionStatus,"الاتصال ناجح — السوق SA — عدد المنتجات المعتمدة: " + (data.approvedProductCount == null ? "غير متاح" : data.approvedProductCount),"good");
       productCount.textContent = data.approvedProductCount == null ? "—" : data.approvedProductCount;
-      await Promise.all([loadOrders(),loadQuestions(),loadProducts(),loadLatestBarcode(),loadCatalogs()]);
+      await Promise.all([loadOrders(),loadQuestions(),loadReturns(),loadReturnReasons(),loadFinance(),loadProducts(),loadLatestBarcode(),loadCatalogs()]);
       return true;
     }catch(error){
       const diagnostic = error && error.payload ? error.payload : {};
@@ -523,6 +550,56 @@
       document.getElementById("ordersPageInfo").textContent="تعذر تحميل الصفحة";
       setStatus(ordersStatus,error.message,"bad");
       ordersTable.innerHTML = '<tr><td colspan="6" class="empty">تعذر تحميل الطلبات.</td></tr>';
+    }
+  }
+  let returnReasonRecords=[];
+  async function loadReturns(){
+    const status=document.getElementById("returnStatus").value;
+    const list=document.getElementById("returnsList");
+    const message=document.getElementById("returnsStatus");
+    setStatus(message,"جارٍ جلب المرتجعات من سوق السعودية…","");
+    list.innerHTML='<div class="empty">جارٍ التحميل</div>';
+    try{
+      const query=new URLSearchParams({status:status,page:"0",size:"50"});
+      const data=await api("/trendyol/returns?"+query.toString());
+      const claims=data.content||[];
+      if(!claims.length){
+        list.innerHTML='<div class="empty">لا توجد مرتجعات بهذه الحالة خلال الفترة المحددة.</div>';
+      }else{
+        list.innerHTML=claims.map(function(claim){
+          const items=(claim.items||[]).map(function(item){
+            return '<div class="note" style="padding:6px 0;border-top:1px solid #eaecf0"><strong>'+escapeHtml(item.productName||"منتج")+'</strong> · الكمية: '+escapeHtml(item.quantity)+' · الباركود: '+escapeHtml(item.barcode||"—")+' · معرف العنصر: '+escapeHtml(item.id||"—")+' · '+escapeHtml(item.status||"")+(item.reason?' · السبب: '+escapeHtml(item.reason):"")+'</div>';
+          }).join("");
+          const ids=(claim.items||[]).map(function(item){return item.id;}).filter(Boolean).join(",");
+          return '<article class="card return-claim-card" style="margin:0;padding:14px;background:#fbfcfe"><div class="toolbar"><strong>طلب رقم '+escapeHtml(claim.orderNumber||"—")+'</strong><span class="pill">'+escapeHtml(claim.status||status)+'</span></div><div class="muted" style="margin:7px 0">Claim ID: '+escapeHtml(claim.id||"—")+' · حزمة الطلب: '+escapeHtml(claim.orderShipmentPackageId||"—")+' · تاريخ الطلب: '+escapeHtml(formatDate(claim.claimDate))+'</div>'+items+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="secondary use-return-claim" data-claim-id="'+escapeHtml(claim.id||"")+'" data-item-ids="'+escapeHtml(ids)+'">استخدام بيانات المرتجع في نموذج القرار</button></div></article>';
+        }).join("");
+      }
+      setStatus(message,"تم جلب "+claims.length+" مرتجعاً من أصل "+(data.totalElements==null?"عدد غير محدد":data.totalElements)+".","good");
+    }catch(error){
+      list.innerHTML='<div class="empty">تعذر تحميل المرتجعات.</div>';
+      setStatus(message,error.message,"bad");
+    }
+  }
+  async function loadReturnReasons(){
+    const select=document.getElementById("returnIssueReason");
+    try{
+      const data=await api("/trendyol/returns/reasons");
+      const records=Array.isArray(data)?data:(data.claimIssueReasons||data.content||data.items||data.reasons||[]);
+      returnReasonRecords=records.map(function(row){
+        const id=Number(row.claimIssueReasonId||row.id||row.reasonId);
+        const name=String(row.description||row.name||row.reason||row.claimIssueReason||"").trim();
+        return {id:id,name:name||("سبب اعتراض "+id)};
+      }).filter(function(row){return Number.isInteger(row.id)&&row.id>0;});
+      select.innerHTML="";
+      if(!returnReasonRecords.length){
+        const option=document.createElement("option");option.value="";option.textContent="لم ترجع ترنديول أسباباً — افتح البوابة للمراجعة";select.appendChild(option);
+        setStatus(document.getElementById("returnActionStatus"),"لم تصل قائمة أسباب الاعتراض بصيغة معروفة. لم يتم تفعيل الإرسال؛ راجع الأسباب من لوحة البائع.","bad");
+        return;
+      }
+      returnReasonRecords.forEach(function(row){const option=document.createElement("option");option.value=String(row.id);option.textContent=row.name;select.appendChild(option);});
+      setStatus(document.getElementById("returnActionStatus"),"تم تحميل "+returnReasonRecords.length+" سبب اعتراض من ترنديول.","good");
+    }catch(error){
+      setStatus(document.getElementById("returnActionStatus"),"تعذر تحميل أسباب الاعتراض: "+error.message,"bad");
     }
   }
   let financePage=0;
@@ -1043,6 +1120,46 @@
       setStatus(status,error.message,"bad");
       confirmInventoryUpdate.checked=false;
     }finally{submitInventoryUpdateBtn.disabled=true;}
+  });
+  document.getElementById("loadReturnsBtn").addEventListener("click",loadReturns);
+  document.getElementById("returnStatus").addEventListener("change",loadReturns);
+  document.getElementById("loadReturnReasonsBtn").addEventListener("click",loadReturnReasons);
+  document.getElementById("returnsList").addEventListener("click",function(event){
+    const button=event.target.closest(".use-return-claim");
+    if(!button)return;
+    document.getElementById("returnClaimId").value=button.dataset.claimId||"";
+    document.getElementById("returnItemIds").value=button.dataset.itemIds||"";
+    setStatus(document.getElementById("returnActionStatus"),"تم نقل معرّف المرتجع وعناصره إلى النموذج. راجعها قبل تنفيذ القرار.","good");
+  });
+  document.getElementById("approveReturnBtn").addEventListener("click",async function(){
+    const claimId=document.getElementById("returnClaimId").value.trim();
+    const ids=document.getElementById("returnItemIds").value.split(",").map(function(value){return value.trim();}).filter(Boolean);
+    const status=document.getElementById("returnActionStatus");
+    if(!claimId||!ids.length||new Set(ids).size!==ids.length){setStatus(status,"أدخل معرّف المرتجع ومعرّفات العناصر بشكل صحيح.","bad");return;}
+    if(!window.confirm("هل تؤكد اعتماد "+ids.length+" عنصر مرتجع؟ هذا يعني تأكيد استلامها في مستودعك."))return;
+    this.disabled=true;setStatus(status,"جارٍ اعتماد عناصر المرتجع…","");
+    try{
+      const data=await apiPost("/trendyol/returns/"+encodeURIComponent(claimId)+"/approve",{confirmApprove:true,claimLineItemIdList:ids});
+      setStatus(status,data.message||"تم إرسال اعتماد المرتجع.","good");
+      await loadReturns();
+    }catch(error){setStatus(status,error.message,"bad");}
+    finally{this.disabled=false;}
+  });
+  document.getElementById("rejectReturnBtn").addEventListener("click",async function(){
+    const claimId=document.getElementById("returnClaimId").value.trim();
+    const ids=document.getElementById("returnItemIds").value.trim();
+    const reasonId=Number(document.getElementById("returnIssueReason").value);
+    const description=document.getElementById("returnRejectDescription").value.trim();
+    const status=document.getElementById("returnActionStatus");
+    if(!claimId||!ids||!Number.isInteger(reasonId)||reasonId<=0||!description){setStatus(status,"أكمل معرّف المرتجع والعناصر وسبب الاعتراض والشرح.","bad");return;}
+    if(!window.confirm("تأكيد إرسال اعتراض رسمي على عناصر المرتجع المحددة؟"))return;
+    this.disabled=true;setStatus(status,"جارٍ إرسال الاعتراض…","");
+    try{
+      const data=await apiPost("/trendyol/returns/"+encodeURIComponent(claimId)+"/reject",{confirmReject:true,claimIssueReasonId:reasonId,claimItemIdList:ids,description:description});
+      setStatus(status,data.message||"تم إرسال الاعتراض.","good");
+      await loadReturns();
+    }catch(error){setStatus(status,error.message,"bad");}
+    finally{this.disabled=false;}
   });
   document.getElementById("financeService").addEventListener("change",updateFinanceTypes);
   document.getElementById("loadFinanceBtn").addEventListener("click",function(){financePage=0;loadFinance();});
