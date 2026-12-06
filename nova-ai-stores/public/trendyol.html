@@ -56,7 +56,7 @@
   <header>
     <div>
       <h1>KUNZITA HOME — لوحة ترنديول</h1>
-      <div class="sub">معرّف البائع 1173055 · سوق السعودية SA · قراءة البيانات وإنشاء المنتجات</div>
+      <div class="sub">معرّف البائع 1173055 · سوق السعودية SA · قراءة وإدارة المنتجات والطلبات عبر الواجهات المتاحة</div>
     </div>
     <a href="https://partner.trendyol.com/" target="_blank" rel="noreferrer">فتح لوحة البائع الأصلية</a>
   </header>
@@ -84,7 +84,7 @@
     <div class="toolbar">
       <div>
         <h2>الطلبات الأخيرة</h2>
-        <div class="sub">قراءة فقط — لا يتم تحديث حالة الطلب أو إصدار فاتورة أو إلغاء أي طلب.</div>
+        <div class="sub">جلب مباشر من واجهة Order V2 الرسمية. تغييرات حالة الطلب والشحن ستُفعّل بعد إضافة ضوابط التأكيد لكل عملية.</div>
       </div>
       <div>
         <label for="orderStatus">تصفية حالة الطلب</label>
@@ -142,6 +142,25 @@
       <span id="productsPageInfo" class="muted">الصفحة 1 من 1</span>
       <button id="productsNextBtn" class="secondary" disabled>الصفحة التالية</button>
     </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div>
+        <h2>تعديل السعر والمخزون</h2>
+        <div class="sub">تعديل مباشر عبر واجهة ترنديول الرسمية — لا ترسل شيئاً قبل وضع علامة التأكيد والضغط على الزر.</div>
+      </div>
+      <span class="pill">حتى 1000 متغير بالدفعة</span>
+    </div>
+    <div class="note">اكتب كل متغير في سطر مستقل بهذا الترتيب: <strong>الباركود | المخزون | سعر البيع | سعر القائمة</strong>. اترك الخانة فارغة عندما لا تريد تعديلها. مثال: 123456789 | 25 | 119 | 149. يمكن تحديث المخزون وحده أو السعر وحده. لا تضع سعراً مقترحاً قبل احتساب التكلفة والعمولة والشحن.</div>
+    <label for="inventoryChanges" style="margin-top:12px">قائمة التعديلات</label>
+    <textarea id="inventoryChanges" rows="7" dir="ltr" style="width:100%;text-align:left" placeholder="1010303004321 | 25 |  |&#10;1010303004322 |  | 399 | 449"></textarea>
+    <label style="display:flex;align-items:center;gap:9px;margin:14px 0">
+      <input id="confirmInventoryUpdate" type="checkbox" style="min-width:18px;width:18px;height:18px">
+      راجعت كل الباركودات والأسعار والكميات وأوافق على إرسال هذه التعديلات إلى المتجر
+    </label>
+    <button id="submitInventoryUpdateBtn" disabled>إرسال تحديث السعر والمخزون</button>
+    <div id="inventoryUpdateStatus" class="status">لن يتغير أي سعر أو مخزون من دون تأكيدك الصريح.</div>
   </section>
 
   <section class="card">
@@ -236,7 +255,7 @@
   </section>
 
   <section class="card note">
-    <strong>حماية الحساب:</strong> مفاتيح API والسر لا تُكتب في هذه الصفحة ولا تُحفظ في المتصفح. تُضاف كـ Secrets داخل إعدادات Cloudflare فقط. رمز الدخول هنا يُحفظ مؤقتاً في جلسة المتصفح. تتيح اللوحة قراءة بيانات المتجر وإنشاء منتجات جديدة بعد مراجعتك وتأكيدك. لا تغيّر أسعار المنتجات الموجودة أو مخزونها ولا تعدّل الحملات أو الطلبات.
+    <strong>حماية الحساب:</strong> مفاتيح API والسر لا تُكتب في هذه الصفحة ولا تُحفظ في المتصفح. تُضاف كـ Secrets داخل إعدادات Cloudflare فقط. رمز الدخول هنا يُحفظ مؤقتاً في جلسة المتصفح. تتيح اللوحة قراءة المنتجات والطلبات، وإنشاء المنتجات، وتحديث السعر والمخزون بعد مراجعتك وتأكيدك. لا تنفّذ أي تعديل أو إلغاء أو رد على العميل تلقائياً.
   </section>
 </div>
 
@@ -296,6 +315,20 @@
       const error = new Error(data.error || "تعذر الاتصال بالخادم.");
       error.payload = data;
       throw error;
+    }
+    return data;
+  }
+  async function apiPost(path,body){
+    const response = await fetch(API_BASE + path,{
+      method:"POST",
+      headers:{"Accept":"application/json","Content-Type":"application/json","X-Dashboard-Token":token()},
+      body:JSON.stringify(body),
+      cache:"no-store"
+    });
+    const data = await response.json().catch(function(){return {};});
+    if(!response.ok){
+      const details=(data.validationErrors||[]).join(" · ");
+      throw new Error((data.error||"تعذر تنفيذ العملية.")+(details?" — "+details:""));
     }
     return data;
   }
@@ -736,6 +769,60 @@
       const data=await api("/trendyol/batches/"+encodeURIComponent(id));
       setStatus(document.getElementById("batchStatus"),JSON.stringify(data,null,2),"good");
     }catch(error){setStatus(document.getElementById("batchStatus"),error.message,"bad");}
+  });
+  const confirmInventoryUpdate=document.getElementById("confirmInventoryUpdate");
+  const submitInventoryUpdateBtn=document.getElementById("submitInventoryUpdateBtn");
+  confirmInventoryUpdate.addEventListener("change",function(){
+    submitInventoryUpdateBtn.disabled=!this.checked;
+  });
+  submitInventoryUpdateBtn.addEventListener("click",async function(){
+    const raw=document.getElementById("inventoryChanges").value.trim();
+    const status=document.getElementById("inventoryUpdateStatus");
+    if(!raw){setStatus(status,"أدخل سطر تعديل واحداً على الأقل.","bad");return;}
+    if(!confirmInventoryUpdate.checked){setStatus(status,"ضع علامة التأكيد بعد مراجعة البيانات.","bad");return;}
+    const errors=[];
+    const seen=new Set();
+    const items=raw.split(/\r?\n/).map(function(line,index){
+      if(!line.trim())return null;
+      const parts=line.split("|").map(function(part){return part.trim();});
+      if(parts.length!==4){errors.push("السطر "+(index+1)+": استخدم 4 خانات مفصولة بعلامة |.");return null;}
+      const barcode=parts[0];
+      if(!barcode||barcode.length>40){errors.push("السطر "+(index+1)+": الباركود مفقود أو طويل.");return null;}
+      if(seen.has(barcode)){errors.push("السطر "+(index+1)+": الباركود مكرر.");return null;}
+      seen.add(barcode);
+      const item={barcode:barcode};
+      if(parts[1]!==""){
+        const q=Number(parts[1]);
+        if(!Number.isInteger(q)||q<0||q>20000){errors.push("السطر "+(index+1)+": المخزون يجب أن يكون بين 0 و20000.");return null;}
+        item.quantity=q;
+      }
+      if(parts[2]!==""){
+        const p=Number(parts[2]);
+        if(!Number.isFinite(p)||p<=0){errors.push("السطر "+(index+1)+": سعر البيع غير صالح.");return null;}
+        item.salePrice=p;
+      }
+      if(parts[3]!==""){
+        const p=Number(parts[3]);
+        if(!Number.isFinite(p)||p<=0){errors.push("السطر "+(index+1)+": سعر القائمة غير صالح.");return null;}
+        item.listPrice=p;
+      }
+      if(parts[2]!==""&&parts[3]!==""&&Number(parts[3])<Number(parts[2])){errors.push("السطر "+(index+1)+": سعر القائمة أقل من سعر البيع.");return null;}
+      if(item.quantity===undefined&&item.salePrice===undefined&&item.listPrice===undefined){errors.push("السطر "+(index+1)+": لا توجد قيمة لتحديثها.");return null;}
+      return item;
+    }).filter(Boolean);
+    if(errors.length){setStatus(status,errors.join(" "), "bad");return;}
+    if(items.length>1000){setStatus(status,"الحد الأقصى 1000 متغير في الدفعة الواحدة.","bad");return;}
+    submitInventoryUpdateBtn.disabled=true;
+    setStatus(status,"جارٍ إرسال "+items.length+" متغير إلى ترنديول…","");
+    try{
+      const data=await apiPost("/trendyol/products/price-inventory",{confirmUpdate:true,items:items});
+      if(data.batchRequestId)document.getElementById("batchRequestId").value=data.batchRequestId;
+      setStatus(status,(data.message||"تم استلام الطلب.")+(data.batchRequestId?" رقم الدفعة: "+data.batchRequestId:"")+" — افحص نتيجة الدفعة قبل اعتبار التعديل مكتملاً.","good");
+      confirmInventoryUpdate.checked=false;
+    }catch(error){
+      setStatus(status,error.message,"bad");
+      confirmInventoryUpdate.checked=false;
+    }finally{submitInventoryUpdateBtn.disabled=true;}
   });
   document.getElementById("connectBtn").addEventListener("click",loadConnection);
   document.getElementById("ordersBtn").addEventListener("click",function(){ordersPage=0;loadOrders();});
