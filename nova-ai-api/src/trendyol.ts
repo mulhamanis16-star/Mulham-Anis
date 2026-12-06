@@ -1163,7 +1163,9 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
         if (!found) return responseJson({ error: "معرّف السطر " + line.lineId + " لا يتبع لهذه الحزمة." }, 400);
         if (line.quantity > Number(found.quantity || 0)) return responseJson({ error: "كمية الإلغاء أكبر من الكمية الموجودة في السطر " + line.lineId + "." }, 400);
       }
-      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + cancelMatch[1] + "/items/unsupplied", new URLSearchParams(), env, { method: "PUT", body: { lines, reasonId } });
+      const cancelPayload: Record<string, unknown> = { lines, reasonId };
+      if (body.shouldKeepPreviousStatus === true) cancelPayload.shouldKeepPreviousStatus = true;
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + cancelMatch[1] + "/items/unsupplied", new URLSearchParams(), env, { method: "PUT", body: cancelPayload });
       return responseJson({ success: true, message: "تم إرسال طلب إلغاء الكميات المحددة. قد تنشئ ترنديول معرّف حزمة جديداً بعد الإلغاء.", result });
     } catch (error) {
       return responseJson({ error: error instanceof Error ? error.message : "تعذر إرسال طلب الإلغاء." }, 502);
@@ -1185,7 +1187,9 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
       if (!["Created", "Picking", "Invoiced"].includes(currentStatus)) return responseJson({ error: "لا يمكن تقسيم الحزمة في حالتها الحالية. الحالات المسموحة: جديد، قيد التجهيز، تمت الفوترة." }, 409);
       const packageLineIds = new Set(asArray(packageData.lines).map((raw) => Number(asRecord(raw).lineId)));
       if (ids.some((id) => !packageLineIds.has(id))) return responseJson({ error: "يوجد معرّف سطر لا يتبع لهذه الحزمة." }, 400);
-      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + splitMatch[1] + "/split", new URLSearchParams(), env, { method: "POST", body: { orderLineIds: ids } });
+      const splitPayload: Record<string, unknown> = { orderLineIds: ids };
+      if (body.shouldKeepPreviousStatus === true) splitPayload.shouldKeepPreviousStatus = true;
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/shipment-packages/" + splitMatch[1] + "/split", new URLSearchParams(), env, { method: "POST", body: splitPayload });
       return responseJson({ success: true, message: "تم إرسال طلب تقسيم الحزمة. ستنشئ ترنديول معرّفات حزم جديدة.", result });
     } catch (error) {
       return responseJson({ error: error instanceof Error ? error.message : "تعذر تقسيم الحزمة." }, 502);
