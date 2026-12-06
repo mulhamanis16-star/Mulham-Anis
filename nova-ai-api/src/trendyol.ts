@@ -789,6 +789,95 @@ export async function handleTrendyolRequest(request: Request, env: TrendyolEnv):
     }
   }
 
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/returns") {
+    const status = requestUrl.searchParams.get("status") || "Created";
+    const allowedStatuses = new Set(["Created", "WaitingInAction", "Accepted", "Cancelled", "Rejected", "Unresolved", "InAnalysis"]);
+    if (!allowedStatuses.has(status)) return responseJson({ error: "حالة المرتجع غير معروفة." }, 400);
+    const now = Date.now();
+    const startDate = boundedInteger(requestUrl.searchParams.get("startDate"), now - 7 * 24 * 60 * 60 * 1000, 0, now);
+    const endDate = boundedInteger(requestUrl.searchParams.get("endDate"), now, startDate, now);
+    if (endDate - startDate > 14 * 24 * 60 * 60 * 1000) return responseJson({ error: "فترة البحث عن المرتجعات يجب ألا تتجاوز 14 يوماً." }, 400);
+    const page = boundedInteger(requestUrl.searchParams.get("page"), 0, 0, 199);
+    const size = boundedInteger(requestUrl.searchParams.get("size"), 50, 1, 50);
+    const query = new URLSearchParams({ claimItemStatus: status, startDate: String(startDate), endDate: String(endDate), page: String(page), size: String(size) });
+    const orderNumber = requestUrl.searchParams.get("orderNumber");
+    if (orderNumber) query.set("orderNumber", orderNumber.slice(0, 40));
+    try {
+      const data = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/claims-gulf", query, env);
+      const content = asArray(data.content).map((raw) => {
+        const claim = asRecord(raw);
+        const items = asArray(claim.claimItems || claim.items).map((rawItem) => {
+          const item = asRecord(rawItem);
+          return {
+            id: asText(item.id || item.claimItemId || item.claimLineItemId),
+            barcode: asText(item.barcode),
+            productName: asText(item.productName),
+            quantity: typeof item.quantity === "number" ? item.quantity : null,
+            status: asText(item.claimItemStatus || item.status),
+            reason: asText(item.customerClaimItemReason || item.reason),
+            reasonId: item.customerClaimItemReasonId ?? null
+          };
+        });
+        return {
+          id: asText(claim.id || claim.claimId),
+          orderNumber: asText(claim.orderNumber || claim.orderParentNumber),
+          orderShipmentPackageId: asText(claim.orderShipmentPackageId),
+          status: asText(claim.claimItemStatus || claim.status),
+          claimDate: typeof claim.claimDate === "number" ? claim.claimDate : null,
+          lastModifiedDate: typeof claim.lastModifiedDate === "number" ? claim.lastModifiedDate : null,
+          items
+        };
+      });
+      return responseJson({ totalElements: typeof data.totalElements === "number" ? data.totalElements : null, totalPages: typeof data.totalPages === "number" ? data.totalPages : null, page, size, content });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب المرتجعات." }, 502);
+    }
+  }
+
+  if (request.method === "GET" && requestUrl.pathname === "/trendyol/returns/reasons") {
+    try {
+      const data = await callTrendyol("/integration/order/claim-issue-reasons-gulf", new URLSearchParams(), env);
+      return responseJson(data);
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر جلب أسباب الاعتراض على المرتجع." }, 502);
+    }
+  }
+
+  const returnApproveMatch = requestUrl.pathname.match(/^\\/trendyol\\/returns\\/([A-Za-z0-9-]{1,80})\\/approve$/);
+  if (request.method === "POST" && returnApproveMatch) {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات اعتماد المرتجع غير صالحة." }, 400); }
+    if (body.confirmApprove !== true) return responseJson({ error: "يجب تأكيد اعتماد المرتجع صراحةً." }, 400);
+    if (!Array.isArray(body.claimLineItemIdList) || body.claimLineItemIdList.length < 1 || body.claimLineItemIdList.length > 50) return responseJson({ error: "حدد من 1 إلى 50 عنصراً لاعتمادها." }, 400);
+    const ids = body.claimLineItemIdList.map((id) => asText(id).trim());
+    if (ids.some((id) => !id || id.length > 100) || new Set(ids).size !== ids.length) return responseJson({ error: "معرّفات عناصر المرتجع غير صالحة أو مكررة." }, 400);
+    try {
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/claims/" + returnApproveMatch[1] + "/items/approve-gulf", new URLSearchParams(), env, { method: "PUT", body: { claimLineItemIdList: ids } });
+      return responseJson({ success: true, message: "تم إرسال اعتماد عناصر المرتجع إلى ترنديول.", result });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر اعتماد المرتجع." }, 502);
+    }
+  }
+
+  const returnRejectMatch = requestUrl.pathname.match(/^\\/trendyol\\/returns\\/([A-Za-z0-9-]{1,80})\\/reject$/);
+  if (request.method === "POST" && returnRejectMatch) {
+    let body: Record<string, unknown>;
+    try { body = asRecord(await request.json()); } catch { return responseJson({ error: "بيانات الاعتراض غير صالحة." }, 400); }
+    if (body.confirmReject !== true) return responseJson({ error: "يجب تأكيد إرسال اعتراض المرتجع صراحةً." }, 400);
+    const reasonId = Number(body.claimIssueReasonId);
+    const itemIds = asText(body.claimItemIdList).split(",").map((id) => id.trim()).filter(Boolean);
+    const description = asText(body.description).trim();
+    if (!Number.isSafeInteger(reasonId) || reasonId <= 0) return responseJson({ error: "اختر سبب اعتراض صحيحاً من قائمة ترنديول." }, 400);
+    if (!itemIds.length || itemIds.length > 50 || itemIds.some((id) => id.length > 100) || new Set(itemIds).size !== itemIds.length) return responseJson({ error: "معرّفات عناصر المرتجع غير صالحة أو مكررة." }, 400);
+    if (!description || description.length > 500) return responseJson({ error: "سبب الاعتراض التفصيلي مطلوب وبحد أقصى 500 حرف." }, 400);
+    try {
+      const result = await callTrendyol("/integration/order/sellers/" + SELLER_ID + "/claims/" + returnRejectMatch[1] + "/issue-gulf", new URLSearchParams(), env, { method: "POST", body: { claimIssueReasonId: reasonId, claimItemIdList: itemIds.join(","), description } });
+      return responseJson({ success: true, message: "تم إرسال اعتراض المرتجع إلى ترنديول.", result });
+    } catch (error) {
+      return responseJson({ error: error instanceof Error ? error.message : "تعذر إرسال اعتراض المرتجع." }, 502);
+    }
+  }
+
   if (request.method === "POST" && requestUrl.pathname === "/trendyol/invoices/upload") {
     let form: FormData;
     try { form = await request.formData(); }
