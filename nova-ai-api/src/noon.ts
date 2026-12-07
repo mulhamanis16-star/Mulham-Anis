@@ -466,6 +466,34 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       const result = await callNoon(session, "/returns/v1/return-references/list", { barcode, ...(merchantCodes.length ? { merchant_codes: merchantCodes } : {}) });
       return json({ success: true, result });
     }
+
+    if (request.method === "GET" && url.pathname === "/noon-api/reports/categories") {
+      const result = await noonFetch(session, "/impex/v1/export/category/list");
+      return json({ success: true, result });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/reports/export/create") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات إنشاء التقرير غير صالحة." }, 400); }
+      if (body.confirmCreate !== true) return json({ error: "يجب تأكيد إنشاء ملف التقرير." }, 400);
+      const exportCategoryCode = asText(body.export_category_code).trim();
+      const params = asRecord(body.params);
+      if (!/^[A-Za-z0-9_.:-]{2,120}$/.test(exportCategoryCode)) return json({ error: "رمز نوع التقرير غير صالح." }, 400);
+      if (!Object.keys(params).length || JSON.stringify(params).length > 10000) return json({ error: "أدخل معاملات التقرير المطلوبة من قائمة الفئة." }, 400);
+      const result = await callNoon(session, "/impex/v1/export/create", { export_category_code: exportCategoryCode, params });
+      const exportCode = asText(asRecord(result).export_code);
+      return json({ success: true, export_code: exportCode, result, message: "أُرسل طلب إعداد التقرير. افحص الحالة حتى يصبح رابط التنزيل متاحاً." });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/reports/export/status") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات فحص التقرير غير صالحة." }, 400); }
+      const exportCode = asText(body.export_code).trim();
+      if (!/^[A-Za-z0-9_.:-]{2,160}$/.test(exportCode)) return json({ error: "رمز التقرير غير صالح." }, 400);
+      const result = await callNoon(session, "/impex/v1/export/status", { export_code: exportCode });
+      return json({ success: true, result });
+    }
+
     return json({ error: "مسار Noon API غير موجود." }, 404);
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر الاتصال بواجهة نون.";
