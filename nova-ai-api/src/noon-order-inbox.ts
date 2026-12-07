@@ -27,6 +27,13 @@ export class NoonOrderInbox extends DurableObject {
         return Response.json({ error: "Invalid order number." }, { status: 400 });
       }
 
+      const messageId = typeof body.message_id === "string" ? body.message_id.trim().slice(0, 160) : "";
+      const dedupeKey = messageId ? "message:" + messageId : "";
+      if (dedupeKey) {
+        const duplicate = await this.ctx.storage.get<string>(dedupeKey);
+        if (duplicate) return Response.json({ success: true, duplicate: true, order_nr: orderNr });
+      }
+
       const key = "order:" + orderNr;
       const existing = await this.ctx.storage.get<InboxOrder>(key);
       const now = new Date().toISOString();
@@ -35,11 +42,12 @@ export class NoonOrderInbox extends DurableObject {
         first_received_at: existing?.first_received_at || now,
         last_received_at: now,
         received_count: (existing?.received_count || 0) + 1,
-        last_message_id: typeof body.message_id === "string" ? body.message_id.slice(0, 160) : "",
+        last_message_id: messageId,
         project_code: typeof body.project_code === "string" ? body.project_code.slice(0, 80) : "",
         status: "new"
       };
       await this.ctx.storage.put(key, record);
+      if (dedupeKey) await this.ctx.storage.put(dedupeKey, orderNr);
       return Response.json({ success: true, order_nr: orderNr });
     }
 
