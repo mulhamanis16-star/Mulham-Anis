@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KUNZITA AI Operator — إدارة نون بالذكاء الاصطناعي</title>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#182230;--muted:#6b7788;--line:#e6eaf0;--nav:#111b2b;--nav2:#1b2a40;--accent:#7357e8;--accent2:#eeeaff;--ok:#16885b;--warn:#a36b16;--bad:#c44949;--shadow:0 10px 30px rgba(20,32,50,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:14px}button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:11px 15px;background:var(--accent);color:#fff;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#eef1f6;color:#293648}.ghost{background:transparent;color:#dbe4f2;border:1px solid #34445d}.danger{background:#fff0f0;color:#a33b3b}.layout{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--nav);color:#eaf0fa;padding:22px 16px;display:flex;flex-direction:column;gap:22px}.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 19px;border-bottom:1px solid #27364d}.logo{height:39px;width:39px;border-radius:12px;background:linear-gradient(145deg,#9a83ff,#5944c9);display:grid;place-items:center;font-weight:900;font-size:18px}.brand strong{font-size:14px;letter-spacing:.3px}.brand small{display:block;color:#9caec5;margin-top:5px;font-size:11px}.nav-label{color:#7789a2;font-size:10px;font-weight:700;padding:0 10px;margin-bottom:-10px}.nav a{display:flex;align-items:center;gap:11px;padding:11px 12px;color:#c6d1e1;text-decoration:none;border-radius:10px;margin:3px 0}.nav a.active,.nav a:hover{background:var(--nav2);color:#fff}.nav .ico{width:21px;text-align:center;color:#a996ff}.side-note{margin-top:auto;border:1px solid #34435a;border-radius:13px;padding:13px;color:#afbdd0;font-size:11px;line-height:1.7}.side-note b{color:#fff}.main{min-width:0}.topbar{height:74px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:5}.crumb{color:var(--muted);font-size:12px}.topright{display:flex;align-items:center;gap:10px}.market{border:1px solid var(--line);padding:8px 11px;border-radius:10px;color:#425064;font-size:12px}.avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#eeeaff;color:#5b49bf;font-weight:800}.content{max-width:1480px;margin:auto;padding:27px 30px 50px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}.heading h1{font-size:23px;margin:0 0 8px}.heading p{color:var(--muted);margin:0;line-height:1.7}.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:20px;background:#f0f2f6;color:#667388;font-size:11px;font-weight:700}.badge.warn{background:#fff6e8;color:#9a681d}.badge.ok{background:#eaf8f1;color:#17794f}.badge.purple{background:var(--accent2);color:#644ecb}.grid{display:grid;gap:15px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}.metric,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.metric{padding:16px 17px}.metric .label{color:var(--muted);font-size:12px}.metric strong{display:block;font-size:22px;margin:10px 0 5px}.metric small{font-size:11px;color:var(--muted)}.card{padding:19px;margin-bottom:16px}.card-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}.card h2{font-size:15px;margin:0}.sub{font-size:12px;color:var(--muted);line-height:1.7;margin-top:5px}.connect-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.status-line{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eff1f4}.status-line:last-child{border-bottom:0}.dot{width:9px;height:9px;border-radius:50%;background:#c2cad5;flex:none}.dot.green{background:#1ca66d;box-shadow:0 0 0 4px #e9f7f0}.dot.amber{background:#d79b31;box-shadow:0 0 0 4px #fff6e8}.status-line strong{font-size:12px}.status-line small{display:block;color:var(--muted);margin-top:4px}.fields{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:13px}input,textarea{width:100%;border:1px solid #dce2eb;border-radius:10px;background:#fff;padding:12px;color:var(--ink);outline:none}input:focus,textarea:focus{border-color:#9887ef;box-shadow:0 0 0 3px #f0edff}.hint{font-size:11px;color:var(--muted);line-height:1.7;margin-top:9px}.live{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.log{background:#111b2b;color:#cdd7e6;border-radius:12px;min-height:125px;padding:14px;font:12px/1.9 Consolas,monospace;white-space:pre-wrap;overflow:auto}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.step{border:1px solid var(--line);border-radius:12px;padding:14px}.step .num{width:25px;height:25px;border-radius:8px;background:var(--accent2);color:#654fcc;display:grid;place-items:center;font-weight:800;margin-bottom:10px}.step b{font-size:12px}.step p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.7}.modules{grid-template-columns:repeat(3,1fr)}.module{padding:15px;border:1px solid var(--line);border-radius:12px}.module b{display:block;margin-bottom:8px}.module p{font-size:11px;color:var(--muted);line-height:1.65;margin:0 0 10px}.mini{font-size:10px;padding:5px 8px}.hidden{display:none!important}.notice{border:1px solid #efe2c2;background:#fffaf0;color:#79571b;border-radius:12px;padding:13px;font-size:12px;line-height:1.8}.page-preview{background:#f7f8fb;border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:12px}.page-preview h3{margin:0 0 8px;font-size:13px}.page-preview ul{margin:0;padding:0 19px}.page-preview li{padding:3px 0;color:#5e6b7b;font-size:12px}.footer{text-align:center;color:#98a2b1;font-size:11px;padding:12px}
+@media(max-width:1000px){.layout{grid-template-columns:210px 1fr}.metrics{grid-template-columns:repeat(2,1fr)}.connect-grid{grid-template-columns:1fr}.modules{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.sidebar{padding:13px;gap:10px}.brand{padding-bottom:10px}.nav{display:flex;overflow:auto;gap:5px}.nav-label,.side-note{display:none}.nav a{white-space:nowrap;margin:0;padding:9px}.topbar{padding:0 15px}.content{padding:18px 14px}.heading{display:block}.heading>.badge{margin-top:12px}.metrics{grid-template-columns:repeat(2,1fr);gap:9px}.metric{padding:13px}.metric strong{font-size:19px}.steps,.modules{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.topright .market{display:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">K</div><div><strong>KUNZITA AI OPERATOR</strong><small>وكيل إدارة المتجر الذكي</small></div></div>
+  <div class="nav-label">مساحة العمل</div>
+  <nav class="nav">
+    <a class="active" href="#overview"><span class="ico">◈</span>الرئيسية</a>
+    <a href="#browser"><span class="ico">◎</span>المتصفح الذكي</a>
+    <a href="#modules"><span class="ico">▦</span>إدارة المتجر</a>
+    <a href="#roadmap"><span class="ico">◷</span>خطة التشغيل</a>
+  </nav>
+  <div class="side-note"><b>مساحة خاصة بكونزيتا هوم</b><br>واجهة مستقلة لإدارة متجر نون، مع محرك متصفح سحابي وذكاء اصطناعي يعمل ضمن صلاحياتك.</div>
+</aside>
+<main class="main">
+  <header class="topbar"><div class="crumb">KUNZITA HOME <span style="color:#c5ccd5">/</span> وكيل نون الذكي</div><div class="topright"><span class="market">السوق السعودي · SA</span><div class="avatar">K</div></div></header>
+  <div class="content" id="overview">
+    <div class="heading"><div><h1>مركز التحكم الذكي بمتجر نون</h1><p>أعطِ الوكيل هدفاً واضحاً، راجع خطته، ثم اسمح له بتنفيذ الخطوات المصرّح بها داخل متجرك.</p></div><span class="badge purple">نسخة تأسيسية · KUNZITA</span></div>
+    <div class="grid metrics">
+      <div class="metric"><div class="label">جلسة المتصفح</div><strong id="browserMetric">غير متصل</strong><small id="browserMetricNote">بانتظار فتح جلسة نون</small></div>
+      <div class="metric"><div class="label">محرك الذكاء الاصطناعي</div><strong>متاح</strong><small>Workers AI على الخادم</small></div>
+      <div class="metric"><div class="label">ربط واجهات نون</div><strong>غير مهيأ</strong><small>بانتظار صلاحيات API من نون</small></div>
+      <div class="metric"><div class="label">تنفيذ العمليات</div><strong>مقيّد</strong><small>لا تغييرات على المتجر قبل التحقق والموافقة</small></div>
+    </div>
+    <section class="card" id="browser">
+      <div class="card-head"><div><h2>المتصفح السحابي الخاص</h2><div class="sub">يفتح بيئة متصفح منفصلة عن جهازك. سجّل الدخول بنفسك؛ لا ترسل كلمة المرور أو رمز التحقق إلى المحادثة.</div></div><span id="sessionBadge" class="badge warn">الجلسة غير متصلة</span></div>
+      <div class="connect-grid">
+        <div>
+          <div class="status-line"><span id="tokenDot" class="dot"></span><div><strong>صلاحية الدخول إلى لوحة KUNZITA</strong><small id="tokenState">أدخل رمز لوحة التحكم الحالي للتحقق من صلاحية الوصول</small></div></div>
+          <div class="status-line"><span id="browserDot" class="dot"></span><div><strong>محرك المتصفح السحابي</strong><small id="browserState">لم يتم إنشاء جلسة متصفح بعد</small></div></div>
+          <div class="status-line"><span id="noonDot" class="dot"></span><div><strong>حساب نون</strong><small id="noonState">غير مفحوص — سجّل الدخول من نافذة المتصفح ثم افحص الصفحة</small></div></div>
+          <div class="fields"><input id="accessToken" type="password" autocomplete="off" placeholder="رمز دخول لوحة التحكم"><button id="startBtn">فتح متصفح نون</button></div>
+          <div class="hint">يُحفظ الرمز في جلسة علامة التبويب فقط ويُرسل إلى خادمك للتحقق. لا تضع مفاتيح نون السرية في هذه الخانة.</div>
+          <div class="live"><button id="openLiveBtn" class="secondary" disabled>فتح نافذة المتصفح المباشر</button><button id="inspectBtn" class="secondary" disabled>فحص صفحة نون بالذكاء الاصطناعي</button><button id="closeBtn" class="danger" disabled>إغلاق الجلسة</button></div>
+        </div>
+        <div><div class="notice">**مهم:** هذه المرحلة تجهّز بيئة المتصفح الآمنة وتختبر قدرة الوكيل على قراءة بنية Seller Lab فقط. لم نفعّل بعد الضغط التلقائي أو تغيير الأسعار والمخزون أو إرسال الطلبات.</div><div class="page-preview hidden" id="pagePreview"><h3 id="pageTitle">نتيجة فحص الصفحة</h3><div id="pageUrl" class="hint"></div><ul id="pageSections"></ul></div></div>
+      </div>
+      <div style="margin-top:14px"><div class="card-head"><h2>سجل نشاط الوكيل</h2><span class="badge">قراءة وتشخيص</span></div><div class="log" id="activityLog">[جاهز] منصة KUNZITA AI Operator بدأت.
+[معلومة] لا توجد أوامر تنفيذ فعلي مفعّلة حتى الآن.</div></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>كيف سيعمل الوكيل؟</h2><div class="sub">نفصل التخطيط والتحقق والموافقة عن التنفيذ حتى لا تحدث تغييرات غير مقصودة.</div></div></div>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><b>يفهم المطلوب</b><p>تكتب هدفاً مثل مراجعة المنتجات الضعيفة أو إعداد وصف محسن لمنتج محدد.</p></div>
+        <div class="step"><div class="num">2</div><b>يفحص ويضع خطة</b><p>يقرأ بيانات المتجر والصفحة ويعرض العناصر التي سيغيّرها والنتيجة المتوقعة.</p></div>
+        <div class="step"><div class="num">3</div><b>ينفذ ويراجع</b><p>بعد الموافقة، ينفذ العمليات المتاحة ويتحقق من نتيجة نون ويحفظ سجل التنفيذ.</p></div>
+      </div>
+    </section>
+    <section class="card" id="modules">
+      <div class="card-head"><div><h2>وحدات إدارة المتجر</h2><div class="sub">الوحدات ستعمل من مركز واحد بدلاً من التنقل اليومي بين صفحات كثيرة.</div></div></div>
+      <div class="grid modules">
+        <div class="module"><b>المنتجات والمحتوى</b><p>إضافة المنتجات، بناء المحتوى العربي، الصور، الخصائص، متابعة الموافقات والأخطاء.</p><span class="badge warn mini">قيد الربط</span></div>
+        <div class="module"><b>الأسعار والمخزون</b><p>قراءة الكميات والأسعار، كشف النواقص، اقتراح تعديل ومزامنته بعد الموافقة.</p><span class="badge warn mini">قيد الربط</span></div>
+        <div class="module"><b>الطلبات والتنفيذ</b><p>قراءة الطلبات، الأولويات، التجهيز، الشحن والتحديثات حسب نموذج التنفيذ.</p><span class="badge warn mini">بحاجة تفعيل حسب النظام</span></div>
+        <div class="module"><b>المرتجعات والمشكلات</b><p>تصنيف المرتجعات ومراجعة الحالات وتجهيز الاعتراضات والمستندات.</p><span class="badge warn mini">قيد الربط</span></div>
+        <div class="module"><b>المبيعات والتقارير</b><p>تحليل المبيعات، الأداء، الرسوم والتقارير واكتشاف المنتجات التي تحتاج تحسيناً.</p><span class="badge warn mini">قيد الربط</span></div>
+        <div class="module"><b>التشغيل التلقائي</b><p>مهام يومية ومراقبة التنبيهات ومراجعة الاستثناءات مع سجل واضح لكل إجراء.</p><span class="badge warn mini">قيد البناء</span></div>
+      </div>
+    </section>
+    <section class="card" id="roadmap">
+      <div class="card-head"><div><h2>مراحل بناء النظام الفعلي</h2><div class="sub">هذه خطة تنفيذ صريحة وليست ادعاءً بأن جميع الوظائف جاهزة الآن.</div></div></div>
+      <div class="status-line"><span class="dot green"></span><div><strong>الواجهة المستقلة</strong><small>تم إعداد واجهة أولية تحمل اسم KUNZITA AI Operator.</small></div><span class="badge ok">تم</span></div>
+      <div class="status-line"><span class="dot amber"></span><div><strong>جلسة المتصفح السحابي</strong><small>تم إعداد نقاط الربط في الكود؛ النشر واختبار صلاحيات Browser Run ما زالا مطلوبين.</small></div><span class="badge warn">قيد التحقق</span></div>
+      <div class="status-line"><span class="dot"></span><div><strong>وكيل التخطيط والتنفيذ</strong><small>يبنى فوق المتصفح مع ضوابط تمنع الأوامر الحساسة دون موافقة.</small></div><span class="badge">التالي</span></div>
+      <div class="status-line"><span class="dot"></span><div><strong>تكامل Noon Partner API</strong><small>يتطلب بيانات تكامل صالحة وصلاحيات الحساب؛ خدمات نون تختلف بحسب السوق ونموذج التنفيذ.</small></div><span class="badge">بعد الربط</span></div>
+      <div class="status-line"><span class="dot"></span><div><strong>تشغيل متجر حقيقي واختبار كامل</strong><small>نبدأ بالقراءة، ثم تنفيذ عملية صغيرة ومراجعة نتيجتها قبل التوسع.</small></div><span class="badge">لم يبدأ</span></div>
+    </section>
+    <div class="footer">KUNZITA AI Operator · واجهة خاصة لمتجر KUNZITA HOME</div>
+  </div>
+</main>
+</div>
+<script>
+(() => {
+  const API = "https://bold-bush-b254.mulhamanis16.workers.dev";
+  const tokenInput = document.getElementById("accessToken");
+  const savedToken = sessionStorage.getItem("kunzita-noon-dashboard-token") || sessionStorage.getItem("kunzita-trendyol-dashboard-token") || "";
+  tokenInput.value = savedToken;
+  let sessionId = sessionStorage.getItem("kunzita-noon-browser-session") || "";
+  let targetId = sessionStorage.getItem("kunzita-noon-browser-target") || "";
+  let liveViewUrl = "";
+  const $ = id => document.getElementById(id);
+  function log(message) {
+    const box=$("activityLog");
+    const stamp=new Date().toLocaleTimeString("ar-SA");
+    box.textContent += "\n["+stamp+"] "+message;
+    box.scrollTop=box.scrollHeight;
+  }
+  function setBadge(active) {
+    $("sessionBadge").textContent=active?"جلسة المتصفح متصلة":"الجلسة غير متصلة";
+    $("sessionBadge").className="badge "+(active?"ok":"warn");
+    $("browserMetric").textContent=active?"متصل":"غير متصل";
+    $("browserMetricNote").textContent=active?"جلسة سحابية نشطة":"بانتظار فتح جلسة نون";
+    $("browserDot").className="dot "+(active?"green":"");
+    $("browserState").textContent=active?"الجلسة موجودة؛ مدة البقاء تتجدد مع النشاط":"لم يتم إنشاء جلسة متصفح بعد";
+    $("openLiveBtn").disabled=!active || !liveViewUrl;
+    $("inspectBtn").disabled=!active;
+    $("closeBtn").disabled=!active;
+  }
+  async function api(path, method="GET", body=null) {
+    const token=tokenInput.value.trim();
+    if(!token) throw new Error("أدخل رمز لوحة التحكم أولاً.");
+    sessionStorage.setItem("kunzita-noon-dashboard-token",token);
+    const response=await fetch(API+path,{
+      method,
+      headers:{"X-Dashboard-Token":token,"Accept":"application/json",...(body?{"Content-Type":"application/json"}:{})},
+      body:body?JSON.stringify(body):undefined
+    });
+    const data=await response.json().catch(()=>({error:"وصل رد غير مفهوم من الخادم."}));
+    if(!response.ok) throw new Error(data.error||("HTTP "+response.status));
+    return data;
+  }
+  async function refreshStatus() {
+    if(!sessionId) {setBadge(false);return;}
+    try {
+      const data=await api("/noon-agent/browser/status?sessionId="+encodeURIComponent(sessionId));
+      if(!data.active){sessionId="";targetId="";liveViewUrl="";sessionStorage.removeItem("kunzita-noon-browser-session");sessionStorage.removeItem("kunzita-noon-browser-target");setBadge(false);return;}
+      liveViewUrl=data.liveViewUrl||liveViewUrl;
+      if(data.pages?.[0]) {
+        $("noonDot").className="dot "+(/noon/i.test(data.pages[0].url)?"amber":"green");
+        $("noonState").textContent=data.pages[0].title+" · "+data.pages[0].url;
+      }
+      setBadge(true);
+    } catch(err){log("تعذر تحديث حالة الجلسة: "+err.message);setBadge(false);}
+  }
+  $("startBtn").addEventListener("click",async()=>{
+    $("startBtn").disabled=true;$("startBtn").textContent="جارٍ فتح المتصفح...";
+    const popup=window.open("about:blank","kunzitaNoonBrowser");
+    try {
+      const data=await api("/noon-agent/browser/start","POST",{confirmStart:true});
+      sessionId=data.sessionId;targetId=data.targetId;liveViewUrl=data.liveViewUrl;
+      sessionStorage.setItem("kunzita-noon-browser-session",sessionId);
+      sessionStorage.setItem("kunzita-noon-browser-target",targetId);
+      setBadge(true);$("tokenDot").className="dot green";$("tokenState").textContent="تم قبول رمز لوحة التحكم";
+      $("noonDot").className="dot amber";$("noonState").textContent="سجّل الدخول يدوياً في نافذة المتصفح التي فُتحت.";
+      if(popup) popup.location=liveViewUrl; else log("المتصفح منع النافذة المنبثقة؛ اضغط زر فتح المتصفح المباشر.");
+      log("تم إنشاء جلسة متصفح سحابية. سجّل الدخول إلى Seller Lab ثم ارجع لفحص الصفحة.");
+    } catch(err) {
+      if(popup) popup.close();
+      $("tokenDot").className="dot "+(/رمز الدخول/.test(err.message)?"":"amber");
+      $("tokenState").textContent=err.message;
+      log("فشل فتح المتصفح: "+err.message);
+    } finally {$("startBtn").disabled=false;$("startBtn").textContent="فتح متصفح نون";}
+  });
+  $("openLiveBtn").addEventListener("click",()=>{if(liveViewUrl)window.open(liveViewUrl,"_blank","noopener");});
+  $("inspectBtn").addEventListener("click",async()=>{
+    $("inspectBtn").disabled=true;$("inspectBtn").textContent="جارٍ فحص الصفحة...";
+    try {
+      const data=await api("/noon-agent/browser/inspect","POST",{sessionId,targetId});
+      const page=data.page||{};
+      $("pagePreview").classList.remove("hidden");
+      $("pageTitle").textContent=page.title||"صفحة نون";
+      $("pageUrl").textContent=page.url||"";
+      $("pageSections").innerHTML="";
+      const items=[...(page.headings||[]),...(Array.isArray(JSON.parse(data.aiSummary||"{}").availableSections)?JSON.parse(data.aiSummary||"{}").availableSections:[])];
+      [...new Set(items)].slice(0,40).forEach(label=>{const li=document.createElement("li");li.textContent=label;$("pageSections").appendChild(li);});
+      let summary={};try{summary=JSON.parse(data.aiSummary||"{}");}catch{}
+      if(summary.summary)log("ملخص الذكاء الاصطناعي: "+summary.summary);
+      if(summary.needsLogin===true){$("noonDot").className="dot amber";$("noonState").textContent="الصفحة تطلب تسجيل الدخول.";}
+      else if(summary.needsLogin===false){$("noonDot").className="dot green";$("noonState").textContent="تمكن الوكيل من قراءة بنية صفحة الحساب.";}
+      log("اكتمل فحص بنية الصفحة بوضع القراءة فقط. لم يتم تنفيذ أي تعديل.");
+    } catch(err){log("فشل فحص الصفحة: "+err.message);}
+    finally{$("inspectBtn").disabled=false;$("inspectBtn").textContent="فحص صفحة نون بالذكاء الاصطناعي";}
+  });
+  $("closeBtn").addEventListener("click",async()=>{
+    if(!sessionId)return;
+    if(!confirm("هل تريد إغلاق جلسة المتصفح؟ قد تحتاج إلى تسجيل الدخول مجدداً في المرة التالية."))return;
+    try{await api("/noon-agent/browser/close","POST",{sessionId});log("تم إرسال طلب إغلاق جلسة المتصفح.");}
+    catch(err){log("تعذر إغلاق الجلسة: "+err.message);}
+    sessionId="";targetId="";liveViewUrl="";
+    sessionStorage.removeItem("kunzita-noon-browser-session");sessionStorage.removeItem("kunzita-noon-browser-target");
+    setBadge(false);
+  });
+  if(savedToken){$("tokenDot").className="dot amber";$("tokenState").textContent="عُثر على رمز محفوظ في جلسة المتصفح؛ سيتم التحقق منه عند أول اتصال.";}
+  refreshStatus();
+})();
+</script>
+</body>
+</html>
