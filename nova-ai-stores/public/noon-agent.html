@@ -61,7 +61,133 @@
         <div class="step"><div class="num">3</div><b>ينفذ ويراجع</b><p>بعد الموافقة، ينفذ العمليات المتاحة ويتحقق من نتيجة نون ويحفظ سجل التنفيذ.</p></div>
       </div>
     </section>
-    <section class="card" id="modules">
+    
+    <section class="card" id="officialApi">
+      <div class="card-head">
+        <div><h2>إدارة نون من الواجهة الرسمية البرمجية</h2><div class="sub">المنتجات والأسعار والمخزون والمستودعات والطلبات والتقارير من مركز KUNZITA AI Operator.</div></div>
+        <span id="noonApiBadge" class="badge warn">غير مربوط</span>
+      </div>
+      <div class="notice">لأول ربط فقط: نحتاج بيانات اعتماد خدمة نون من Access App. احتفظ بملف الاعتماد على جهازك، وضع الحقول كأسرار في Cloudflare Worker. لا تكتب المفتاح الخاص في هذه الصفحة أو في المحادثة.</div>
+      <div class="api-setup">
+        **أسرار Cloudflare المطلوبة:** <b>NOON_KEY_ID</b> و<b>NOON_PRIVATE_KEY</b> و<b>NOON_PROJECT_CODE</b>.
+        <a href="https://access.noon.partners" target="_blank" rel="noopener noreferrer">بوابة الوصول لنون</a> ·
+        <a href="https://noon-docs.noonpartners.dev/docs/authentication/getting-credentials" target="_blank" rel="noopener noreferrer">شرح استخراج الاعتماد</a>.
+        بعد إضافتها اضغط فحص الاتصال.
+      </div>
+      <div class="live"><button id="noonApiCheckBtn">فحص اتصال نون</button><button id="noonCategoriesBtn" class="secondary">تحميل الفئات</button><span id="noonApiState" class="hint">لم يتم فحص اتصال API بعد.</span></div>
+      <div class="api-layout" style="margin-top:14px">
+        <div class="api-box">
+          <h3>الفئات وخصائصها</h3>
+          <div class="api-fields">
+            <input id="noonCategorySearch" class="full" placeholder="بحث في قائمة الفئات">
+            <input id="noonCategoryCode" class="full" placeholder="رمز الفئة الكامل">
+          </div>
+          <div class="api-actions"><button id="noonAttributesBtn" class="secondary">جلب خصائص الفئة</button></div>
+          <pre id="noonCatalogResult" class="api-result">بانتظار تحميل الفئات والخصائص.</pre>
+        </div>
+        <div class="api-box">
+          <h3>المخزون</h3>
+          <div class="api-fields">
+            <input id="noonWarehouse" placeholder="رمز المستودع">
+            <input id="noonPartnerSku" placeholder="partner_sku">
+            <input id="noonQty" type="number" min="0" step="1" placeholder="الكمية الجديدة">
+            <input id="noonProcessing" value="1d" placeholder="مدة التجهيز مثل 1d">
+          </div>
+          <div class="api-actions"><button id="noonStockGetBtn" class="secondary">قراءة المخزون</button><button id="noonStockUpdateBtn">تحديث المخزون</button></div>
+          <pre id="noonStockResult" class="api-result">بانتظار استعلام المخزون.</pre>
+        </div>
+        <div class="api-box">
+          <h3>الأسعار في السعودية</h3>
+          <div class="api-fields">
+            <input id="noonPriceSku" class="full" placeholder="partner_sku">
+            <input id="noonSalePrice" type="number" min="0" step="0.01" placeholder="سعر البيع ريال">
+            <input id="noonMsrp" type="number" min="0" step="0.01" placeholder="السعر قبل الخصم اختياري">
+          </div>
+          <div class="api-actions"><button id="noonPriceGetBtn" class="secondary">قراءة السعر</button><button id="noonPriceUpdateBtn">تحديث السعر</button></div>
+          <pre id="noonPriceResult" class="api-result">بانتظار استعلام الأسعار.</pre>
+        </div>
+        <div class="api-box">
+          <h3>حالة قبول المنتج</h3>
+          <div class="api-fields"><input id="noonSkuParent" class="full" placeholder="sku_parent من نون"></div>
+          <div class="api-actions"><button id="noonContentGetBtn" class="secondary">فحص المحتوى والموافقة</button></div>
+          <pre id="noonContentResult" class="api-result">بانتظار فحص المنتج.</pre>
+        </div>
+        <div class="api-box">
+          <h3>المستودعات والطلبات والشحن FBPI</h3>
+          <div class="api-fields">
+            <input id="noonFbpiWarehouse" class="full" placeholder="رمز المستودع">
+            <button id="noonWarehousesBtn" class="secondary full" type="button">اكتشاف المستودعات المفعّلة</button>
+            <input id="noonOrdersAfter" class="full" placeholder="تاريخ الطلب UTC اختياري: 2026-12-01T00:00:00Z">
+            <input id="noonOrderNr" class="full" placeholder="رقم طلب FBPI">
+            <input id="noonShipmentNr" placeholder="رقم الشحنة الخاص بك">
+            <input id="noonAwb" placeholder="رقم AWB">
+            <input id="noonCourier" placeholder="شركة الشحن">
+            <input id="noonMpItem" class="full" placeholder="معرّف عنصر الطلب mp_item_nr">
+          </div>
+          <div class="api-actions"><button id="noonOrdersListBtn" class="secondary">جلب الطلبات</button><button id="noonOrderGetBtn" class="secondary">تفاصيل الطلب</button><button id="noonCreateShipmentBtn">إنشاء الشحنة</button></div>
+          <pre id="noonOrdersResult" class="api-result">اكتشف المستودع أولاً. طلبات FBPI تحتاج مستودعاً مفعّلاً بهذا النظام.</pre>
+        </div>
+        <div class="api-box">
+          <h3>العروض والمرتجعات</h3>
+          <div class="api-fields"><input id="noonOfferSku" placeholder="SKU لفحص حالة العرض"><input id="noonReturnBarcode" placeholder="باركود المرتجع"></div>
+          <div class="api-actions"><button id="noonOfferBtn" class="secondary">فحص حالة العرض</button><button id="noonReturnBtn" class="secondary">البحث عن مرجع المرتجع</button></div>
+          <pre id="noonAfterSalesResult" class="api-result">بانتظار الاستعلام.</pre>
+        </div>
+        <div class="api-box">
+          <h3>التقارير وتصدير البيانات</h3>
+          <div class="api-fields">
+            <input id="noonExportCategory" class="full" placeholder="رمز نوع التقرير export_category_code">
+            <textarea id="noonExportParams" class="full" rows="3" placeholder='معاملات التقرير JSON كما تحددها قائمة نون'></textarea>
+            <input id="noonExportCode" class="full" placeholder="export_code لفحص الحالة">
+          </div>
+          <div class="api-actions"><button id="noonReportCategoriesBtn" class="secondary">تحميل أنواع التقارير</button><button id="noonCreateExportBtn">إنشاء تقرير</button><button id="noonExportStatusBtn" class="secondary">فحص الحالة</button></div>
+          <pre id="noonReportsResult" class="api-result">بانتظار قائمة أنواع التقارير.</pre>
+        </div>
+      </div>
+      <div class="hint">أي تغيير للسعر أو المخزون أو إنشاء شحنة يتطلب تأكيداً مستقلاً. قد ترجع نون استجابة HTTP ناجحة لكن تفشل بعض عناصر الدفعة؛ راجع الحالة التفصيلية لكل عنصر.</div>
+    </section>
+
+    <section class="card" id="productStudio">
+      <div class="card-head"><div><h2>استوديو إنشاء المنتجات بالذكاء الاصطناعي</h2><div class="sub">إنشاء وصف عربي، ترجمة إنجليزية محافظة على الحقائق، ثم إرسال المنتج ومتابعة قبوله.</div></div><span class="badge purple">مساعد المحتوى</span></div>
+      <div class="api-layout">
+        <div class="api-box">
+          <h3>بيانات المنتج</h3>
+          <div class="api-fields">
+            <input id="noonNewProductName" class="full" placeholder="اسم المنتج">
+            <textarea id="noonNewProductDetails" class="full" rows="4" placeholder="المواصفات المؤكدة فقط: المقاس، الخامة، الوزن، محتويات العبوة..."></textarea>
+            <input id="noonNewProductBrand" value="KUNZITA HOME" placeholder="العلامة التجارية">
+            <input id="noonNewProductCategory" placeholder="رمز الفئة الكامل من نون">
+            <input id="noonNewPartnerSku" placeholder="partner_sku فريد">
+            <input id="noonNewSize" placeholder="المقاس إن وجد">
+            <input id="noonNewImage" class="full" placeholder="رابط صورة المنتج HTTPS">
+            <textarea id="noonNewVariants" class="full" rows="3" placeholder='متغيرات إضافية اختياري JSON: [{"partner_sku":"SKU-2","size":"160×200"}]'></textarea>
+          </div>
+          <div class="api-actions"><button id="noonGenerateContentBtn" class="secondary">إنشاء المحتوى العربي</button><button id="noonTranslateContentBtn" class="secondary">ترجمة المحتوى للإنجليزية</button></div>
+        </div>
+        <div class="api-box">
+          <h3>مراجعة المحتوى العربي والإنجليزي</h3>
+          <label class="hint" for="noonGeneratedTitle">العنوان العربي</label><input id="noonGeneratedTitle" placeholder="العنوان العربي">
+          <label class="hint" for="noonGeneratedDescription">الوصف العربي</label><textarea id="noonGeneratedDescription" rows="3" placeholder="الوصف العربي"></textarea>
+          <label class="hint" for="noonGeneratedFeatures">أربع مميزات عربية — كل ميزة بسطر</label><textarea id="noonGeneratedFeatures" rows="3" placeholder="ميزة 1&#10;ميزة 2&#10;ميزة 3&#10;ميزة 4"></textarea>
+          <label class="hint" for="noonGeneratedTitleEn">العنوان الإنجليزي</label><input id="noonGeneratedTitleEn" placeholder="English product title">
+          <label class="hint" for="noonGeneratedDescriptionEn">الوصف الإنجليزي</label><textarea id="noonGeneratedDescriptionEn" rows="3" placeholder="English product description"></textarea>
+          <label class="hint" for="noonGeneratedFeaturesEn">المميزات الإنجليزية — كل ميزة بسطر</label><textarea id="noonGeneratedFeaturesEn" rows="3" placeholder="Feature 1&#10;Feature 2&#10;Feature 3&#10;Feature 4"></textarea>
+          <label class="hint" for="noonExtraAttributes">خصائص إضافية مطلوبة من الفئة بصيغة JSON</label><textarea id="noonExtraAttributes" rows="4" placeholder='أدخل attribute_code كما يظهر في قائمة خصائص الفئة'></textarea>
+          <div class="api-actions"><button id="noonSubmitProductBtn">إرسال المنتج إلى نون</button></div>
+        </div>
+      </div>
+      <div class="notice" style="margin-top:12px">ملاحظة مهمة: رمز SKU الموجود مسبقاً قد يجعل نون تعدّل المنتج القديم بدلاً من إنشاء منتج جديد. يجب أن يكون partner_sku فريداً على مستوى كل المتجر. لا يصبح المنتج منشوراً لمجرد إرساله؛ يجب أن تصل اكتمالية المحتوى إلى 100%، وتنجح مراجعة الصورة والجودة QC. راجع حالة sku_parent بعد الإرسال.</div>
+      <pre id="noonProductResult" class="api-result">بانتظار إنشاء المحتوى أو إرسال المنتج.</pre>
+    </section>
+
+    <section class="card" id="agent">
+      <div class="card-head"><div><h2>أوامر الوكيل الذكي</h2><div class="sub">اكتب المطلوب بالعربية. الوكيل يقرأ الصفحة ويتنقل ويملي الحقول الآمنة، ويتوقف قبل إجراءات التغيير حتى توافق عليها.</div></div><span class="badge purple">وكيل تجريبي مضبوط</span></div>
+      <textarea id="taskPrompt" rows="3" placeholder="مثال: افتح المنتجات وابحث عن لباد سرير 14 سم، ولا تغيّر أي بيانات."></textarea>
+      <div class="live"><button id="runTaskBtn" disabled>ابدأ المهمة</button><span id="agentState" class="hint">اتصل بالمتصفح وسجّل الدخول أولاً.</span></div>
+      <div id="approvalPanel" class="notice hidden" style="margin-top:12px"><b>موافقة مطلوبة</b><p id="approvalText"></p><div class="live"><button id="approveStepBtn">أوافق على الخطوة</button><button id="rejectStepBtn" class="secondary">رفض</button></div></div>
+      <div class="hint">الإجراءات الخطرة مثل الإلغاء والحذف وتغيير السعر أو إرسال الطلبات لا تنفذ تلقائياً. هذه النسخة لم تفعل بعد كل أدوات مركز بائع نون.</div>
+    </section>
+\n    <section class="card" id="modules">
       <div class="card-head"><div><h2>وحدات إدارة المتجر</h2><div class="sub">الوحدات ستعمل من مركز واحد بدلاً من التنقل اليومي بين صفحات كثيرة.</div></div></div>
       <div class="grid modules">
         <div class="module"><b>المنتجات والمحتوى</b><p>إضافة المنتجات، بناء المحتوى العربي، الصور، الخصائص، متابعة الموافقات والأخطاء.</p><span class="badge warn mini">قيد الربط</span></div>
