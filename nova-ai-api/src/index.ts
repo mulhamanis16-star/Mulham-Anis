@@ -149,7 +149,10 @@ async function noonAgentRoute(request: Request, env: Env, requestUrl: URL): Prom
       const session = await env.BROWSER.acquire({
         keepAlive: 8 * 60 * 1000,
         targets: true,
-        liveViewUrlExpiresInMs: 5 * 60 * 1000
+        liveViewUrlExpiresInMs: 5 * 60 * 1000,
+        guardrails: {
+          allowedDomains: ["noon.com", "*.noon.com", "noon.partners", "*.noon.partners"]
+        }
       });
       let target = (session.targets || []).find(item => item.type === "page");
       if (!target) target = await env.BROWSER.devtools.newTarget(session.sessionId, "https://login.noon.partners/");
@@ -348,7 +351,7 @@ async function noonAgentRoute(request: Request, env: Env, requestUrl: URL): Prom
       const target = (await env.BROWSER.devtools.listTargets(sessionId)).find(item => item.type === "page");
       if (!target) return json({ error: "لا توجد صفحة مفتوحة داخل المتصفح." }, 404);
       const result = await withBrowserSocket(env, sessionId, target.id, async socket => {
-        const expression = `(() => { const el=document.querySelector('[data-kunzita-agent-id="${elementId}"]'); if(!el || el.disabled) return {ok:false,reason:"العنصر لم يعد موجوداً أو أصبح غير متاح"}; const label=(el.innerText || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("name") || el.getAttribute("title") || "").trim().replace(/\\s+/g," ").slice(0,120); if(label !== ${JSON.stringify(expectedLabel)}) return {ok:false,reason:"تغير وصف العنصر منذ طلب الموافقة"}; if(!["button","a","input"].includes(el.tagName.toLowerCase())) return {ok:false,reason:"نوع العنصر لا يسمح بالتأكيد"}; el.click(); return {ok:true,label}; })()`;
+        const expression = `(() => { const el=document.querySelector('[data-kunzita-agent-id="${elementId}"]'); if(!el || el.disabled) return {ok:false,reason:"العنصر لم يعد موجوداً أو أصبح غير متاح"}; const label=(el.innerText || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("name") || el.getAttribute("title") || "").trim().replace(/\\s+/g," ").slice(0,120); if(label !== ${JSON.stringify(expectedLabel)}) return {ok:false,reason:"تغير وصف العنصر منذ طلب الموافقة"}; const tag=el.tagName.toLowerCase(); if(!["button","a","input"].includes(tag)) return {ok:false,reason:"نوع العنصر لا يسمح بالتأكيد"}; if(tag==="a"){let u; try{u=new URL(el.href)}catch{return {ok:false,reason:"الرابط غير صالح"}} const h=u.hostname.toLowerCase(); const allowed=h==="noon.com"||h.endsWith(".noon.com")||h==="noon.partners"||h.endsWith(".noon.partners"); if(u.protocol!=="https:"||!allowed) return {ok:false,reason:"ممنوع الانتقال إلى رابط خارج نون"}} el.click(); return {ok:true,label}; })()`;
         const response = await sendBrowserCommand(socket, "Runtime.evaluate", { expression, returnByValue: true });
         return (response as { result?: { value?: unknown } })?.result?.value;
       });
