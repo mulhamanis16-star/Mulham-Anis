@@ -1,4 +1,5 @@
 import { handleTrendyolRequest, type TrendyolEnv } from "./trendyol";
+import { handleNoonApiRequest, type NoonEnv } from "./noon";
 
 type BrowserTarget = { id: string; type?: string; title?: string; url?: string };
 type BrowserRunBinding = {
@@ -12,7 +13,7 @@ type BrowserRunBinding = {
   };
   connectSession(sessionId: string, options?: Record<string, unknown>): Promise<{ webSocket: { fetch(input: string, init?: RequestInit): Promise<Response> } }>;
 };
-export interface Env extends TrendyolEnv {
+export interface Env extends TrendyolEnv, NoonEnv {
   BROWSER?: BrowserRunBinding;
   AI: {
     run(model: string, input: {
@@ -370,6 +371,10 @@ export default {
       return new Response(null, { status: 204, headers: jsonHeaders });
     }
     const requestUrl = new URL(request.url);
+    if (requestUrl.pathname.startsWith("/noon-api/")) {
+      if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
+      return handleNoonApiRequest(request, env);
+    }
     if (requestUrl.pathname.startsWith("/noon-agent/")) {
       if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
       return noonAgentRoute(request, env, requestUrl);
