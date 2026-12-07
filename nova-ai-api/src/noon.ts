@@ -482,13 +482,15 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات المجموعة غير صالحة." }, 400); }
       const partnerGroupRef = asText(body.partner_group_ref).trim();
       const skuParent = asText(body.sku_parent).trim();
-      if ((!partnerGroupRef && !skuParent) || partnerGroupRef.length > 120 || (skuParent && !/^[A-Za-z0-9_-]{2,100}$/.test(skuParent))) {
-        return json({ error: "أدخل partner_group_ref أو sku_parent صالحاً." }, 400);
+      const nextToken = asText(body.next_token).trim();
+      if ((!partnerGroupRef && !skuParent) || (partnerGroupRef && skuParent) || (partnerGroupRef && !/^[A-Za-z0-9_.-]{2,120}$/.test(partnerGroupRef)) || (skuParent && !/^[A-Za-z0-9_-]{2,100}$/.test(skuParent))) {
+        return json({ error: "أدخل معرّفاً واحداً فقط: partner_group_ref أو sku_parent، وبصيغة صحيحة." }, 400);
       }
+      if (nextToken.length > 4000 || /[\\r\\n]/.test(nextToken)) return json({ error: "مؤشر الصفحة التالية غير صالح." }, 400);
       const result = await callNoon(session, "/content/v1/product/group/get", {
         ...(partnerGroupRef ? { partner_group_ref: partnerGroupRef } : {}),
         ...(skuParent ? { sku_parent: skuParent } : {}),
-        ...(asText(body.next_token).trim() ? { next_token: asText(body.next_token).trim() } : {})
+        ...(nextToken ? { next_token: nextToken } : {})
       }, true);
       return json({ success: true, result });
     }
