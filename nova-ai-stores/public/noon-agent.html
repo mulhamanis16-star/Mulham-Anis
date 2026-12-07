@@ -259,7 +259,8 @@
     $("browserState").textContent=active?"الجلسة موجودة؛ مدة البقاء تتجدد مع النشاط":"لم يتم إنشاء جلسة متصفح بعد";
     $("openLiveBtn").disabled=!active || !liveViewUrl;
     $("inspectBtn").disabled=!active;
-    $("closeBtn").disabled=!active;\n    updateAgentAvailability();
+    $("closeBtn").disabled=!active;
+    updateAgentAvailability();
   }
   async function api(path, method="GET", body=null) {
     const token=tokenInput.value.trim();
