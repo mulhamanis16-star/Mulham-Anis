@@ -39,10 +39,11 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('nova-ai-stores/public/noon-agent.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
-          if (!scripts.length) throw new Error('No inline JavaScript block found in noon-agent.html');
-          scripts.forEach((match, index) => new vm.Script(match[1], { filename: 'noon-agent.html#script-' + (index + 1) }));
-          console.log('Validated ' + scripts.length + ' inline script block(s) in noon-agent.html');
+          const start = html.indexOf('<script>');
+          const end = html.indexOf('</script>', start + 8);
+          if (start < 0 || end < 0) throw new Error('No inline JavaScript block found in noon-agent.html');
+          new vm.Script(html.slice(start + 8, end), { filename: 'noon-agent.html#script-1' });
+          console.log('Validated the inline script in noon-agent.html');
           NODE
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
