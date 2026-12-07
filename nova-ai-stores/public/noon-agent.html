@@ -457,6 +457,7 @@
     } catch(err) { apiShow("noonAfterSalesResult",{error:err.message}); }
   });
 \n
+
   $("noonGenerateContentBtn").addEventListener("click", async () => {
     const name=$("noonNewProductName").value.trim(), details=$("noonNewProductDetails").value.trim();
     if(name.length<2){apiShow("noonProductResult",{error:"اكتب اسم المنتج أولاً."});return;}
@@ -465,11 +466,32 @@
       const data=await api("/","POST",{name,details,platform:"نون"});
       $("noonGeneratedTitle").value=data.title||"";
       $("noonGeneratedDescription").value=data.description||"";
+      $("noonGeneratedFeatures").value=(data.features||[]).slice(0,4).join("\n");
+      $("noonGeneratedTitleEn").value="";
+      $("noonGeneratedDescriptionEn").value="";
+      $("noonGeneratedFeaturesEn").value="";
       apiShow("noonProductResult",{title:data.title,description:data.description,features:data.features,keywords:data.keywords,productInfo:data.productInfo});
-      log("أنشأ الذكاء الاصطناعي مسودة محتوى للمنتج. راجع الحقائق قبل الإرسال.");
+      log("أنشأ الذكاء الاصطناعي المحتوى العربي. راجع المواصفات ثم جهّز الترجمة الإنجليزية.");
     } catch(err){apiShow("noonProductResult",{error:err.message});}
     finally{$("noonGenerateContentBtn").disabled=false;}
   });
+
+  $("noonTranslateContentBtn").addEventListener("click", async () => {
+    const title=$("noonGeneratedTitle").value.trim();
+    const description=$("noonGeneratedDescription").value.trim();
+    const features=$("noonGeneratedFeatures").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6);
+    if(!title||!description){apiShow("noonProductResult",{error:"أنشئ أو أدخل العنوان والوصف العربي أولاً."});return;}
+    $("noonTranslateContentBtn").disabled=true;
+    try {
+      const result=await api("/noon-agent/content/translate","POST",{title,description,features});
+      $("noonGeneratedTitleEn").value=result.titleEn||"";
+      $("noonGeneratedDescriptionEn").value=result.descriptionEn||"";
+      $("noonGeneratedFeaturesEn").value=(result.featuresEn||[]).join("\n");
+      log("تمت ترجمة المحتوى إلى الإنجليزية مع الحفاظ على المواصفات من النص العربي.");
+    } catch(err){apiShow("noonProductResult",{error:err.message});}
+    finally{$("noonTranslateContentBtn").disabled=false;}
+  });
+
   $("noonSubmitProductBtn").addEventListener("click", async () => {
     const name=$("noonNewProductName").value.trim();
     const brand=$("noonNewProductBrand").value.trim();
@@ -479,23 +501,42 @@
     const image=$("noonNewImage").value.trim();
     const title=$("noonGeneratedTitle").value.trim();
     const description=$("noonGeneratedDescription").value.trim();
-    let extra={};
-    try { extra=JSON.parse($("noonExtraAttributes").value.trim()||"{}"); }
-    catch {apiShow("noonProductResult",{error:"صيغة JSON للخصائص الإضافية غير صحيحة."});return;}
-    if(!name||!brand||!category||!partner_sku||!image||!title||!description){apiShow("noonProductResult",{error:"أكمل الاسم والعلامة والفئة وSKU والصورة والعنوان والوصف."});return;}
+    const titleEn=$("noonGeneratedTitleEn").value.trim();
+    const descriptionEn=$("noonGeneratedDescriptionEn").value.trim();
+    const features=$("noonGeneratedFeatures").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6);
+    const featuresEn=$("noonGeneratedFeaturesEn").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6);
+    let extra={}, extraVariants=[];
+    try {
+      extra=JSON.parse($("noonExtraAttributes").value.trim()||"{}");
+      extraVariants=JSON.parse($("noonNewVariants").value.trim()||"[]");
+    } catch {apiShow("noonProductResult",{error:"صيغة JSON للخصائص أو المتغيرات الإضافية غير صحيحة."});return;}
+    if(!name||!brand||!category||!partner_sku||!image||!title||!description||!titleEn||!descriptionEn){
+      apiShow("noonProductResult",{error:"أكمل الاسم والعلامة والفئة وSKU والصورة والعنوان والوصف باللغتين."});return;
+    }
+    if(features.length!==featuresEn.length){
+      apiShow("noonProductResult",{error:"عدد المميزات العربية والإنجليزية يجب أن يكون متساوياً وبنفس الترتيب."});return;
+    }
+    if(!Array.isArray(extraVariants)||extraVariants.some(x=>!x||typeof x!=="object"||Array.isArray(x))){
+      apiShow("noonProductResult",{error:"المتغيرات الإضافية يجب أن تكون مصفوفة JSON من الكائنات."});return;
+    }
+    const skus=[{partner_sku,...(size?{size}:{})},...extraVariants];
     const attributes={
-      product_title:{values:[{value:title,language:"LANGUAGE_AR"}]},
-      long_description:{values:[{value:description,language:"LANGUAGE_AR"}]},
-      ...extra
+      ...extra,
+      product_title:{values:[{value:title,language:"LANGUAGE_AR"},{value:titleEn,language:"LANGUAGE_EN"}]},
+      long_description:{values:[{value:description,language:"LANGUAGE_AR"},{value:descriptionEn,language:"LANGUAGE_EN"}]},
+      ...(features.length?{feature_bullet:{values:features.flatMap((feature,index)=>[
+        {value:feature,language:"LANGUAGE_AR",sort:index+1},
+        {value:featuresEn[index],language:"LANGUAGE_EN",sort:index+1}
+      ])}}:{})
     };
     const payload={
       confirmUpsert:true,
       brand,category,
-      skus:[{partner_sku,...(size?{size}:{})}],
+      skus,
       images:[{url:image,sort:1}],
       attributes
     };
-    const prompt="تأكيد إرسال المنتج إلى نون؟\nالاسم: "+name+"\nSKU: "+partner_sku+"\nالفئة: "+category+"\n\nتنبيه: إذا كان partner_sku موجوداً فقد يؤدي ذلك إلى تحديث المنتج القائم.";
+    const prompt="تأكيد إرسال المنتج إلى نون؟\nالاسم: "+name+"\nالعلامة: "+brand+"\nعدد المتغيرات: "+skus.length+"\nالفئة: "+category+"\n\nتنبيه: SKU موجود قد يؤدي إلى تعديل منتج قائم. هل راجعت كل الخصائص المطلوبة للفئة وصحة الصور؟";
     if(!confirm(prompt)) return;
     $("noonSubmitProductBtn").disabled=true;
     try {
@@ -505,11 +546,11 @@
       if(parent) $("noonSkuParent").value=parent;
       $("noonPartnerSku").value=partner_sku;
       $("noonPriceSku").value=partner_sku;
-      log("أُرسل المنتج إلى Noon Partner API. افحص sku_parent وحالة status، ثم افحص اكتمال المحتوى.");
+      log("أُرسل المنتج إلى Noon Partner API. احفظ sku_parent وافحص اكتمال المحتوى والجودة قبل اعتباره منشوراً.");
     } catch(err){apiShow("noonProductResult",{error:err.message});}
     finally{$("noonSubmitProductBtn").disabled=false;}
   });
-\n
+
   $("noonReportCategoriesBtn").addEventListener("click", async () => {
     try {
       const data=await noonApiCall("/noon-api/reports/categories");
