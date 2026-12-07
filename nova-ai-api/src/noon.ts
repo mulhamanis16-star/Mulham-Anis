@@ -477,6 +477,55 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
     }
 
 
+    if (request.method === "POST" && url.pathname === "/noon-api/catalog/groups/get") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات المجموعة غير صالحة." }, 400); }
+      const partnerGroupRef = asText(body.partner_group_ref).trim();
+      const skuParent = asText(body.sku_parent).trim();
+      if ((!partnerGroupRef && !skuParent) || partnerGroupRef.length > 120 || (skuParent && !/^[A-Za-z0-9_-]{2,100}$/.test(skuParent))) {
+        return json({ error: "أدخل partner_group_ref أو sku_parent صالحاً." }, 400);
+      }
+      const result = await callNoon(session, "/content/v1/product/group/get", {
+        ...(partnerGroupRef ? { partner_group_ref: partnerGroupRef } : {}),
+        ...(skuParent ? { sku_parent: skuParent } : {}),
+        ...(asText(body.next_token).trim() ? { next_token: asText(body.next_token).trim() } : {})
+      }, true);
+      return json({ success: true, result });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/catalog/groups/upsert") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات المجموعة غير صالحة." }, 400); }
+      if (body.confirmUpdate !== true) return json({ error: "يلزم تأكيد تعديل المجموعة." }, 400);
+      const partnerGroupRef = asText(body.partner_group_ref).trim();
+      const attributeCodes = asArray(body.attribute_codes).map(asText).map(x => x.trim()).filter(Boolean);
+      const skuParents = asArray(body.sku_parents).map(asText).map(x => x.trim()).filter(Boolean);
+      const category = asText(body.category).trim();
+      const brand = asText(body.brand).trim();
+      if (!/^[A-Za-z0-9_.-]{2,120}$/.test(partnerGroupRef)) return json({ error: "partner_group_ref غير صالح." }, 400);
+      if (!category && !brand) return json({ error: "عند إنشاء المجموعة يجب تحديد category أو brand." }, 400);
+      if (!attributeCodes.length || attributeCodes.length > 30 || attributeCodes.some(x => x.length > 100)) return json({ error: "أدخل attribute_codes صالحة (حتى 30 خاصية)." }, 400);
+      if (!skuParents.length || skuParents.length > 100 || skuParents.some(x => !/^[A-Za-z0-9_-]{2,100}$/.test(x))) return json({ error: "أدخل sku_parents صالحة (حتى 100 منتج)." }, 400);
+      const result = await callNoon(session, "/content/v1/product/group/upsert", {
+        partner_group_ref: partnerGroupRef,
+        ...(category ? { category } : {}),
+        ...(brand ? { brand } : {}),
+        attribute_codes: attributeCodes,
+        sku_parents: skuParents
+      }, true);
+      return json({ success: true, partnerGroupRef, result });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/catalog/groups/delete") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات المجموعة غير صالحة." }, 400); }
+      if (body.confirmDelete !== true) return json({ error: "يلزم تأكيد حذف المجموعة." }, 400);
+      const partnerGroupRef = asText(body.partner_group_ref).trim();
+      if (!/^[A-Za-z0-9_.-]{2,120}$/.test(partnerGroupRef)) return json({ error: "partner_group_ref غير صالح." }, 400);
+      const result = await callNoon(session, "/content/v1/product/group/delete", { partner_group_ref: partnerGroupRef }, true);
+      return json({ success: true, partnerGroupRef, result, message: "تم طلب حذف التجميع فقط؛ المنتجات نفسها لا تُحذف من نون." });
+    }
+
     if (request.method === "POST" && url.pathname === "/noon-api/warehouses/list") {
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات فحص المستودعات غير صالحة." }, 400); }
