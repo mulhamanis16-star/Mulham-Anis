@@ -371,6 +371,39 @@ export default {
       return new Response(null, { status: 204, headers: jsonHeaders });
     }
     const requestUrl = new URL(request.url);
+
+    if (requestUrl.pathname === "/noon-agent/content/translate" && request.method === "POST") {
+      if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
+      if (!dashboardTokenMatches(request, env)) return json({ error: "رمز دخول لوحة KUNZITA غير صحيح." }, 401);
+      try {
+        const body = await request.json() as { title?: string; description?: string; features?: unknown[] };
+        const title = typeof body.title === "string" ? body.title.trim().slice(0, 220) : "";
+        const description = typeof body.description === "string" ? body.description.trim().slice(0, 4000) : "";
+        const features = Array.isArray(body.features) ? body.features.filter((x): x is string => typeof x === "string").map(x => x.trim()).filter(Boolean).slice(0, 6) : [];
+        if (title.length < 3 || description.length < 20) return json({ error: "أنشئ العنوان والوصف العربي أولاً." }, 400);
+        const prompt = "Translate the Arabic Noon product listing into clear professional Saudi marketplace English. Do not add, infer, omit, embellish, or change any facts. Preserve all numeric specifications and units exactly. Do not add guarantees, materials, dimensions, benefits, or claims absent from the Arabic source. Return valid JSON only with keys titleEn, descriptionEn, featuresEn. Translate feature strings one-to-one and preserve their order. If a feature is unclear, translate literally. No Markdown.";
+        const output = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
+          messages: [
+            { role: "system", content: prompt },
+            { role: "user", content: JSON.stringify({ title, description, features }) }
+          ],
+          max_completion_tokens: 900,
+          response_format: { type: "json_object" },
+          chat_template_kwargs: { enable_thinking: false },
+          temperature: 0.1
+        });
+        const parsed = parseModelJson(extractModelText(output));
+        if (!parsed) return json({ error: "تعذر تجهيز النسخة الإنجليزية. أعد المحاولة." }, 502);
+        const titleEn = typeof parsed.titleEn === "string" ? parsed.titleEn.trim().slice(0, 220) : "";
+        const descriptionEn = typeof parsed.descriptionEn === "string" ? parsed.descriptionEn.trim().slice(0, 4000) : "";
+        const featuresEn = Array.isArray(parsed.featuresEn) ? parsed.featuresEn.filter((x): x is string => typeof x === "string").map(x => x.trim()).filter(Boolean).slice(0, 6) : [];
+        if (!titleEn || !descriptionEn || (features.length && featuresEn.length !== features.length)) return json({ error: "الترجمة الإنجليزية غير مكتملة؛ راجع المحتوى وحاول مجدداً." }, 502);
+        return json({ titleEn, descriptionEn, featuresEn });
+      } catch (error) {
+        console.error("Noon bilingual content error:", error);
+        return json({ error: "تعذر إنشاء النسخة الإنجليزية للمنتج." }, 502);
+      }
+    }
     if (requestUrl.pathname.startsWith("/noon-api/")) {
       if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
       return handleNoonApiRequest(request, env);
