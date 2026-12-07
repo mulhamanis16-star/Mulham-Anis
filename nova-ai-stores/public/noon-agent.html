@@ -93,7 +93,7 @@
             <input id="noonQty" type="number" min="0" step="1" placeholder="الكمية الجديدة">
             <input id="noonProcessing" value="1d" placeholder="مدة التجهيز مثل 1d">
           </div>
-          <div class="api-actions"><button id="noonStockGetBtn" class="secondary">قراءة المخزون</button><button id="noonStockUpdateBtn">تحديث المخزون</button></div>
+          <div class="api-actions"><button id="noonStockGetBtn" class="secondary">قراءة المخزون</button><button id="noonStockUpdateBtn">تحديث المخزون</button></div><div class="hint">للتحديث الدفعي: الصق حتى 100 عنصر بصيغة JSON. كل عنصر: warehouse_code وpartner_sku وqty وprocessing_time.</div><textarea id="noonStockBulkJson" rows="4" placeholder='[{"warehouse_code":"WH-001","partner_sku":"SKU-001","qty":20,"processing_time":"1d"}]'></textarea><div class="api-actions"><button id="noonStockBulkBtn">مراجعة وإرسال دفعة المخزون</button></div>
           <pre id="noonStockResult" class="api-result">بانتظار استعلام المخزون.</pre>
         </div>
         <div class="api-box">
@@ -103,7 +103,7 @@
             <input id="noonSalePrice" type="number" min="0" step="0.01" placeholder="سعر البيع ريال">
             <input id="noonMsrp" type="number" min="0" step="0.01" placeholder="السعر قبل الخصم اختياري">
           </div>
-          <div class="api-actions"><button id="noonPriceGetBtn" class="secondary">قراءة السعر</button><button id="noonPriceUpdateBtn">تحديث السعر</button></div>
+          <div class="api-actions"><button id="noonPriceGetBtn" class="secondary">قراءة السعر</button><button id="noonPriceUpdateBtn">تحديث السعر</button></div><div class="hint">للتحديث الدفعي: الصق حتى 100 SKU مع السعر وسعر القائمة الاختياري.</div><textarea id="noonPriceBulkJson" rows="4" placeholder='[{"partner_sku":"SKU-001","price":129,"msrp":159}]'></textarea><div class="api-actions"><button id="noonPriceBulkBtn">مراجعة وإرسال دفعة الأسعار</button></div>
           <pre id="noonPriceResult" class="api-result">بانتظار استعلام الأسعار.</pre>
         </div>
         <div class="api-box">
@@ -593,6 +593,33 @@
       log("تم اكتشاف المستودعات: "+warehouses.length+"، النشط: "+active.length+"، FBPI: "+fbpi.length);
       if(!fbpi.length)log("لم يظهر مستودع FBPI نشط في الصفحة الحالية؛ يلزم التحقق من نموذج تنفيذ متجرك لدى نون.");
     } catch(err){apiShow("noonOrdersResult",{error:err.message});}
+  });
+\n
+  $("noonStockBulkBtn").addEventListener("click", async () => {
+    let items=[];
+    try { items=JSON.parse($("noonStockBulkJson").value.trim()||"[]"); }
+    catch {apiShow("noonStockResult",{error:"قائمة المخزون ليست JSON صحيحة."});return;}
+    if(!Array.isArray(items)||items.length<1||items.length>100){apiShow("noonStockResult",{error:"أدخل من 1 إلى 100 عنصر."});return;}
+    const preview=items.slice(0,12).map(x=>x.partner_sku+": "+x.qty).join("\n");
+    if(!confirm("تأكيد تحديث مخزون "+items.length+" SKU؟\n"+preview+(items.length>12?"\n...":"")))return;
+    try {
+      const data=await noonApiCall("/noon-api/stock/update","POST",{confirmUpdate:true,items});
+      apiShow("noonStockResult",data.result||data);
+      log("أُرسلت دفعة مخزون من "+items.length+" عنصر إلى نون. راجع نتيجة كل عنصر.");
+    } catch(err){apiShow("noonStockResult",{error:err.message});}
+  });
+  $("noonPriceBulkBtn").addEventListener("click", async () => {
+    let items=[];
+    try { items=JSON.parse($("noonPriceBulkJson").value.trim()||"[]"); }
+    catch {apiShow("noonPriceResult",{error:"قائمة الأسعار ليست JSON صحيحة."});return;}
+    if(!Array.isArray(items)||items.length<1||items.length>100){apiShow("noonPriceResult",{error:"أدخل من 1 إلى 100 عنصر."});return;}
+    const preview=items.slice(0,12).map(x=>x.partner_sku+": "+x.price+" ريال").join("\n");
+    if(!confirm("تأكيد تحديث أسعار "+items.length+" SKU؟\n"+preview+(items.length>12?"\n...":"")))return;
+    try {
+      const data=await noonApiCall("/noon-api/pricing/update","POST",{confirmUpdate:true,items});
+      apiShow("noonPriceResult",data.result||data);
+      log("أُرسلت دفعة أسعار من "+items.length+" SKU إلى نون. راجع نتيجة كل عنصر.");
+    } catch(err){apiShow("noonPriceResult",{error:err.message});}
   });
 \n  let pendingApproval = null;
   let runningTask = false;
