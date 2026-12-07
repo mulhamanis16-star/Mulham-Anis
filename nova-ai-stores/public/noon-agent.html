@@ -412,6 +412,21 @@
       log("تم فحص حالة تصدير التقرير.");
     } catch(err){apiShow("noonReportsResult",{error:err.message});}
   });
+\n
+  $("noonWarehousesBtn").addEventListener("click", async () => {
+    try {
+      const data=await noonApiCall("/noon-api/warehouses/list","POST",{});
+      const warehouses=Array.isArray(data.warehouses)?data.warehouses:[];
+      const active=warehouses.filter(x=>x.is_active);
+      const fbpi=active.filter(x=>/FBPI/i.test(x.fulfillment_system_code));
+      const chosen=fbpi[0]||active[0];
+      if(chosen)$("noonFbpiWarehouse").value=chosen.warehouse_code;
+      apiShow("noonOrdersResult",{allWarehouses:warehouses,activeCount:active.length,fbpiCount:fbpi.length,next_token:data.next_token});
+      $("noonApiState").textContent=warehouses.length+" مستودع ظاهر · "+fbpi.length+" مستودع FBPI نشط";
+      log("تم اكتشاف المستودعات: "+warehouses.length+"، النشط: "+active.length+"، FBPI: "+fbpi.length);
+      if(!fbpi.length)log("لم يظهر مستودع FBPI نشط في الصفحة الحالية؛ يلزم التحقق من نموذج تنفيذ متجرك لدى نون.");
+    } catch(err){apiShow("noonOrdersResult",{error:err.message});}
+  });
 \n  let pendingApproval = null;
   let runningTask = false;
   function updateAgentAvailability() {
