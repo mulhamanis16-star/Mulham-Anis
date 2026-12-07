@@ -1,6 +1,19 @@
 import { handleTrendyolRequest, type TrendyolEnv } from "./trendyol";
 
+type BrowserTarget = { id: string; type?: string; title?: string; url?: string };
+type BrowserRunBinding = {
+  acquire(options?: Record<string, unknown>): Promise<{ sessionId: string; targets?: BrowserTarget[] }>;
+  getLiveView(sessionId: string, options?: Record<string, unknown>): Promise<{ devtoolsFrontendUrl?: string; url?: string }>;
+  getSession(sessionId: string): Promise<unknown>;
+  closeSession(sessionId: string): Promise<unknown>;
+  devtools: {
+    listTargets(sessionId: string, options?: Record<string, unknown>): Promise<BrowserTarget[]>;
+    newTarget(sessionId: string, url?: string): Promise<BrowserTarget>;
+  };
+  connectSession(sessionId: string, options?: Record<string, unknown>): Promise<{ webSocket: { fetch(input: string, init?: RequestInit): Promise<Response> } }>;
+};
 export interface Env extends TrendyolEnv {
+  BROWSER?: BrowserRunBinding;
   AI: {
     run(model: string, input: {
       messages?: Array<{ role: string; content: string }>;
@@ -68,6 +81,175 @@ function parseModelJson(raw: string): Record<string, unknown> | null {
     }
   }
 }
+
+let cdpCommandCounter = 0;
+function dashboardTokenMatches(request: Request, env: Env): boolean {
+  const expected = env.TRENDYOL_DASHBOARD_TOKEN || "";
+  const supplied = request.headers.get("X-Dashboard-Token") || "";
+  if (!expected || !supplied) return false;
+  let diff = expected.length ^ supplied.length;
+  for (let i = 0; i < Math.max(expected.length, supplied.length); i += 1) {
+    diff |= (expected.charCodeAt(i) || 0) ^ (supplied.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+async function sendBrowserCommand(socket: WebSocket, method: string, params: Record<string, unknown> = {}): Promise<unknown> {
+  const id = ++cdpCommandCounter;
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("انتهت مهلة الاتصال بالمتصفح."));
+    }, 15000);
+    const cleanup = () => {
+      clearTimeout(timeout);
+      socket.removeEventListener("message", onMessage);
+      socket.removeEventListener("close", onClose);
+    };
+    const onClose = () => {
+      cleanup();
+      reject(new Error("أُغلق اتصال المتصفح قبل اكتمال العملية."));
+    };
+    const onMessage = (event: MessageEvent<string>) => {
+      let message: { id?: number; result?: unknown; error?: { message?: string } };
+      try { message = JSON.parse(String(event.data)); } catch { return; }
+      if (message.id !== id) return;
+      cleanup();
+      if (message.error) reject(new Error(message.error.message || "فشل أمر المتصفح."));
+      else resolve(message.result);
+    };
+    socket.addEventListener("message", onMessage);
+    socket.addEventListener("close", onClose);
+    try { socket.send(JSON.stringify({ id, method, params })); }
+    catch (error) { cleanup(); reject(error); }
+  });
+}
+async function withBrowserSocket<T>(env: Env, sessionId: string, targetId: string | undefined, fn: (socket: WebSocket) => Promise<T>): Promise<T> {
+  if (!env.BROWSER) throw new Error("محرك المتصفح السحابي غير مفعّل في إعدادات الخادم.");
+  const connection = await env.BROWSER.connectSession(sessionId, targetId ? { targetId } : undefined);
+  const response = await connection.webSocket.fetch("https://browser-binding.invalid", { headers: { Upgrade: "websocket" } });
+  const socket = (response as Response & { webSocket?: WebSocket }).webSocket;
+  if (!socket) throw new Error("تعذر فتح قناة المتصفح السحابي.");
+  socket.accept();
+  try { return await fn(socket); }
+  finally { socket.close(); }
+}
+function validBrowserSessionId(value: string): boolean {
+  return /^[A-Za-z0-9_-]{8,160}$/.test(value);
+}
+async function noonAgentRoute(request: Request, env: Env, requestUrl: URL): Promise<Response> {
+  if (requestUrl.origin !== new URL(request.url).origin) return json({ error: "طلب غير صالح." }, 400);
+  if (!dashboardTokenMatches(request, env)) return json({ error: "رمز الدخول غير صحيح أو غير مهيأ." }, 401);
+  if (!env.BROWSER) return json({ error: "محرك المتصفح غير مربوط بالخادم بعد. يجب تفعيل Browser Run في Cloudflare." }, 503);
+  try {
+    if (request.method === "POST" && requestUrl.pathname === "/noon-agent/browser/start") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات بدء الجلسة غير صالحة." }, 400); }
+      if (body.confirmStart !== true) return json({ error: "يجب تأكيد بدء جلسة المتصفح." }, 400);
+      const session = await env.BROWSER.acquire({
+        keepAlive: 15 * 60 * 1000,
+        targets: true,
+        liveViewUrlExpiresInMs: 5 * 60 * 1000
+      });
+      let target = (session.targets || []).find(item => item.type === "page");
+      if (!target) target = await env.BROWSER.devtools.newTarget(session.sessionId, "https://login.noon.partners/");
+      else {
+        await withBrowserSocket(env, session.sessionId, target.id, async socket => {
+          await sendBrowserCommand(socket, "Page.enable");
+          await sendBrowserCommand(socket, "Page.navigate", { url: "https://login.noon.partners/" });
+        });
+      }
+      const view = await env.BROWSER.getLiveView(session.sessionId, {
+        targetId: target.id,
+        mode: "devtools",
+        expiresInMs: 5 * 60 * 1000
+      });
+      const liveViewUrl = view.devtoolsFrontendUrl || view.url || "";
+      if (!liveViewUrl) {
+        await env.BROWSER.closeSession(session.sessionId);
+        return json({ error: "بدأت الجلسة لكن تعذر إنشاء رابط العرض المباشر." }, 502);
+      }
+      return json({
+        success: true,
+        sessionId: session.sessionId,
+        targetId: target.id,
+        liveViewUrl,
+        keepAliveMs: 15 * 60 * 1000,
+        message: "تم إنشاء متصفح سحابي مستقل. سجّل الدخول إلى حساب نون من نافذة العرض."
+      }, 201);
+    }
+    if (request.method === "GET" && requestUrl.pathname === "/noon-agent/browser/status") {
+      const sessionId = requestUrl.searchParams.get("sessionId") || "";
+      if (!validBrowserSessionId(sessionId)) return json({ error: "معرّف جلسة المتصفح غير صالح." }, 400);
+      const session = await env.BROWSER.getSession(sessionId);
+      if (!session) return json({ active: false, message: "انتهت جلسة المتصفح أو أُغلقت." });
+      const targets = await env.BROWSER.devtools.listTargets(sessionId, { liveViewUrlExpiresInMs: 5 * 60 * 1000 });
+      const pages = targets.filter(item => item.type === "page").map(item => ({
+        title: (item.title || "").slice(0, 180),
+        url: (item.url || "").slice(0, 500)
+      }));
+      const first = targets.find(item => item.type === "page");
+      let liveViewUrl = "";
+      if (first) {
+        const view = await env.BROWSER.getLiveView(sessionId, { targetId: first.id, mode: "devtools", expiresInMs: 5 * 60 * 1000 });
+        liveViewUrl = view.devtoolsFrontendUrl || view.url || "";
+      }
+      return json({ active: true, pages, liveViewUrl, message: "جلسة المتصفح متاحة." });
+    }
+    if (request.method === "POST" && requestUrl.pathname === "/noon-agent/browser/close") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات الإغلاق غير صالحة." }, 400); }
+      const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+      if (!validBrowserSessionId(sessionId)) return json({ error: "معرّف جلسة المتصفح غير صالح." }, 400);
+      const result = await env.BROWSER.closeSession(sessionId);
+      return json({ success: true, result, message: "تم إرسال طلب إغلاق جلسة المتصفح." });
+    }
+    if (request.method === "POST" && requestUrl.pathname === "/noon-agent/browser/inspect") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات الفحص غير صالحة." }, 400); }
+      const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+      const targetId = typeof body.targetId === "string" ? body.targetId : "";
+      if (!validBrowserSessionId(sessionId)) return json({ error: "معرّف جلسة المتصفح غير صالح." }, 400);
+      const target = targetId || (await env.BROWSER.devtools.listTargets(sessionId)).find(item => item.type === "page")?.id || "";
+      if (!target) return json({ error: "لا توجد صفحة مفتوحة داخل المتصفح." }, 404);
+      const pageInfo = await withBrowserSocket(env, sessionId, target, async socket => {
+        const expression = `(() => ({
+          title: document.title || "",
+          url: location.href,
+          headings: Array.from(document.querySelectorAll("h1,h2,h3,[role=navigation] a,nav a")).slice(0,80).map(x => (x.innerText || x.getAttribute("aria-label") || "").trim()).filter(Boolean).map(x => x.slice(0,120)),
+          controls: Array.from(document.querySelectorAll("button,[role=button],input,select,textarea")).slice(0,100).map((x,i) => ({
+            id: i,
+            tag: x.tagName.toLowerCase(),
+            label: (x.innerText || x.getAttribute("aria-label") || x.getAttribute("placeholder") || x.getAttribute("name") || "").trim().slice(0,100),
+            type: x.getAttribute("type") || "",
+            disabled: Boolean(x.disabled)
+          })).filter(x => x.label || x.tag === "input" || x.tag === "select")
+        }))()`;
+        const result = await sendBrowserCommand(socket, "Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+        return (result as { result?: { value?: unknown } })?.result?.value || null;
+      });
+      if (!pageInfo || typeof pageInfo !== "object") return json({ error: "تعذر قراءة بنية الصفحة." }, 502);
+      const prompt = "أنت مساعد تشغيل لمتجر نون. لخّص بنية صفحة Seller Lab بالعربية من العناوين وأسماء عناصر التحكم فقط. لا تفترض أن المستخدم مسجل دخول، ولا تدّع تنفيذ أي عملية. اذكر إذا كانت الصفحة صفحة تسجيل دخول أو لوحة تحكم أو خطأ. أخرج JSON بالمفاتيح: pageType, summary, availableSections, needsLogin.";
+      const modelOutput = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
+        messages: [
+          { role: "system", content: prompt },
+          { role: "user", content: JSON.stringify(pageInfo).slice(0, 12000) }
+        ],
+        max_completion_tokens: 600,
+        response_format: { type: "json_object" },
+        chat_template_kwargs: { enable_thinking: false },
+        temperature: 0.1
+      });
+      const summary = extractModelText(modelOutput);
+      return json({ success: true, page: pageInfo, aiSummary: summary, message: "فحص الصفحة قراءة فقط؛ لم يتم الضغط على أي زر أو تغيير بيانات." });
+    }
+    return json({ error: "مسار Noon Agent غير موجود." }, 404);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "تعذر تنفيذ طلب المتصفح.";
+    console.error("Noon Agent browser error:", message);
+    return json({ error: message.slice(0, 500) }, 502);
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get("Origin");
@@ -76,6 +258,10 @@ export default {
       return new Response(null, { status: 204, headers: jsonHeaders });
     }
     const requestUrl = new URL(request.url);
+    if (requestUrl.pathname.startsWith("/noon-agent/")) {
+      if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
+      return noonAgentRoute(request, env, requestUrl);
+    }
     // Private, read-only Trendyol endpoints; seller credentials stay in Worker secrets.
     if (requestUrl.pathname.startsWith("/trendyol/")) {
       if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
