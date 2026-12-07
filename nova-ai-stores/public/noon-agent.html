@@ -106,7 +106,7 @@
     $("browserState").textContent=active?"الجلسة موجودة؛ مدة البقاء تتجدد مع النشاط":"لم يتم إنشاء جلسة متصفح بعد";
     $("openLiveBtn").disabled=!active || !liveViewUrl;
     $("inspectBtn").disabled=!active;
-    $("closeBtn").disabled=!active;
+    $("closeBtn").disabled=!active;\n    updateAgentAvailability();
   }
   async function api(path, method="GET", body=null) {
     const token=tokenInput.value.trim();
@@ -122,7 +122,7 @@
     return data;
   }
   async function refreshStatus() {
-    if(!sessionId) {setBadge(false);return;}
+    if(!sessionId) {setBadge(false);updateAgentAvailability();return;}
     try {
       const data=await api("/noon-agent/browser/status?sessionId="+encodeURIComponent(sessionId));
       if(!data.active){sessionId="";targetId="";liveViewUrl="";sessionStorage.removeItem("kunzita-noon-browser-session");sessionStorage.removeItem("kunzita-noon-browser-target");setBadge(false);return;}
@@ -182,7 +182,90 @@
     sessionStorage.removeItem("kunzita-noon-browser-session");sessionStorage.removeItem("kunzita-noon-browser-target");
     setBadge(false);
   });
-  if(savedToken){$("tokenDot").className="dot amber";$("tokenState").textContent="عُثر على رمز محفوظ في جلسة المتصفح؛ سيتم التحقق منه عند أول اتصال.";}
+
+  let pendingApproval = null;
+  let runningTask = false;
+  function updateAgentAvailability() {
+    $("runTaskBtn").disabled = !sessionId || runningTask;
+    $("agentState").textContent = sessionId ? "المتصفح متصل. اكتب مهمة محددة ثم ابدأ." : "اتصل بالمتصفح وسجّل الدخول أولاً.";
+  }
+  $("runTaskBtn").addEventListener("click", async () => {
+    const task = $("taskPrompt").value.trim();
+    if (task.length < 5) { log("اكتب مهمة واضحة قبل التشغيل."); return; }
+    if (!sessionId) { log("افتح جلسة المتصفح أولاً."); return; }
+    runningTask = true; updateAgentAvailability();
+    $("runTaskBtn").textContent = "الوكيل يعمل...";
+    $("agentState").textContent = "ينفذ خطوات آمنة بالتتابع، وقد يطلب موافقتك.";
+    $("approvalPanel").classList.add("hidden");
+    try {
+      let finished = false;
+      for (let i = 0; i < 8; i += 1) {
+        const result = await api("/noon-agent/agent/step", "POST", { sessionId, task });
+        if (result.action === "click_link" || result.action === "fill") {
+          log("الوكيل: " + (result.message || "نفّذ خطوة تنقل أو ملء حقل آمن."));
+          await new Promise(resolve => setTimeout(resolve, 900));
+          continue;
+        }
+        if (result.action === "approval_required") {
+          pendingApproval = { elementId: result.elementId, label: result.label };
+          $("approvalText").textContent = "العنصر: «" + result.label + "». السبب: " + (result.reason || "قد يؤدي هذا الإجراء إلى تغيير في المتجر.");
+          $("approvalPanel").classList.remove("hidden");
+          log("توقف الوكيل بانتظار موافقتك على: " + result.label);
+          finished = true;
+          break;
+        }
+        if (result.action === "ask_user") {
+          log("الوكيل يحتاج توضيحاً: " + (result.message || "المهمة غير مكتملة."));
+          $("agentState").textContent = result.message || "أضف تفاصيل أكثر للمهمة.";
+          finished = true;
+          break;
+        }
+        if (result.action === "done") {
+          log("الوكيل: " + (result.message || "انتهت المهمة."));
+          $("agentState").textContent = "انتهت دورة الوكيل الحالية. راجع سجل النشاط والصفحة.";
+          finished = true;
+          break;
+        }
+      }
+      if (!finished) {
+        log("وصل الوكيل إلى حد الخطوات الآمن لهذه الجولة. اضغط متابعة المهمة لإكمال التنقل.");
+        $("runTaskBtn").textContent = "متابعة المهمة";
+      }
+    } catch (err) {
+      log("تعذر إكمال المهمة: " + err.message);
+      $("agentState").textContent = err.message;
+    } finally {
+      runningTask = false;
+      $("runTaskBtn").textContent = "متابعة / بدء المهمة";
+      updateAgentAvailability();
+    }
+  });
+  $("approveStepBtn").addEventListener("click", async () => {
+    if (!pendingApproval || !sessionId) return;
+    $("approveStepBtn").disabled = true;
+    try {
+      const result = await api("/noon-agent/agent/approve-click", "POST", {
+        sessionId,
+        elementId: pendingApproval.elementId,
+        label: pendingApproval.label,
+        confirmStep: true
+      });
+      log("تم تنفيذ النقرة التي وافقت عليها: " + result.label);
+      pendingApproval = null;
+      $("approvalPanel").classList.add("hidden");
+      $("agentState").textContent = "تم تنفيذ الخطوة بموافقتك. اضغط متابعة المهمة كي يكمل الوكيل.";
+    } catch (err) {
+      log("تعذر تنفيذ الخطوة الموافق عليها: " + err.message);
+      $("approvalText").textContent = err.message;
+    } finally { $("approveStepBtn").disabled = false; }
+  });
+  $("rejectStepBtn").addEventListener("click", () => {
+    pendingApproval = null;
+    $("approvalPanel").classList.add("hidden");
+    log("رفضت الخطوة المقترحة. لم يتم تنفيذ النقرة.");
+    $("agentState").textContent = "تم رفض الخطوة. يمكنك تعديل المهمة أو إنهاؤها.";
+  });
+\n  if(savedToken){$("tokenDot").className="dot amber";$("tokenState").textContent="عُثر على رمز محفوظ في جلسة المتصفح؛ سيتم التحقق منه عند أول اتصال.";}
   refreshStatus();
 })();
 </script>
