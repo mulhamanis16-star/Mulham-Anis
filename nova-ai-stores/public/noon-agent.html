@@ -383,6 +383,35 @@
     } catch(err){apiShow("noonProductResult",{error:err.message});}
     finally{$("noonSubmitProductBtn").disabled=false;}
   });
+\n
+  $("noonReportCategoriesBtn").addEventListener("click", async () => {
+    try {
+      const data=await noonApiCall("/noon-api/reports/categories");
+      apiShow("noonReportsResult",data.result);
+      log("تم تحميل أنواع تقارير نون.");
+    } catch(err){apiShow("noonReportsResult",{error:err.message});}
+  });
+  $("noonCreateExportBtn").addEventListener("click", async () => {
+    const export_category_code=$("noonExportCategory").value.trim();
+    let params={};
+    try { params=JSON.parse($("noonExportParams").value.trim()||"{}"); }
+    catch {apiShow("noonReportsResult",{error:"معاملات التقرير ليست JSON صحيحة."});return;}
+    if(!confirm("تأكيد إنشاء التقرير من نون؟"))return;
+    try {
+      const data=await noonApiCall("/noon-api/reports/export/create","POST",{confirmCreate:true,export_category_code,params});
+      if(data.export_code)$("noonExportCode").value=data.export_code;
+      apiShow("noonReportsResult",data.result||data);
+      log("أُرسل طلب التقرير إلى نون. راقب حالته حتى يجهز رابط التنزيل.");
+    } catch(err){apiShow("noonReportsResult",{error:err.message});}
+  });
+  $("noonExportStatusBtn").addEventListener("click", async () => {
+    const export_code=$("noonExportCode").value.trim();
+    try {
+      const data=await noonApiCall("/noon-api/reports/export/status","POST",{export_code});
+      apiShow("noonReportsResult",data.result||data);
+      log("تم فحص حالة تصدير التقرير.");
+    } catch(err){apiShow("noonReportsResult",{error:err.message});}
+  });
 \n  let pendingApproval = null;
   let runningTask = false;
   function updateAgentAvailability() {
