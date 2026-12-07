@@ -282,6 +282,54 @@
       log("تم فحص اكتمال وموافقة المنتج "+sku_parent);
     } catch(err) { apiShow("noonContentResult",{error:err.message}); }
   });
+\n
+  $("noonOrdersListBtn").addEventListener("click", async () => {
+    const warehouse_code=$("noonFbpiWarehouse").value.trim();
+    const created_after=$("noonOrdersAfter").value.trim();
+    try {
+      const data=await noonApiCall("/noon-api/fbpi/orders/list","POST",{warehouse_code,...(created_after?{created_after}:{})});
+      apiShow("noonOrdersResult",data);
+      log("تم جلب قائمة طلبات FBPI. إذا ظهرت رسالة عدم تفعيل المستودع، يلزم تفعيل FBPI لدى نون.");
+    } catch(err) { apiShow("noonOrdersResult",{error:err.message}); }
+  });
+  $("noonOrderGetBtn").addEventListener("click", async () => {
+    const number=$("noonOrderNr").value.trim();
+    try {
+      const data=await noonApiCall("/noon-api/fbpi/orders/"+encodeURIComponent(number));
+      apiShow("noonOrdersResult",data.order||data);
+      log("تم جلب تفاصيل الطلب "+number+" دون بيانات العميل الشخصية.");
+    } catch(err) { apiShow("noonOrdersResult",{error:err.message}); }
+  });
+  $("noonCreateShipmentBtn").addEventListener("click", async () => {
+    const warehouse_code=$("noonFbpiWarehouse").value.trim(), fbpi_order_nr=$("noonOrderNr").value.trim();
+    const integration_shipment_nr=$("noonShipmentNr").value.trim(), awb_nr=$("noonAwb").value.trim();
+    const courier=$("noonCourier").value.trim()||"noon", mp_item_nr=$("noonMpItem").value.trim();
+    if(!confirm("تأكيد إنشاء شحنة في نون للطلب "+fbpi_order_nr+"؟ تأكد من صحة AWB والعنصر المختار.")) return;
+    try {
+      const data=await noonApiCall("/noon-api/fbpi/shipments/create","POST",{
+        confirmCreate:true,warehouse_code,fbpi_order_nr,integration_shipment_nr,
+        awbs:[{courier,awb_nr}],items:[{mp_item_nr}]
+      });
+      apiShow("noonOrdersResult",data);
+      log("أُرسل إنشاء الشحنة إلى نون. افحص الاستجابة وحالة الطلب.");
+    } catch(err) { apiShow("noonOrdersResult",{error:err.message}); }
+  });
+  $("noonOfferBtn").addEventListener("click", async () => {
+    const sku=$("noonOfferSku").value.trim();
+    try {
+      const data=await noonApiCall("/noon-api/offers/"+encodeURIComponent(sku));
+      apiShow("noonAfterSalesResult",data.result);
+      log("تم فحص حالة عرض المنتج "+sku);
+    } catch(err) { apiShow("noonAfterSalesResult",{error:err.message}); }
+  });
+  $("noonReturnBtn").addEventListener("click", async () => {
+    const barcode=$("noonReturnBarcode").value.trim();
+    try {
+      const data=await noonApiCall("/noon-api/returns/lookup","POST",{barcode});
+      apiShow("noonAfterSalesResult",data.result);
+      log("اكتمل البحث عن مرجع المرتجع بالباركود.");
+    } catch(err) { apiShow("noonAfterSalesResult",{error:err.message}); }
+  });
 \n  let pendingApproval = null;
   let runningTask = false;
   function updateAgentAvailability() {
