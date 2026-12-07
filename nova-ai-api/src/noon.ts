@@ -503,9 +503,13 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       const category = asText(body.category).trim();
       const brand = asText(body.brand).trim();
       if (!/^[A-Za-z0-9_.-]{2,120}$/.test(partnerGroupRef)) return json({ error: "partner_group_ref غير صالح." }, 400);
-      if (!category && !brand) return json({ error: "عند إنشاء المجموعة يجب تحديد category أو brand." }, 400);
-      if (!attributeCodes.length || attributeCodes.length > 30 || attributeCodes.some(x => x.length > 100)) return json({ error: "أدخل attribute_codes صالحة (حتى 30 خاصية)." }, 400);
-      if (!skuParents.length || skuParents.length > 100 || skuParents.some(x => !/^[A-Za-z0-9_-]{2,100}$/.test(x))) return json({ error: "أدخل sku_parents صالحة (حتى 100 منتج)." }, 400);
+      if (body.attribute_codes !== undefined && !Array.isArray(body.attribute_codes)) return json({ error: "attribute_codes يجب أن تكون مصفوفة JSON." }, 400);
+      if (body.sku_parents !== undefined && !Array.isArray(body.sku_parents)) return json({ error: "sku_parents يجب أن تكون مصفوفة JSON." }, 400);
+      if (category && !/^[a-z0-9]+(?:-[a-z0-9]+){2,}$/.test(category)) return json({ error: "رمز category غير صالح." }, 400);
+      if (brand.length > 120) return json({ error: "اسم brand طويل أكثر من المسموح." }, 400);
+      if (attributeCodes.length > 30 || attributeCodes.some(x => !x || x.length > 100)) return json({ error: "أدخل attribute_codes صالحة (حتى 30 خاصية)." }, 400);
+      if (skuParents.length > 100 || skuParents.some(x => !/^[A-Za-z0-9_-]{2,100}$/.test(x))) return json({ error: "أدخل sku_parents صالحة (حتى 100 منتج)." }, 400);
+      if (!category && !brand && !attributeCodes.length && !skuParents.length) return json({ error: "لإنشاء مجموعة جديدة أدخل category أو brand مع الخصائص والمنتجات. ولتحديث مجموعة قائمة أرسل فقط القوائم التي تريد استبدالها." }, 400);
       const result = await callNoon(session, "/content/v1/product/group/upsert", {
         partner_group_ref: partnerGroupRef,
         ...(category ? { category } : {}),
