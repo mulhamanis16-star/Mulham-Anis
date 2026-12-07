@@ -319,7 +319,16 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
         const partnerSku = asText(row.partner_sku).trim();
         if (!isValidSku(partnerSku) || seen.has(partnerSku)) return json({ error: "يوجد partner_sku غير صالح أو مكرر." }, 400);
         seen.add(partnerSku);
-        skuItems.push({ ...row, partner_sku: partnerSku });
+        const cleanSku: Record<string, unknown> = { partner_sku: partnerSku };
+        if (row.size !== undefined) {
+          const size = asText(row.size).trim();
+          if (!size || size.length > 80 || /[\\r\\n\\t]/.test(size)) return json({ error: "قيمة المقاس لأحد المتغيرات غير صالحة." }, 400);
+          cleanSku.size = size;
+        }
+        skuItems.push(cleanSku);
+      }
+      if (skuItems.length > 1 && skuItems.some(item => typeof item.size !== "string" || !item.size)) {
+        return json({ error: "كل متغير في المنتج متعدد المقاسات يجب أن يحتوي على size." }, 400);
       }
       if (images.length < 1 || images.length > 20) return json({ error: "أرفق من صورة واحدة إلى 20 صورة للمنتج." }, 400);
       for (const raw of images) {
