@@ -47,14 +47,41 @@ function base64Url(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
+function derLength(length: number): Uint8Array {
+  if (length < 128) return new Uint8Array([length]);
+  const bytes: number[] = [];
+  let remaining = length;
+  while (remaining > 0) { bytes.unshift(remaining & 255); remaining >>>= 8; }
+  return new Uint8Array([0x80 | bytes.length, ...bytes]);
+}
+function derTlv(tag: number, value: Uint8Array): Uint8Array {
+  const length = derLength(value.length);
+  const output = new Uint8Array(1 + length.length + value.length);
+  output[0] = tag;
+  output.set(length, 1);
+  output.set(value, 1 + length.length);
+  return output;
+}
+function concatBytes(...parts: Uint8Array[]): Uint8Array {
+  const output = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
+  let offset = 0;
+  for (const part of parts) { output.set(part, offset); offset += part.length; }
+  return output;
+}
 function pemToBytes(pem: string): Uint8Array {
   const normalized = pem.replace(/\\n/g, "\n").trim();
-  const match = normalized.match(/-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/);
-  if (!match) throw new Error("صيغة المفتاح الخاص غير مدعومة. استخدم ملف اعتماد نون الأصلي بصيغة PKCS#8 دون تعديل.");
-  const binary = atob(match[1].replace(/\s+/g, ""));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+  const pkcs8 = normalized.match(/-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/);
+  const pkcs1 = normalized.match(/-----BEGIN RSA PRIVATE KEY-----([\s\S]+?)-----END RSA PRIVATE KEY-----/);
+  if (!pkcs8 && !pkcs1) throw new Error("صيغة المفتاح الخاص غير مدعومة. استخدم ملف اعتماد نون الأصلي.");
+  const binary = atob((pkcs8?.[1] || pkcs1?.[1] || "").replace(/\s+/g, ""));
+  const raw = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) raw[i] = binary.charCodeAt(i);
+  if (pkcs8) return raw;
+  // Wrap PKCS#1 RSA private key in the PKCS#8 PrivateKeyInfo envelope required by WebCrypto.
+  const version = new Uint8Array([0x02, 0x01, 0x00]);
+  const rsaEncryption = new Uint8Array([0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]);
+  const privateKeyOctets = derTlv(0x04, raw);
+  return derTlv(0x30, concatBytes(version, rsaEncryption, privateKeyOctets));
 }
 async function createNoonJwt(env: NoonEnv): Promise<string> {
   const keyId = env.NOON_KEY_ID?.trim() || "";
@@ -305,7 +332,141 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       return json({ success: true, result, message: "استلمت نون طلب المنتج. افحص sku_parent وstatus قبل اعتباره منشوراً؛ قبول الطلب لا يعني أن المنتج أصبح نشطاً." });
     }
 
-    return json({ error: "مسار Noon API غير موجود." }, 404);
+
+    if (request.method === "GET" && url.pathname.startsWith("/noon-api/offers/")) {
+      const partnerSku = decodeURIComponent(url.pathname.slice("/noon-api/offers/".length)).trim();
+      if (!isValidSku(partnerSku)) return json({ error: "رمز partner_sku غير صالح." }, 400);
+      const result = await noonFetch(session, "/offer/v1/product/" + encodeURIComponent(partnerSku));
+      return json({ success: true, result });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/fbpi/orders/list") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات جلب الطلبات غير صالحة." }, 400); }
+      const warehouseCode = asText(body.warehouse_code).trim();
+      if (!warehouseCode || warehouseCode.length > 100) return json({ error: "أدخل رمز مستودع FBPI فعالاً." }, 400);
+      const createdAfter = asText(body.created_after).trim();
+      const createdBefore = asText(body.created_before).trim();
+      for (const value of [createdAfter, createdBefore]) {
+        if (value && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return json({ error: "صيغة التاريخ يجب أن تكون ISO UTC مثل 2026-12-07T00:00:00Z." }, 400);
+      }
+      const payload: Record<string, unknown> = { warehouse_code: warehouseCode };
+      if (createdAfter) payload.created_after = createdAfter;
+      if (createdBefore) payload.created_before = createdBefore;
+      const nextToken = asText(body.next_token).trim();
+      const query = nextToken ? "?next_token=" + encodeURIComponent(nextToken) : "";
+      const result = await noonFetch(session, "/fbpi/v1/fbpi-orders/list" + query, "POST", payload);
+      const raw = asRecord(result);
+      const orders = asArray(raw.orders || raw.items || raw.data).map(value => {
+        const row = asRecord(value);
+        return {
+          fbpi_order_nr: asText(row.fbpi_order_nr),
+          mp_order_nr: asText(row.mp_order_nr),
+          mp_code: asText(row.mp_code),
+          mp_country_code: asText(row.mp_country_code),
+          currency_code: asText(row.currency_code),
+          warehouse_code: asText(row.warehouse_code),
+          order_created_at: asText(row.order_created_at),
+          item_count: asArray(row.items).length,
+          statuses: asArray(row.items).map(item => {
+            const itemRow = asRecord(item);
+            return {
+              partner_sku: asText(itemRow.partner_sku),
+              mp_item_nr: asText(itemRow.mp_item_nr),
+              mp_status: asText(itemRow.mp_status),
+              integration_status: asText(itemRow.integration_status)
+            };
+          })
+        };
+      });
+      return json({ success: true, warehouseCode, orders, next_token: asText(raw.next_token), hasMore: Boolean(raw.next_token), rawSummary: { total: typeof raw.total === "number" ? raw.total : null } });
+    }
+
+    const fbpiOrderGet = url.pathname.match(/^\/noon-api\/fbpi\/orders\/([A-Za-z0-9_-]{3,100})$/);
+    if (request.method === "GET" && fbpiOrderGet) {
+      const result = await noonFetch(session, "/fbpi/v1/fbpi-order/" + encodeURIComponent(fbpiOrderGet[1]) + "/get");
+      const row = asRecord(result);
+      const items = asArray(row.items).map(value => {
+        const item = asRecord(value);
+        return {
+          mp_item_nr: asText(item.mp_item_nr),
+          partner_sku: asText(item.partner_sku),
+          mp_status: asText(item.mp_status),
+          integration_status: asText(item.integration_status),
+          delivered_invoice_price: typeof item.delivered_invoice_price === "number" ? item.delivered_invoice_price : null,
+          cancellation_reason_code: asText(item.cancellation_reason_code)
+        };
+      });
+      return json({ success: true, order: {
+        fbpi_order_nr: asText(row.fbpi_order_nr),
+        mp_code: asText(row.mp_code),
+        mp_order_nr: asText(row.mp_order_nr),
+        mp_country_code: asText(row.mp_country_code),
+        customer_country_code: asText(row.customer_country_code),
+        merchant_code: asText(row.merchant_code),
+        currency_code: asText(row.currency_code),
+        warehouse_code: asText(row.warehouse_code),
+        order_created_at: asText(row.order_created_at),
+        items
+      }});
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/fbpi/orders/mark-out-of-stock") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات تعديل الطلب غير صالحة." }, 400); }
+      if (body.confirmAction !== true) return json({ error: "يجب تأكيد وضع العناصر المحددة كغير متوفرة." }, 400);
+      const orderNr = asText(body.fbpi_order_nr).trim();
+      const rawItems = asArray(body.items);
+      if (!/^[A-Za-z0-9_-]{3,100}$/.test(orderNr) || rawItems.length < 1 || rawItems.length > 50) return json({ error: "رقم الطلب أو قائمة العناصر غير صالحة." }, 400);
+      const seen = new Set<string>();
+      const items = rawItems.map(value => {
+        const row = asRecord(value);
+        return { mp_item_nr: asText(row.mp_item_nr).trim(), status: "UPDATE_ORDER_REQUEST_ITEM_STATUS_OUT_OF_STOCK" };
+      });
+      if (items.some(item => !/^[A-Za-z0-9_-]{3,120}$/.test(item.mp_item_nr) || seen.has(item.mp_item_nr) || !seen.add(item.mp_item_nr))) return json({ error: "معرّفات عناصر الطلب غير صالحة أو مكررة." }, 400);
+      const result = await callNoon(session, "/fbpi/v1/fbpi-order/update", { fbpi_order_nr: orderNr, items });
+      return json({ success: true, result, message: "أرسلت طلب تحديث العناصر غير المتوفرة. افحص الطلب مجدداً للتحقق من الحالة." });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/fbpi/shipments/create") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات الشحنة غير صالحة." }, 400); }
+      if (body.confirmCreate !== true) return json({ error: "يجب تأكيد إنشاء الشحنة بعد مراجعة AWB والعناصر." }, 400);
+      const warehouse_code = asText(body.warehouse_code).trim();
+      const fbpi_order_nr = asText(body.fbpi_order_nr).trim();
+      const integration_shipment_nr = asText(body.integration_shipment_nr).trim();
+      const awbs = asArray(body.awbs).map(value => {
+        const row = asRecord(value);
+        return { courier: asText(row.courier).trim(), awb_nr: asText(row.awb_nr).trim() };
+      });
+      const items = asArray(body.items).map(value => ({ mp_item_nr: asText(asRecord(value).mp_item_nr).trim() }));
+      if (!warehouse_code || !/^[A-Za-z0-9_-]{3,100}$/.test(fbpi_order_nr) || !/^[A-Za-z0-9_.-]{3,100}$/.test(integration_shipment_nr)) return json({ error: "رمز المستودع أو الطلب أو رقم الشحنة غير صالح." }, 400);
+      if (!awbs.length || awbs.length > 20 || awbs.some(x => !x.courier || !x.awb_nr || x.awb_nr.length > 120)) return json({ error: "أدخل AWB صحيحاً واسم شركة الشحن لكل رقم." }, 400);
+      if (!items.length || items.length > 100 || items.some(x => !/^[A-Za-z0-9_-]{3,120}$/.test(x.mp_item_nr))) return json({ error: "حدد عناصر صحيحة للشحنة." }, 400);
+      const result = await callNoon(session, "/fbpi/v1/shipment/create", { warehouse_code, fbpi_order_nr, integration_shipment_nr, awbs, items });
+      return json({ success: true, result, message: "أرسلت إنشاء الشحنة إلى نون. افحص حالة الشحنة والطلب قبل اعتبارها مكتملة." });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/fbpi/shipments/get") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات فحص الشحنة غير صالحة." }, 400); }
+      const warehouse_code = asText(body.warehouse_code).trim();
+      const integration_shipment_nr = asText(body.integration_shipment_nr).trim();
+      if (!warehouse_code || !integration_shipment_nr) return json({ error: "رمز المستودع ورقم الشحنة مطلوبان." }, 400);
+      const result = await callNoon(session, "/fbpi/v1/shipment/get", { warehouse_code, integration_shipment_nr });
+      return json({ success: true, result });
+    }
+
+    if (request.method === "POST" && url.pathname === "/noon-api/returns/lookup") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات فحص المرتجع غير صالحة." }, 400); }
+      const barcode = asText(body.barcode).trim();
+      if (!barcode || barcode.length > 120 || /[\r\n\t]/.test(barcode)) return json({ error: "أدخل باركود مرتجع صحيحاً." }, 400);
+      const merchantCodes = asArray(body.merchant_codes).map(asText).filter(value => value.length > 0).slice(0,200);
+      const result = await callNoon(session, "/returns/v1/return-references/list", { barcode, ...(merchantCodes.length ? { merchant_codes: merchantCodes } : {}) });
+      return json({ success: true, result });
+    }
+\n    return json({ error: "مسار Noon API غير موجود." }, 404);
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر الاتصال بواجهة نون.";
     console.error("Noon API integration error:", message);
