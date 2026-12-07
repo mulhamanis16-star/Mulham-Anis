@@ -433,7 +433,7 @@
       log("تم فحص اكتمال وموافقة المنتج "+sku_parent);
     } catch(err) { apiShow("noonContentResult",{error:err.message}); }
   });
-\n
+
   $("noonInboxRefreshBtn").addEventListener("click", async () => {
     try {
       const data = await api("/noon-agent/orders/inbox");
@@ -493,7 +493,7 @@
       log("اكتمل البحث عن مرجع المرتجع بالباركود.");
     } catch(err) { apiShow("noonAfterSalesResult",{error:err.message}); }
   });
-\n
+
 
   $("noonGenerateContentBtn").addEventListener("click", async () => {
     const name=$("noonNewProductName").value.trim(), details=$("noonNewProductDetails").value.trim();
@@ -616,7 +616,7 @@
       log("تم فحص حالة تصدير التقرير.");
     } catch(err){apiShow("noonReportsResult",{error:err.message});}
   });
-\n
+
   $("noonGroupGetBtn").addEventListener("click", async () => {
     try {
       const partner_group_ref=$("noonGroupRef").value.trim();
@@ -667,7 +667,7 @@
       if(!fbpi.length)log("لم يظهر مستودع FBPI نشط في الصفحة الحالية؛ يلزم التحقق من نموذج تنفيذ متجرك لدى نون.");
     } catch(err){apiShow("noonOrdersResult",{error:err.message});}
   });
-\n
+
   $("noonStockBulkBtn").addEventListener("click", async () => {
     let items=[];
     try { items=JSON.parse($("noonStockBulkJson").value.trim()||"[]"); }
@@ -694,7 +694,8 @@
       log("أُرسلت دفعة أسعار من "+items.length+" SKU إلى نون. راجع نتيجة كل عنصر.");
     } catch(err){apiShow("noonPriceResult",{error:err.message});}
   });
-\n  let pendingApproval = null;
+
+  let pendingApproval = null;
   let runningTask = false;
   function updateAgentAvailability() {
     $("runTaskBtn").disabled = !sessionId || runningTask;
@@ -776,7 +777,8 @@
     log("رفضت الخطوة المقترحة. لم يتم تنفيذ النقرة.");
     $("agentState").textContent = "تم رفض الخطوة. يمكنك تعديل المهمة أو إنهاؤها.";
   });
-\n  if(savedToken){$("tokenDot").className="dot amber";$("tokenState").textContent="عُثر على رمز محفوظ في جلسة المتصفح؛ سيتم التحقق منه عند أول اتصال.";}
+
+  if(savedToken){$("tokenDot").className="dot amber";$("tokenState").textContent="عُثر على رمز محفوظ في جلسة المتصفح؛ سيتم التحقق منه عند أول اتصال.";}
   refreshStatus();
 })();
 </script>
