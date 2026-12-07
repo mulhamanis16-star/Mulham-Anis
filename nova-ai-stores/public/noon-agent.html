@@ -124,8 +124,10 @@
             <input id="noonCourier" placeholder="شركة الشحن">
             <input id="noonMpItem" class="full" placeholder="معرّف عنصر الطلب mp_item_nr">
           </div>
-          <div class="api-actions"><button id="noonOrdersListBtn" class="secondary">جلب الطلبات</button><button id="noonOrderGetBtn" class="secondary">تفاصيل الطلب</button><button id="noonCreateShipmentBtn">إنشاء الشحنة</button></div>
+          <div class="api-actions"><button id="noonInboxRefreshBtn" class="secondary">تحديث الوارد من نون</button><button id="noonOrdersListBtn" class="secondary">جلب الطلبات</button><button id="noonOrderGetBtn" class="secondary">تفاصيل الطلب</button><button id="noonCreateShipmentBtn">إنشاء الشحنة</button></div>
+          <pre id="noonInboxResult" class="api-result">صندوق الطلبات الواردة ينتظر تفعيل Webhook من نون.</pre>
           <pre id="noonOrdersResult" class="api-result">اكتشف المستودع أولاً. طلبات FBPI تحتاج مستودعاً مفعّلاً بهذا النظام.</pre>
+          <div class="hint">عنوان استقبال إشعارات FBPI: https://bold-bush-b254.mulhamanis16.workers.dev/noon-webhooks/fbpi/order — يتطلب ضبط سر Webhook في Cloudflare وتسجيل العنوان والاشتراك بحدث FBPI::ORDER_SYNC في بوابة نون.</div>
         </div>
         <div class="api-box">
           <h3>العروض والمرتجعات</h3>
@@ -431,6 +433,18 @@
     } catch(err) { apiShow("noonContentResult",{error:err.message}); }
   });
 \n
+  $("noonInboxRefreshBtn").addEventListener("click", async () => {
+    try {
+      const data = await api("/noon-agent/orders/inbox");
+      const orders = Array.isArray(data.orders) ? data.orders : [];
+      apiShow("noonInboxResult", { count: orders.length, orders });
+      if (orders.length && $("noonOrderNr")) $("noonOrderNr").value = orders[0].order_nr || "";
+      log("تم تحديث صندوق طلبات FBPI الواردة من نون: " + orders.length + " طلب.");
+    } catch (err) {
+      apiShow("noonInboxResult", { error: err.message });
+    }
+  });
+
   $("noonOrdersListBtn").addEventListener("click", async () => {
     const warehouse_code=$("noonFbpiWarehouse").value.trim();
     const created_after=$("noonOrdersAfter").value.trim();
