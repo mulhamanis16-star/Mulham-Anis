@@ -466,7 +466,7 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       const result = await callNoon(session, "/returns/v1/return-references/list", { barcode, ...(merchantCodes.length ? { merchant_codes: merchantCodes } : {}) });
       return json({ success: true, result });
     }
-\n    return json({ error: "مسار Noon API غير موجود." }, 404);
+    return json({ error: "مسار Noon API غير موجود." }, 404);
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر الاتصال بواجهة نون.";
     console.error("Noon API integration error:", message);
