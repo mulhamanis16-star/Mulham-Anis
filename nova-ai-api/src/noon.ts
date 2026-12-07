@@ -511,7 +511,11 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       if (brand.length > 120) return json({ error: "اسم brand طويل أكثر من المسموح." }, 400);
       if (attributeCodes.length > 30 || attributeCodes.some(x => !x || x.length > 100)) return json({ error: "أدخل attribute_codes صالحة (حتى 30 خاصية)." }, 400);
       if (skuParents.length > 100 || skuParents.some(x => !/^[A-Za-z0-9_-]{2,100}$/.test(x))) return json({ error: "أدخل sku_parents صالحة (حتى 100 منتج)." }, 400);
-      if (!category && !brand && !attributeCodes.length && !skuParents.length) return json({ error: "لإنشاء مجموعة جديدة أدخل category أو brand مع الخصائص والمنتجات. ولتحديث مجموعة قائمة أرسل فقط القوائم التي تريد استبدالها." }, 400);
+      if (category || brand) {
+        if (!attributeCodes.length || !skuParents.length) return json({ error: "عند إنشاء مجموعة جديدة يلزم تحديد category أو brand، مع قائمة attribute_codes وقائمة sku_parents غير فارغتين." }, 400);
+      } else if (!attributeCodes.length && !skuParents.length) {
+        return json({ error: "لإنشاء مجموعة جديدة أدخل category أو brand مع الخصائص والمنتجات. ولتحديث مجموعة قائمة أرسل فقط قائمة واحدة على الأقل تريد استبدالها." }, 400);
+      }
       const result = await callNoon(session, "/content/v1/product/group/upsert", {
         partner_group_ref: partnerGroupRef,
         ...(category ? { category } : {}),
