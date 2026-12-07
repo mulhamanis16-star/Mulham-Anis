@@ -127,7 +127,7 @@
           <div class="api-actions"><button id="noonInboxRefreshBtn" class="secondary">تحديث الوارد من نون</button><button id="noonOrdersListBtn" class="secondary">جلب الطلبات</button><button id="noonOrderGetBtn" class="secondary">تفاصيل الطلب</button><button id="noonCreateShipmentBtn">إنشاء الشحنة</button></div>
           <pre id="noonInboxResult" class="api-result">صندوق الطلبات الواردة ينتظر تفعيل Webhook من نون.</pre>
           <pre id="noonOrdersResult" class="api-result">اكتشف المستودع أولاً. طلبات FBPI تحتاج مستودعاً مفعّلاً بهذا النظام.</pre>
-          <div class="hint">عنوان استقبال إشعارات FBPI: https://bold-bush-b254.mulhamanis16.workers.dev/noon-webhooks/fbpi/order — يتطلب ضبط سر Webhook في Cloudflare وتسجيل العنوان والاشتراك بحدث FBPI::ORDER_SYNC في بوابة نون.</div>
+          <div class="hint">عنوان استقبال إشعارات FBPI: https://bold-bush-b254.mulhamanis16.workers.dev/noon-webhooks/fbpi/order — أضف في Cloudflare Worker سراً باسم NOON_WEBHOOK_SECRET، ثم أنشئ HTTPS Webhook في بوابة نون ضمن Event Notifications → Destinations، وأضف Credential باسم X-Webhook-Token بالقيمة نفسها، واشترك بحدث FBPI::ORDER_SYNC. يلزم أيضاً تفعيل Integration Warehouse لنموذج FBPI.</div>
         </div>
         <div class="api-box">
           <h3>العروض والمرتجعات</h3>
