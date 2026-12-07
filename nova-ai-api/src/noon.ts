@@ -202,7 +202,7 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
     }
 
     if (request.method === "GET" && url.pathname === "/noon-api/catalog/categories") {
-      const result = await callNoon(session, "/content/v1/categories/list", {});
+      const result = await callNoon(session, "/content/v1/categories/list", {}, true);
       return json({ success: true, result });
     }
 
@@ -211,7 +211,7 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات الفئة غير صالحة." }, 400); }
       const categoryCode = asText(body.category_code).trim();
       if (!/^[a-z0-9]+(?:-[a-z0-9]+){2,}$/.test(categoryCode)) return json({ error: "أدخل رمز فئة نون الكامل كما يظهر في قائمة الفئات." }, 400);
-      const result = await callNoon(session, "/content/v1/categories/attributes/list", { category_code: categoryCode });
+      const result = await callNoon(session, "/content/v1/categories/attributes/list", { category_code: categoryCode }, true);
       return json({ success: true, categoryCode, result });
     }
 
@@ -220,7 +220,7 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات المنتج غير صالحة." }, 400); }
       const skuParent = asText(body.sku_parent).trim();
       if (!/^[A-Za-z0-9_-]{2,100}$/.test(skuParent)) return json({ error: "معرّف المنتج sku_parent غير صالح." }, 400);
-      const result = await callNoon(session, "/content/v1/product/content/get", { sku_parent: skuParent });
+      const result = await callNoon(session, "/content/v1/product/content/get", { sku_parent: skuParent }, true);
       return json({ success: true, result });
     }
 
