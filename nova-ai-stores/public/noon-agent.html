@@ -178,12 +178,14 @@
       </div>
         <div class="api-box">
           <h3>مجموعات المنتجات والمتغيرات</h3>
-          <div class="sub">جمع المنتجات المرتبطة ضمن مجموعة واحدة. لا تستخدم خاصية إلا إذا كانت is_grouping=true في خصائص الفئة.</div>
+          <div class="sub">جمع المنتجات المرتبطة ضمن مجموعة واحدة. استخدم فقط الخصائص التي تظهر بقيمة is_grouping=true في خصائص الفئة.</div>
+          <div class="hint">إنشاء مجموعة جديدة: أدخل category أو brand مع قائمة خصائص وقائمة منتجات. لتحديث مجموعة موجودة: اترك category وbrand فارغين، وأرسل فقط القائمة التي تريد استبدالها؛ القائمة الفارغة تُبقي القائمة الحالية كما هي.</div>
           <div class="api-fields">
             <input id="noonGroupRef" class="full" placeholder="partner_group_ref — معرّف المجموعة الخاص بك">
-            <input id="noonGroupCategory" placeholder="category code اختياري">
-            <input id="noonGroupBrand" placeholder="brand اختياري">
+            <input id="noonGroupCategory" placeholder="category — للإنشاء فقط">
+            <input id="noonGroupBrand" placeholder="brand — للإنشاء فقط">
             <input id="noonGroupSkuParent" class="full" placeholder="sku_parent للبحث عن مجموعة">
+            <input id="noonGroupNextToken" class="full" placeholder="next_token للصفحة التالية اختياري">
           </div>
           <label class="hint" for="noonGroupAttributes">attribute_codes — أكواد الخصائص القابلة للتجميع بصيغة JSON</label>
           <textarea id="noonGroupAttributes" rows="2" placeholder='["size"]'></textarea>
@@ -605,7 +607,8 @@
       const partner_group_ref=$("noonGroupRef").value.trim();
       const sku_parent=$("noonGroupSkuParent").value.trim();
       if(!partner_group_ref && !sku_parent) throw new Error("أدخل معرّف المجموعة أو sku_parent.");
-      const data=await noonApiCall("/noon-api/catalog/groups/get","POST",{partner_group_ref,sku_parent});
+      const next_token=$("noonGroupNextToken").value.trim();
+      const data=await noonApiCall("/noon-api/catalog/groups/get","POST",{partner_group_ref,sku_parent,next_token});
       apiShow("noonGroupResult",data.result||data);
       log("تمت قراءة مجموعة المنتجات.");
     } catch(err){apiShow("noonGroupResult",{error:err.message});}
@@ -618,7 +621,7 @@
       const attribute_codes=JSON.parse($("noonGroupAttributes").value||"[]");
       const sku_parents=JSON.parse($("noonGroupProducts").value||"[]");
       if(!Array.isArray(attribute_codes)||!Array.isArray(sku_parents)) throw new Error("الخصائص ومعرّفات المنتجات يجب أن تكون مصفوفتين بصيغة JSON.");
-      if(!confirm("تأكيد إنشاء أو تحديث المجموعة؟ القوائم المرسلة تستبدل قائمة الخصائص والمنتجات الحالية بالكامل.")) return;
+      if(!confirm("تأكيد إنشاء أو تحديث المجموعة؟ القوائم غير الفارغة تستبدل القوائم الحالية بالكامل، والقائمة الفارغة تُبقيها كما هي.")) return;
       const data=await noonApiCall("/noon-api/catalog/groups/upsert","POST",{confirmUpdate:true,partner_group_ref,category,brand,attribute_codes,sku_parents});
       apiShow("noonGroupResult",data.result||data);
       log("أُرسل طلب إنشاء/تحديث مجموعة المنتجات.");
