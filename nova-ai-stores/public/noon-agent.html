@@ -330,6 +330,59 @@
       log("اكتمل البحث عن مرجع المرتجع بالباركود.");
     } catch(err) { apiShow("noonAfterSalesResult",{error:err.message}); }
   });
+\n
+  $("noonGenerateContentBtn").addEventListener("click", async () => {
+    const name=$("noonNewProductName").value.trim(), details=$("noonNewProductDetails").value.trim();
+    if(name.length<2){apiShow("noonProductResult",{error:"اكتب اسم المنتج أولاً."});return;}
+    $("noonGenerateContentBtn").disabled=true;
+    try {
+      const data=await api("/","POST",{name,details,platform:"نون"});
+      $("noonGeneratedTitle").value=data.title||"";
+      $("noonGeneratedDescription").value=data.description||"";
+      apiShow("noonProductResult",{title:data.title,description:data.description,features:data.features,keywords:data.keywords,productInfo:data.productInfo});
+      log("أنشأ الذكاء الاصطناعي مسودة محتوى للمنتج. راجع الحقائق قبل الإرسال.");
+    } catch(err){apiShow("noonProductResult",{error:err.message});}
+    finally{$("noonGenerateContentBtn").disabled=false;}
+  });
+  $("noonSubmitProductBtn").addEventListener("click", async () => {
+    const name=$("noonNewProductName").value.trim();
+    const brand=$("noonNewProductBrand").value.trim();
+    const category=$("noonNewProductCategory").value.trim();
+    const partner_sku=$("noonNewPartnerSku").value.trim();
+    const size=$("noonNewSize").value.trim();
+    const image=$("noonNewImage").value.trim();
+    const title=$("noonGeneratedTitle").value.trim();
+    const description=$("noonGeneratedDescription").value.trim();
+    let extra={};
+    try { extra=JSON.parse($("noonExtraAttributes").value.trim()||"{}"); }
+    catch {apiShow("noonProductResult",{error:"صيغة JSON للخصائص الإضافية غير صحيحة."});return;}
+    if(!name||!brand||!category||!partner_sku||!image||!title||!description){apiShow("noonProductResult",{error:"أكمل الاسم والعلامة والفئة وSKU والصورة والعنوان والوصف."});return;}
+    const attributes={
+      product_title:{values:[{value:title,language:"LANGUAGE_AR"}]},
+      long_description:{values:[{value:description,language:"LANGUAGE_AR"}]},
+      ...extra
+    };
+    const payload={
+      confirmUpsert:true,
+      brand,category,
+      skus:[{partner_sku,...(size?{size}:{})}],
+      images:[{url:image,sort:1}],
+      attributes
+    };
+    const prompt="تأكيد إرسال المنتج إلى نون؟\nالاسم: "+name+"\nSKU: "+partner_sku+"\nالفئة: "+category+"\n\nتنبيه: إذا كان partner_sku موجوداً فقد يؤدي ذلك إلى تحديث المنتج القائم.";
+    if(!confirm(prompt)) return;
+    $("noonSubmitProductBtn").disabled=true;
+    try {
+      const data=await noonApiCall("/noon-api/catalog/product/upsert","POST",payload);
+      apiShow("noonProductResult",data.result||data);
+      const parent=data.result?.sku_parent||data.sku_parent;
+      if(parent) $("noonSkuParent").value=parent;
+      $("noonPartnerSku").value=partner_sku;
+      $("noonPriceSku").value=partner_sku;
+      log("أُرسل المنتج إلى Noon Partner API. افحص sku_parent وحالة status، ثم افحص اكتمال المحتوى.");
+    } catch(err){apiShow("noonProductResult",{error:err.message});}
+    finally{$("noonSubmitProductBtn").disabled=false;}
+  });
 \n  let pendingApproval = null;
   let runningTask = false;
   function updateAgentAvailability() {
