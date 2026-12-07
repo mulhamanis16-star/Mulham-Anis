@@ -1,5 +1,7 @@
 import { handleTrendyolRequest, type TrendyolEnv } from "./trendyol";
 import { handleNoonApiRequest, type NoonEnv } from "./noon";
+import type { NoonOrderInbox } from "./noon-order-inbox";
+export { NoonOrderInbox } from "./noon-order-inbox";
 
 type BrowserTarget = { id: string; type?: string; title?: string; url?: string };
 type BrowserRunBinding = {
@@ -15,6 +17,8 @@ type BrowserRunBinding = {
 };
 export interface Env extends TrendyolEnv, NoonEnv {
   BROWSER?: BrowserRunBinding;
+  NOON_ORDER_INBOX?: DurableObjectNamespace<NoonOrderInbox>;
+  NOON_WEBHOOK_SECRET?: string;
   AI: {
     run(model: string, input: {
       messages?: Array<{ role: string; content: string }>;
@@ -93,6 +97,77 @@ function dashboardTokenMatches(request: Request, env: Env): boolean {
     diff |= (expected.charCodeAt(i) || 0) ^ (supplied.charCodeAt(i) || 0);
   }
   return diff === 0;
+}
+
+function webhookTokenMatches(expected: string, supplied: string): boolean {
+  if (!expected || !supplied) return false;
+  let difference = expected.length ^ supplied.length;
+  for (let index = 0; index < Math.max(expected.length, supplied.length); index += 1) {
+    difference |= (expected.charCodeAt(index) || 0) ^ (supplied.charCodeAt(index) || 0);
+  }
+  return difference === 0;
+}
+
+async function receiveFbpiOrderWebhook(request: Request, env: Env): Promise<Response> {
+  const expected = env.NOON_WEBHOOK_SECRET?.trim() || "";
+  const supplied = request.headers.get("X-Webhook-Token") || "";
+  if (!expected) return json({ error: "Webhook secret is not configured." }, 503);
+  if (!webhookTokenMatches(expected, supplied)) return json({ error: "Webhook authentication failed." }, 401);
+
+  let event: Record<string, unknown>;
+  try {
+    event = await request.json() as Record<string, unknown>;
+  } catch {
+    return json({ received: true, ignored: true, reason: "invalid_json" }, 200);
+  }
+
+  const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload)
+    ? event.payload as Record<string, unknown>
+    : {};
+  const orderNr = typeof payload.order_nr === "string" ? payload.order_nr.trim() : "";
+  const validEvent = event.event_type === "FBPI::ORDER_SYNC"
+    && event.event_schema_version === 1
+    && /^[A-Za-z0-9_-]{3,120}$/.test(orderNr);
+
+  if (!validEvent) return json({ received: true, ignored: true, reason: "unsupported_event" }, 200);
+  if (!env.NOON_ORDER_INBOX) return json({ error: "Durable order inbox is not configured." }, 503);
+
+  try {
+    const stub = env.NOON_ORDER_INBOX.getByName("noon-fbpi-orders");
+    const metadata = event.metadata && typeof event.metadata === "object" && !Array.isArray(event.metadata)
+      ? event.metadata as Record<string, unknown>
+      : {};
+    const stored = await stub.fetch("https://noon-order-inbox/enqueue", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_nr: orderNr,
+        message_id: typeof metadata.message_id === "string" ? metadata.message_id : "",
+        project_code: typeof metadata.project_code === "string" ? metadata.project_code : ""
+      })
+    });
+    if (!stored.ok) throw new Error("Durable inbox rejected the event.");
+    return json({ received: true, queued: true, order_nr: orderNr }, 200);
+  } catch (error) {
+    console.error("Noon FBPI webhook storage error:", error instanceof Error ? error.message : "unknown");
+    return json({ error: "Could not persist the order notification; Noon may retry." }, 503);
+  }
+}
+
+async function noonOrderInboxRoute(request: Request, env: Env, origin: string | null): Promise<Response> {
+  if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
+  if (!dashboardTokenMatches(request, env)) return json({ error: "رمز دخول لوحة KUNZITA غير صحيح أو غير مهيأ." }, 401);
+  if (request.method !== "GET") return json({ error: "الطريقة غير مدعومة." }, 405);
+  if (!env.NOON_ORDER_INBOX) return json({ error: "صندوق الطلبات غير مهيأ." }, 503);
+  try {
+    const stub = env.NOON_ORDER_INBOX.getByName("noon-fbpi-orders");
+    const response = await stub.fetch("https://noon-order-inbox/list");
+    if (!response.ok) throw new Error("تعذر قراءة صندوق الطلبات.");
+    return json(await response.json());
+  } catch (error) {
+    console.error("Noon order inbox read error:", error instanceof Error ? error.message : "unknown");
+    return json({ error: "تعذر تحميل الطلبات الواردة حالياً." }, 502);
+  }
 }
 async function sendBrowserCommand(socket: WebSocket, method: string, params: Record<string, unknown> = {}): Promise<unknown> {
   const id = ++cdpCommandCounter;
@@ -375,6 +450,13 @@ export default {
     }
     const requestUrl = new URL(request.url);
 
+    if (requestUrl.pathname === "/noon-webhooks/fbpi/order") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      return receiveFbpiOrderWebhook(request, env);
+    }
+    if (requestUrl.pathname === "/noon-agent/orders/inbox") {
+      return noonOrderInboxRoute(request, env, origin);
+    }
     if (requestUrl.pathname === "/noon-agent/content/translate" && request.method === "POST") {
       if (origin !== allowedOrigin) return json({ error: "المصدر غير مسموح." }, 403);
       if (!dashboardTokenMatches(request, env)) return json({ error: "رمز دخول لوحة KUNZITA غير صحيح." }, 401);
@@ -421,7 +503,16 @@ export default {
       return handleTrendyolRequest(request, env);
     }
     // Public, read-only health check; does not invoke or expose the AI binding.
-    if (request.method === "GET" && requestUrl.pathname === "/") return json({ status: "ok", service: "NovaStores API" });
+    if (request.method === "GET" && requestUrl.pathname === "/") {
+      let orderInbox = "not_configured";
+      if (env.NOON_ORDER_INBOX) {
+        try {
+          const check = await env.NOON_ORDER_INBOX.getByName("noon-fbpi-orders").fetch("https://noon-order-inbox/health");
+          orderInbox = check.ok ? "ready" : "unavailable";
+        } catch { orderInbox = "unavailable"; }
+      }
+      return json({ status: "ok", service: "NovaStores API", durableOrderInbox: orderInbox });
+    }
     if (request.method === "GET") return json({ error: "المسار غير موجود." }, 404);
     if (request.method !== "POST") return json({ error: "الطريقة غير مدعومة." }, 405);
     // Browser requests must originate from the published NovaStores app.
