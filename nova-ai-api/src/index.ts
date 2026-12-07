@@ -146,7 +146,7 @@ async function noonAgentRoute(request: Request, env: Env, requestUrl: URL): Prom
       try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات بدء الجلسة غير صالحة." }, 400); }
       if (body.confirmStart !== true) return json({ error: "يجب تأكيد بدء جلسة المتصفح." }, 400);
       const session = await env.BROWSER.acquire({
-        keepAlive: 15 * 60 * 1000,
+        keepAlive: 8 * 60 * 1000,
         targets: true,
         liveViewUrlExpiresInMs: 5 * 60 * 1000
       });
@@ -173,7 +173,7 @@ async function noonAgentRoute(request: Request, env: Env, requestUrl: URL): Prom
         sessionId: session.sessionId,
         targetId: target.id,
         liveViewUrl,
-        keepAliveMs: 15 * 60 * 1000,
+        keepAliveMs: 8 * 60 * 1000,
         message: "تم إنشاء متصفح سحابي مستقل. سجّل الدخول إلى حساب نون من نافذة العرض."
       }, 201);
     }
