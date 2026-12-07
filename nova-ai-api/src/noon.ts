@@ -467,6 +467,33 @@ export async function handleNoonApiRequest(request: Request, env: NoonEnv): Prom
       return json({ success: true, result });
     }
 
+
+    if (request.method === "POST" && url.pathname === "/noon-api/warehouses/list") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return json({ error: "بيانات فحص المستودعات غير صالحة." }, 400); }
+      const nextToken = asText(body.next_token).trim();
+      if (nextToken.length > 4000 || /[\r\n]/.test(nextToken)) return json({ error: "مؤشر الصفحة التالية غير صالح." }, 400);
+      const filters = asRecord(body.filters);
+      const fulfillmentSystemCode = asText(filters.fulfillment_system_code).trim();
+      if (fulfillmentSystemCode && !/^[A-Za-z0-9_-]{2,80}$/.test(fulfillmentSystemCode)) return json({ error: "رمز نظام تنفيذ المستودع غير صالح." }, 400);
+      const payload = {
+        ...(nextToken ? { next_token: nextToken } : {}),
+        ...(fulfillmentSystemCode ? { filters: { fulfillment_system_code: fulfillmentSystemCode } } : {})
+      };
+      const result = await callNoon(session, "/warehouse-platform/v1/warehouses/list", payload);
+      const raw = asRecord(result);
+      const warehouses = asArray(raw.warehouses).map(value => {
+        const row = asRecord(value);
+        return {
+          warehouse_code: asText(row.warehouse_code),
+          display_name: asText(row.display_name),
+          fulfillment_system_code: asText(row.fulfillment_system_code),
+          is_active: row.is_active === true
+        };
+      });
+      return json({ success: true, warehouses, next_token: asText(raw.next_token), hasMore: Boolean(raw.next_token) });
+    }
+
     if (request.method === "GET" && url.pathname === "/noon-api/reports/categories") {
       const result = await noonFetch(session, "/impex/v1/export/category/list");
       return json({ success: true, result });
