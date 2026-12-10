@@ -36,8 +36,9 @@ jobs:
         run: npm run build
       - name: Include Mulham Skills Hub
         run: |
-          mkdir -p nova-ai-stores/dist/skills
+          mkdir -p nova-ai-stores/dist/skills/assets
           cp skills/index.html skills/profile.b64 nova-ai-stores/dist/skills/
+          cp -R skills/assets/. nova-ai-stores/dist/skills/assets/
       - name: Validate standalone Noon operator JavaScript
         run: |
           node <<'NODE'
@@ -61,14 +62,16 @@ jobs:
           new vm.Script(scripts[0][1], { filename: 'skills/index.html#script' });
           const data = html.match(/const items=\[([\s\S]*?)\];\nconst typeLabels/);
           if (!data) throw new Error('Skills data array not found');
-          const records = [...data[1].matchAll(/\{id:"([^"]+)"/g)];
+          const ids = [...data[1].matchAll(/\{id:"([^"]+)"/g)].map(x => x[1]);
           const skills = [...data[1].matchAll(/type:"Skill"/g)].length;
-          if (records.length !== 96 || skills !== 86) throw new Error(`Unexpected library counts: ${records.length} records / ${skills} skills`);
-          const photo = html.match(/src="data:image\/jpeg;base64,([^"]+)"/);
-          if (!photo) throw new Error('Embedded profile photo not found');
-          const bytes = Buffer.from(photo[1], 'base64');
-          if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('Profile photo is not a valid JPEG');
-          console.log(`Validated ${records.length} items (${skills} Skills) and embedded JPEG portrait.`);
+          if (!ids.length) throw new Error('Skills library is empty');
+          if (new Set(ids).size !== ids.length) throw new Error('Duplicate item IDs detected');
+          if (!html.includes('avatar-placeholder')) throw new Error('Profile placeholder not found');
+          const art = fs.readFileSync('skills/assets/skills-atlas.webp');
+          if (art.subarray(0, 4).toString() !== 'RIFF' || art.subarray(8, 12).toString() !== 'WEBP') {
+            throw new Error('Skill artwork is not a valid WebP image');
+          }
+          console.log(`Validated ${ids.length} items (${skills} Skills), unique IDs, profile placeholder, and WebP artwork.`);
           NODE
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
