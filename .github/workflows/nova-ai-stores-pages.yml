@@ -66,7 +66,9 @@ jobs:
           const skills = [...data[1].matchAll(/type:"Skill"/g)].length;
           if (!ids.length) throw new Error('Skills library is empty');
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate item IDs detected');
-          if (!html.includes('avatar-placeholder')) throw new Error('Profile placeholder not found');
+          if (!html.includes('https://avatars.githubusercontent.com/u/357165392?v=4')) throw new Error('Expected GitHub profile photo URL not found');
+          const profileImg = html.match(/<img class="avatar" src="([^"]+)" alt="الصورة الشخصية لحساب GitHub لملهم أنيس"/);
+          if (!profileImg || !profileImg[1].startsWith('https://avatars.githubusercontent.com/')) throw new Error('Profile photo markup is invalid');
           const art = fs.readFileSync('skills/assets/skills-atlas.webp');
           if (art.subarray(0, 4).toString() !== 'RIFF' || art.subarray(8, 12).toString() !== 'WEBP') {
             throw new Error('Skill artwork is not a valid WebP image');
