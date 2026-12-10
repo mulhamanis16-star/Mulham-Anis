@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'nova-ai-stores/**'
+      - 'skills/**'
       - '.github/workflows/nova-ai-stores-pages.yml'
   workflow_dispatch:
 
@@ -33,6 +34,10 @@ jobs:
       - name: Build application
         working-directory: nova-ai-stores
         run: npm run build
+      - name: Include Mulham Skills Hub
+        run: |
+          mkdir -p nova-ai-stores/dist/skills
+          cp skills/index.html skills/profile.b64 nova-ai-stores/dist/skills/
       - name: Validate standalone Noon operator JavaScript
         run: |
           node <<'NODE'
