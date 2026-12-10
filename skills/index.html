@@ -33,13 +33,49 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
 @media(max-width:820px){.app{display:block}.sidebar{position:relative;height:auto;padding:14px 16px;border-left:0;border-bottom:1px solid var(--line)}.brand{padding:0 2px 13px}.profile{margin:0 0 12px;padding:9px 12px}.avatar{width:43px;height:43px;border-radius:13px}.navlabel,.sidebottom{display:none}.nav{display:flex;overflow-x:auto;padding-bottom:2px}.nav button{white-space:nowrap;padding:9px 11px;font-size:11px}.main{padding:18px 16px 45px}.topbar{margin-bottom:17px}.hero{padding:24px 20px}.stats{grid-template-columns:repeat(2,1fr)}.sources{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){.grid{grid-template-columns:1fr}.top-actions .addbtn{padding:10px 12px}.hero h1{font-size:27px}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:23px}.section-head h2{font-size:16px}.toolbar{align-items:stretch}.select{flex:1}.sources{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Skills Hub visual system refresh */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 230px;align-items:center;gap:28px;padding:31px 34px}
+.hero-content{max-width:690px}
+.hero-visual{position:relative;width:224px;aspect-ratio:1;justify-self:end;padding:11px;border:1px solid rgba(174,158,255,.24);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.025));box-shadow:0 22px 60px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.12);isolation:isolate}
+.hero-visual-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;height:100%}
+.art-tile{min-width:0;aspect-ratio:1;border-radius:13px;background-image:url("./assets/skills-atlas.webp");background-size:300% 300%;background-position:var(--art-position);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.hero-orbit{position:absolute;inset:-13px;border:1px solid rgba(118,232,219,.18);border-radius:32px;transform:rotate(-8deg);z-index:-1}
+.card{padding:18px;border-radius:20px;min-height:205px;background:linear-gradient(145deg,rgba(23,27,44,.98),rgba(13,17,29,.98));box-shadow:0 8px 25px rgba(0,0,0,.12)}
+.cardtop{align-items:center}
+.card-icon{position:relative;width:62px;height:62px;flex:0 0 62px;border-radius:17px;overflow:hidden;border:1px solid rgba(180,164,255,.27);background-color:#101729;background-image:url("./assets/skills-atlas.webp");background-size:300% 300%;background-position:var(--art-position,50% 50%);background-repeat:no-repeat;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.card-icon:after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,255,255,.12);pointer-events:none}
+.card-icon img,.fallback-mark{display:none!important}
+.card h3{font-size:15px;line-height:1.5;margin:15px 0 8px}
+.card p{font-size:12px;line-height:1.8;min-height:44px;color:#aeb4c9}
+.type{font-size:10px;padding:6px 9px}
+.fav{width:42px;height:42px;min-width:42px;min-height:42px;border-radius:12px}
+.cardlink{min-height:40px;padding:8px 12px;font-size:11px}
+.category{font-size:10px}
+.chip{min-height:40px;padding:9px 14px;font-size:11px}
+.select{min-height:44px;font-size:12px}
+.nav button{min-height:44px}
+.section-head h2{font-size:20px}
+.section-head p{font-size:12px}
+.stat{padding:18px 19px}
+.stat-head{font-size:12px}
+.stat small{font-size:11px}
+.avatar-placeholder{display:grid;place-items:center;flex:0 0 56px;height:56px;border-radius:18px;background:linear-gradient(140deg,#b6a4ff,#6255c9 58%,#41cbbb);color:#10101b;font:800 25px Inter;box-shadow:0 8px 26px rgba(112,91,220,.3);border:2px solid rgba(255,255,255,.25)}
+.avatar-note{display:block;color:#9ea5ba;font:10px Inter;margin-top:6px}
+.source span{font-size:11px;line-height:1.8}
+.source a{font-size:10px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(119,225,215,.9);outline-offset:3px}
+@media(max-width:1050px){.hero{grid-template-columns:minmax(0,1fr) 190px;gap:18px}.hero-visual{width:188px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding:24px 20px}.hero-visual{width:190px;justify-self:center}.hero-content{max-width:none}.avatar-placeholder{flex-basis:43px;height:43px;border-radius:14px;font-size:20px}.avatar-note{display:none}}
+@media(max-width:540px){.grid{grid-template-columns:1fr}.card{min-height:0}.hero-visual{width:176px}.hero h1{font-size:28px}.card-icon{width:58px;height:58px;flex-basis:58px}}
+
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><div class="brandmark">M</div><div><strong>MULHAM HUB</strong><small>SKILLS & KNOWLEDGE OS</small></div></div>
-  <div class="profile"><img class="avatar" id="profilePhoto" src="https://github.com/mulhamanis16-star.png" alt="الصورة الشخصية لملهم أنيس"><div><b>Mulham Anis</b><span>Founder · Skills Curator</span></div></div>
+  <div class="profile"><div class="avatar avatar-placeholder" role="img" aria-label="الصورة الشخصية لملهم أنيس">M</div><div><b>Mulham Anis</b><span>Founder · Skills Curator</span><small class="avatar-note">Mulham · Personal Knowledge Space</small></div></div>
   <div class="navlabel">مساحة العمل</div>
   <nav class="nav">
     <button class="active" data-view="all"><span class="navico">⌘</span>كل المهارات</button>
@@ -57,9 +93,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
       <p>مكتبة موحّدة تجمع مهارات الذكاء الاصطناعي، التصميم، التجارة الإلكترونية، التسويق، التداول وصناعة المحتوى. كل مورد موثّق بمصدره، ومصنّف حتى تلاقيه وتستخدمه وقت الحاجة.</p>
       <div class="hero-meta"><span>✦ Organized Intelligence</span><span>↗ Searchable Library</span><span>◈ Built to Grow</span></div>
     </div>
+    <div class="hero-visual" aria-hidden="true"><div class="hero-visual-grid"><div class="art-tile" style="--art-position:0% 0%"></div><div class="art-tile" style="--art-position:50% 0%"></div><div class="art-tile" style="--art-position:100% 0%"></div><div class="art-tile" style="--art-position:0% 50%"></div><div class="art-tile" style="--art-position:50% 50%"></div><div class="art-tile" style="--art-position:100% 50%"></div><div class="art-tile" style="--art-position:0% 100%"></div><div class="art-tile" style="--art-position:50% 100%"></div><div class="art-tile" style="--art-position:100% 100%"></div></div><span class="hero-orbit"></span></div>
   </section>
   <section class="stats">
-    <div class="stat"><div class="stat-head">إجمالي المهارات <span class="statico">✦</span></div><strong id="skillTotal">0</strong><small>مصادر مؤكدة</small></div>
+    <div class="stat"><div class="stat-head">إجمالي المهارات <span class="statico">✦</span></div><strong id="skillTotal">0</strong><small>مهارات موثّقة مع مصادرها</small></div>
     <div class="stat"><div class="stat-head">أدوات ومراجع <span class="statico">⌘</span></div><strong id="resourceTotal">0</strong><small>مكتبات وتطبيقات ومناهج</small></div>
     <div class="stat"><div class="stat-head">التصنيفات <span class="statico">▦</span></div><strong id="categoryTotal">0</strong><small>مجالات معرفة</small></div>
     <div class="stat"><div class="stat-head">المفضّلة <span class="statico">☆</span></div><strong id="favoriteTotal">0</strong><small>مواردك المحفوظة</small></div>
@@ -85,7 +122,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
     </div>
     <div class="notice">ملاحظة تنظيمية: بعض الروابط هي أدوات أو مكتبات وليست Skills مستقلة. وأي عنصر أضفته يدوياً سيُحفظ في هذا المتصفح فقط؛ المزامنة السحابية وتعدد الأجهزة غير مفعّلين حالياً.</div>
   </section>
-  <div class="footer">DESIGNED FOR FOCUS · BUILT FOR MULHAM ANIS · 2026</div>
+  <div class="footer">DESIGNED FOR FOCUS · BUILT FOR MULHAM ANIS · KNOWLEDGE OS</div>
 </main>
 </div>
 <div class="modalwrap" id="modalWrap" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modalhead"><h3 id="modalTitle">إضافة مورد جديد</h3><button class="close" id="closeModal" aria-label="إغلاق">×</button></div><div id="modalBody"></div></div></div>
@@ -186,7 +223,6 @@ const items=[
 {id:"ai-tools-directory",name:"دليل 100+ AI Tools",type:"Reference",cat:"الأتمتة والأدوات",group:"AI Resources",desc:"دليل مجمّع لأدوات الذكاء الاصطناعي، يصلح للاستكشاف والبحث عن أدوات مساعدة.",url:"https://buymeacoffee.com/abdalmalikdado/e/502548",source:"عبدالملك دادو"},
 {id:"ai-content-course",name:"كورس صناعة المحتوى بالذكاء الاصطناعي",type:"Course",cat:"يوتيوب وصناعة المحتوى",group:"Learning",desc:"مرجع تعليمي لصناعة المحتوى باستخدام الذكاء الاصطناعي. تفاصيل المحتوى والاشتراك تُراجع من صفحة المصدر.",url:"https://abdalmalikdado.online/",source:"عبدالملك دادو"},
 {id:"natrix",name:"Natrix LLC",type:"App",cat:"الأتمتة والأدوات",group:"AI Resources",desc:"موقع/جهة ضمن مجموعة الموارد التي نراجعها؛ يحتاج تحديد الاستخدام الدقيق قبل اعتماده كأداة تشغيلية.",url:"https://natrixllc.business/",source:"Natrix LLC"},
-{id:"dado-telegram",name:"قناة عبدالملك دادو على Telegram",type:"Reference",cat:"يوتيوب وصناعة المحتوى",group:"Learning",desc:"قناة متابعة للمحتوى والتحديثات والمواد المنشورة.",url:"https://t.me/abdalmalikda",source:"Telegram"}
 ];
 const typeLabels={Skill:"Skill · مهارة",Tool:"Tool · أداة",Library:"Library · مكتبة",Reference:"Reference · مرجع",Course:"Course · كورس",App:"App · تطبيق"};
 const marks={"التصميم وواجهات المستخدم":"UI","التداول والأسواق":"TR","يوتيوب وصناعة المحتوى":"YT","الفيديو والموشن":"MV","التصميم والإبداع":"CR","التسويق والمبيعات":"MK","التجارة الإلكترونية":"EC","الأتمتة والأدوات":"AI","مراجع ومكتبات":"KB"};
@@ -200,7 +236,7 @@ function renderChips(){
  const list=categories.filter(c=>c==="الكل"||allItems().some(i=>i.cat===c));
  el("categoryChips").innerHTML=list.map(c=>'<button class="chip '+(activeCategory===c?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("");
 }
-function logoUrl(i){const palette={"التصميم وواجهات المستخدم":["#9270ff","UI"],"التداول والأسواق":["#4ee2d0","TR"],"يوتيوب وصناعة المحتوى":["#ff77b7","YT"],"الفيديو والموشن":["#75b9ff","MV"],"التصميم والإبداع":["#ffb86b","CR"],"التسويق والمبيعات":["#ff8d86","MK"],"التجارة الإلكترونية":["#e4bd71","EC"],"الأتمتة والأدوات":["#69d7dc","AI"],"مراجع ومكتبات":["#b5a2ff","KB"]};const v=palette[i.cat]||["#9270ff","SK"];const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g"><stop stop-color="'+v[0]+'" stop-opacity=".55"/><stop offset="1" stop-color="#101729"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="#101729"/><circle cx="78" cy="20" r="26" fill="'+v[0]+'" opacity=".2"/><rect x="8" y="8" width="84" height="84" rx="16" fill="url(#g)" stroke="'+v[0]+'" stroke-opacity=".65"/><path d="M25 69 50 29 75 69" fill="none" stroke="'+v[0]+'" stroke-width="3" opacity=".65"/><text x="50" y="61" text-anchor="middle" font-family="Arial" font-size="22" font-weight="800" fill="#fff">'+v[1]+'</text></svg>';return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg)}
+function artPosition(i){const p={"التصميم وواجهات المستخدم":"0% 0%","التداول والأسواق":"50% 0%","يوتيوب وصناعة المحتوى":"100% 0%","الفيديو والموشن":"0% 50%","التصميم والإبداع":"50% 50%","التسويق والمبيعات":"100% 50%","التجارة الإلكترونية":"0% 100%","الأتمتة والأدوات":"50% 100%","مراجع ومكتبات":"100% 100%"};return p[i.cat]||"50% 50%"}
 function render(){
  renderChips();
  let arr=allItems();
@@ -217,7 +253,7 @@ function render(){
  el("visibleCount").textContent=arr.length+" ITEMS";
  el("listTitle").textContent=view==="favorites"?"المفضّلة":view==="references"?"الأدوات والمراجع":"مكتبة المهارات";
  el("listSub").textContent=view==="favorites"?"كل ما حفظته للوصول السريع.":view==="references"?"الأدوات والمكتبات والمراجع والكورسات المسجلة.":"اكتشف، ابحث، وافتح المصدر الأصلي مباشرة.";
- el("cardsGrid").innerHTML=arr.length?arr.map(i=>'<article class="card" data-id="'+esc(i.id)+'"><div class="cardtop"><div class="card-icon">'+(logoUrl(i)?'<img loading="lazy" src="'+logoUrl(i)+'" alt="" onerror="this.style.display=\'none\'">':'')+'<span class="fallback-mark">'+esc(marks[i.cat]||i.group.slice(0,2).toUpperCase())+'</span></div><span class="type">'+esc(typeLabels[i.type]||i.type)+'</span><button class="fav '+(favorites.has(i.id)?"on":"")+'" data-fav="'+esc(i.id)+'" aria-label="تبديل المفضلة">'+(favorites.has(i.id)?"★":"☆")+'</button></div><h3>'+esc(i.name)+'</h3><p>'+esc(i.desc)+'</p><div class="cardfoot"><span class="category">'+esc(i.cat)+'</span><button class="cardlink" data-open="'+esc(i.id)+'">التفاصيل ↗</button></div></article>').join(""):'<div class="empty">ما لقينا نتائج مطابقة. جرّب كلمة بحث ثانية أو غيّر التصنيف.</div>';
+ el("cardsGrid").innerHTML=arr.length?arr.map(i=>'<article class="card" data-id="'+esc(i.id)+'"><div class="cardtop"'<div class="card-icon" role="img" aria-label="صورة توضيحية: '+esc(i.cat)+'" style="--art-position:'+artPosition(i)+'"></div><span class="type">'+esc(typeLabels[i.type]||i.type)+'</span><button class="fav '+(favorites.has(i.id)?"on":"")+'" data-fav="'+esc(i.id)+'" aria-label="تبديل المفضلة">'+(favorites.has(i.id)?"★":"☆")+'</button></div><h3>'+esc(i.name)+'</h3><p>'+esc(i.desc)+'</p><div class="cardfoot"><span class="category">'+esc(i.cat)+'</span><button class="cardlink" data-open="'+esc(i.id)+'">التفاصيل ↗</button></div></article>').join(""):'<div class="empty">ما لقينا نتائج مطابقة. جرّب كلمة بحث ثانية أو غيّر التصنيف.</div>';
 }
 function showDetail(id){
  const i=allItems().find(x=>x.id===id);if(!i)return;
