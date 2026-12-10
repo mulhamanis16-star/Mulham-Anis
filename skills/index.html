@@ -186,7 +186,6 @@ const items=[
 {id:"ai-tools-directory",name:"دليل 100+ AI Tools",type:"Reference",cat:"الأتمتة والأدوات",group:"AI Resources",desc:"دليل مجمّع لأدوات الذكاء الاصطناعي، يصلح للاستكشاف والبحث عن أدوات مساعدة.",url:"https://buymeacoffee.com/abdalmalikdado/e/502548",source:"عبدالملك دادو"},
 {id:"ai-content-course",name:"كورس صناعة المحتوى بالذكاء الاصطناعي",type:"Course",cat:"يوتيوب وصناعة المحتوى",group:"Learning",desc:"مرجع تعليمي لصناعة المحتوى باستخدام الذكاء الاصطناعي. تفاصيل المحتوى والاشتراك تُراجع من صفحة المصدر.",url:"https://abdalmalikdado.online/",source:"عبدالملك دادو"},
 {id:"natrix",name:"Natrix LLC",type:"App",cat:"الأتمتة والأدوات",group:"AI Resources",desc:"موقع/جهة ضمن مجموعة الموارد التي نراجعها؛ يحتاج تحديد الاستخدام الدقيق قبل اعتماده كأداة تشغيلية.",url:"https://natrixllc.business/",source:"Natrix LLC"},
-{id:"dado-youtube",name:"قناة عبدالملك دادو",type:"Reference",cat:"يوتيوب وصناعة المحتوى",group:"Learning",desc:"مصدر محتوى تعليمي وروابط وأمثلة عملية على استخدام أدوات الذكاء الاصطناعي.",url:"https://www.youtube.com/@abdalmalikdado",source:"YouTube"},
 {id:"dado-telegram",name:"قناة عبدالملك دادو على Telegram",type:"Reference",cat:"يوتيوب وصناعة المحتوى",group:"Learning",desc:"قناة متابعة للمحتوى والتحديثات والمواد المنشورة.",url:"https://t.me/abdalmalikda",source:"Telegram"}
 ];
 const typeLabels={Skill:"Skill · مهارة",Tool:"Tool · أداة",Library:"Library · مكتبة",Reference:"Reference · مرجع",Course:"Course · كورس",App:"App · تطبيق"};
@@ -201,7 +200,7 @@ function renderChips(){
  const list=categories.filter(c=>c==="الكل"||allItems().some(i=>i.cat===c));
  el("categoryChips").innerHTML=list.map(c=>'<button class="chip '+(activeCategory===c?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("");
 }
-function logoUrl(i){try{return i.url?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(new URL(i.url).hostname)+"&sz=128":""}catch(e){return ""}}
+function logoUrl(i){const palette={"التصميم وواجهات المستخدم":["#9270ff","UI"],"التداول والأسواق":["#4ee2d0","TR"],"يوتيوب وصناعة المحتوى":["#ff77b7","YT"],"الفيديو والموشن":["#75b9ff","MV"],"التصميم والإبداع":["#ffb86b","CR"],"التسويق والمبيعات":["#ff8d86","MK"],"التجارة الإلكترونية":["#e4bd71","EC"],"الأتمتة والأدوات":["#69d7dc","AI"],"مراجع ومكتبات":["#b5a2ff","KB"]};const v=palette[i.cat]||["#9270ff","SK"];const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g"><stop stop-color="'+v[0]+'" stop-opacity=".55"/><stop offset="1" stop-color="#101729"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="#101729"/><circle cx="78" cy="20" r="26" fill="'+v[0]+'" opacity=".2"/><rect x="8" y="8" width="84" height="84" rx="16" fill="url(#g)" stroke="'+v[0]+'" stroke-opacity=".65"/><path d="M25 69 50 29 75 69" fill="none" stroke="'+v[0]+'" stroke-width="3" opacity=".65"/><text x="50" y="61" text-anchor="middle" font-family="Arial" font-size="22" font-weight="800" fill="#fff">'+v[1]+'</text></svg>';return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg)}
 function render(){
  renderChips();
  let arr=allItems();
