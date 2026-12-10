@@ -60,13 +60,13 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
 .stat{padding:18px 19px}
 .stat-head{font-size:12px}
 .stat small{font-size:11px}
-.avatar-placeholder{display:grid;place-items:center;flex:0 0 56px;height:56px;border-radius:18px;background:linear-gradient(140deg,#b6a4ff,#6255c9 58%,#41cbbb);color:#10101b;font:800 25px Inter;box-shadow:0 8px 26px rgba(112,91,220,.3);border:2px solid rgba(255,255,255,.25)}
+.profile .avatar{display:block;flex:0 0 56px;height:56px;border-radius:18px;object-fit:cover;border:2px solid rgba(190,174,255,.55);box-shadow:0 8px 26px rgba(112,91,220,.3)}
 .avatar-note{display:block;color:#9ea5ba;font:10px Inter;margin-top:6px}
 .source span{font-size:11px;line-height:1.8}
 .source a{font-size:10px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(119,225,215,.9);outline-offset:3px}
 @media(max-width:1050px){.hero{grid-template-columns:minmax(0,1fr) 190px;gap:18px}.hero-visual{width:188px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){.hero{grid-template-columns:1fr;padding:24px 20px}.hero-visual{width:190px;justify-self:center}.hero-content{max-width:none}.avatar-placeholder{flex-basis:43px;height:43px;border-radius:14px;font-size:20px}.avatar-note{display:none}}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding:24px 20px}.hero-visual{width:190px;justify-self:center}.hero-content{max-width:none}.profile .avatar{flex-basis:43px;height:43px;border-radius:14px}.avatar-note{display:none}}
 @media(max-width:540px){.grid{grid-template-columns:1fr}.card{min-height:0}.hero-visual{width:176px}.hero h1{font-size:28px}.card-icon{width:58px;height:58px;flex-basis:58px}}
 
 </style>
@@ -75,7 +75,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><div class="brandmark">M</div><div><strong>MULHAM HUB</strong><small>SKILLS & KNOWLEDGE OS</small></div></div>
-  <div class="profile"><div class="avatar avatar-placeholder" role="img" aria-label="الصورة الشخصية لملهم أنيس">M</div><div><b>Mulham Anis</b><span>Founder · Skills Curator</span><small class="avatar-note">Mulham · Personal Knowledge Space</small></div></div>
+  <div class="profile"><img class="avatar" src="https://avatars.githubusercontent.com/u/357165392?v=4" alt="الصورة الشخصية لحساب GitHub لملهم أنيس" referrerpolicy="no-referrer"><div><b>Mulham Anis</b><span>Founder · Skills Curator</span><small class="avatar-note">Personal Knowledge Space</small></div></div>
   <div class="navlabel">مساحة العمل</div>
   <nav class="nav">
     <button class="active" data-view="all"><span class="navico">⌘</span>كل المهارات</button>
