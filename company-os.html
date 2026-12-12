@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19"><meta name="description" content="مكتب ملهم — مساحة تشغيل فريق الذكاء الاصطناعي">
+<title>مكتب ملهم | AI Company OS</title>
+<style>
+:root{--bg:#080d19;--panel:#101827;--panel2:#141f31;--line:#243248;--muted:#91a0b8;--text:#f2f6ff;--cyan:#62d7e8;--violet:#9b8cff;--green:#52d6a0;--amber:#f4bd66;--red:#ff7c88}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#1b3150 0,transparent 40%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}.side{border-left:1px solid var(--line);padding:25px 18px;background:#0b1220eF;position:sticky;top:0;height:100vh}.brand{display:flex;align-items:center;gap:12px;margin-bottom:34px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;color:#07111d;font-size:22px;font-weight:bold}.brand b{display:block;font-size:15px}.brand small{color:var(--muted);font-size:11px}.navlabel{font-size:10px;color:#71829b;margin:25px 10px 10px}.nav button{width:100%;border:0;background:transparent;color:#aab8cc;text-align:right;padding:12px;border-radius:11px;margin:3px 0}.nav button.active,.nav button:hover{background:#1a2940;color:white}.nav .ico{display:inline-block;width:27px;color:var(--cyan)}.owner{position:absolute;bottom:20px;right:18px;left:18px;padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#314e6c,#826fd4);display:grid;place-items:center;font-weight:bold}.owner small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.main{padding:30px;max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:1px}.top h1{font-size:25px;margin:7px 0}.sub{color:var(--muted);font-size:13px}.status{border:1px solid #735b35;background:#332816;color:#ffd38a;border-radius:30px;padding:9px 13px;font-size:11px;white-space:nowrap}.hero{background:linear-gradient(110deg,#162a42,#171c35 65%,#27234a);border:1px solid #344763;border-radius:20px;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:20px}.hero h2{font-size:20px;margin:0 0 9px}.hero p{color:#b8c6d9;font-size:13px;line-height:1.8;margin:0;max-width:650px}.hero-mark{font-size:42px;opacity:.8}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0}.stat,.panel,.agent{background:linear-gradient(160deg,#121d2d,#0f1725);border:1px solid var(--line);border-radius:16px}.stat{padding:17px}.stat small{color:var(--muted);font-size:11px}.stat strong{display:block;font-size:25px;margin-top:10px}.stat em{font-style:normal;color:var(--green);font-size:10px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:27px 0 13px}.sectionhead h3{font-size:16px;margin:0}.sectionhead span{font-size:11px;color:var(--muted)}.agents{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.agent{padding:16px;min-height:164px}.agenttop{display:flex;align-items:center;justify-content:space-between}.agenticon{width:42px;height:42px;border-radius:13px;background:#1d3447;display:grid;place-items:center;font-size:20px}.pill{font-size:10px;padding:5px 8px;border-radius:20px;background:#18382f;color:#75e1b4}.pill.off{background:#322b20;color:#e8bd78}.agent h4{font-size:14px;margin:13px 0 6px}.agent p{font-size:11px;color:var(--muted);line-height:1.7;margin:0}.workspace{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;margin-top:15px}.panel{padding:18px}.panel h3{font-size:15px;margin:0 0 14px}.taskbox textarea{width:100%;min-height:104px;resize:vertical;background:#0a1220;border:1px solid #2b3b52;border-radius:12px;color:white;padding:13px;outline:none}.taskbox textarea:focus{border-color:var(--cyan)}.row{display:flex;gap:10px;align-items:center;margin-top:11px}.row select{background:#0a1220;border:1px solid #2b3b52;color:#dce7f5;border-radius:10px;padding:10px;flex:1;min-width:0}.primary{border:0;border-radius:10px;padding:11px 17px;background:linear-gradient(100deg,#58cfe0,#8c83ff);color:#07121e;font-weight:bold}.secondary{border:1px solid #34465f;background:#182438;color:#dce8f7;border-radius:10px;padding:9px 12px}.hint{font-size:10px;color:#8fa1b8;line-height:1.7;margin-top:10px}.task{padding:12px 0;border-bottom:1px solid #233146}.task:last-child{border:0}.task b{font-size:12px}.task small{display:block;color:var(--muted);font-size:10px;margin-top:6px}.task .tag{float:left;color:var(--amber);font-size:10px}.activity{font-size:11px;color:#aebbd0;line-height:1.9;padding:8px 0;border-bottom:1px solid #233146}.activity:last-child{border:0}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cyan);margin-left:8px}.approval{background:#2a2116;border:1px solid #5b472b;padding:13px;border-radius:12px;margin-top:10px}.approval b{font-size:12px}.approval p{font-size:11px;color:#d6c3a3;line-height:1.7}.foot{color:#71839d;font-size:10px;text-align:center;padding:28px 0 10px}.view{display:none}.view.active{display:block}.empty{color:var(--muted);font-size:12px;padding:14px 0}.toast{position:fixed;bottom:20px;left:20px;background:#18283b;border:1px solid #405775;padding:12px 16px;border-radius:12px;display:none;font-size:12px;z-index:9}.mobile{display:none}
+@media(max-width:1000px){.agents{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}.workspace{grid-template-columns:1fr}}
+@media(max-width:700px){.shell{display:block}.side{position:relative;height:auto;padding:13px;border-left:0;border-bottom:1px solid var(--line)}.brand{margin:0}.nav{display:flex;overflow:auto;margin-top:12px}.navlabel,.owner{display:none}.nav button{white-space:nowrap;width:auto;padding:9px}.main{padding:18px 13px}.top{align-items:flex-start}.top h1{font-size:21px}.hero{padding:18px}.hero-mark{display:none}.agents{grid-template-columns:1fr 1fr;gap:9px}.agent{padding:12px}.agent p{font-size:10px}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:21px}.status{font-size:9px}.row{flex-wrap:wrap}.row select{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+ <div class="brand"><div class="logo">م</div><div><b>مكتب ملهم</b><small>AI COMPANY OS</small></div></div>
+ <div class="navlabel">مساحة العمل</div>
+ <nav class="nav">
+  <button class="active" data-view="overview"><span class="ico">◈</span>الرئيسية</button>
+  <button data-view="team"><span class="ico">♙</span>فريق العمل</button>
+  <button data-view="tasks"><span class="ico">▤</span>المهام</button>
+  <button data-view="approvals"><span class="ico">✓</span>الموافقات</button>
+  <button data-view="settings"><span class="ico">⚙</span>الإعدادات</button>
+ </nav>
+ <div class="owner"><div class="avatar">م</div><div><b>المالك: ملهم</b><small>صلاحية القرار النهائي</small></div></div>
+</aside>
+<main class="main">
+<header class="top"><div><div class="eyebrow">مركز قيادة الشركة الرقمية</div><h1 id="pageTitle">صباح الإنتاجية، ملهم</h1><div class="sub">كل المهام والموظفين والقرارات من مكان واحد.</div></div><div class="status">● وضع تجريبي — الذكاء الاصطناعي غير موصول بعد</div></header>
+<section class="view active" id="overview">
+ <div class="hero"><div><h2>فريقك جاهز لاستلام أول مهمة</h2><p>اكتب المطلوب، وسيتم توجيهه إلى الموظف المناسب ضمن سير عمل واضح. هذه النسخة تحفظ المهام محلياً وتعرض دورة العمل؛ تشغيل نماذج AI الفعلية يحتاج ربط محرك وخادم آمن.</p></div><div class="hero-mark">✦</div></div>
+ <div class="stats">
+  <div class="stat"><small>موظفو الفريق</small><strong>4</strong><em>فريق البداية</em></div>
+  <div class="stat"><small>المهام المسجلة</small><strong id="statTasks">0</strong><em>محفوظة بهذا المتصفح</em></div>
+  <div class="stat"><small>بانتظار موافقتك</small><strong id="statApprovals">0</strong><em>لا إجراء خارجي تلقائي</em></div>
+  <div class="stat"><small>حالة المحرك</small><strong style="font-size:17px;color:var(--amber)">غير موصول</strong><em>واجهة جاهزة للربط</em></div>
+ </div>
+ <div class="sectionhead"><h3>فريق الإدارة المصغّر</h3><span>4 موظفين متخصصين</span></div>
+ <div class="agents" id="agentCards"></div>
+ <div class="workspace">
+  <div class="panel taskbox"><h3>أعطِ فريقك مهمة جديدة</h3><textarea id="taskInput" placeholder="مثال: ابحث عن 10 متاجر مفروشات في سوريا قد تحتاج لخدمة تحسين صفحات المنتجات، واجمع وسائل التواصل العامة..."></textarea><div class="row"><select id="assignee"><option value="auto">توزيع تلقائي بواسطة المدير التنفيذي</option><option value="sales">مسؤول المبيعات</option><option value="research">باحث السوق</option><option value="qa">مراقب الجودة</option></select><button class="primary" id="addTask">إضافة إلى قائمة العمل ←</button></div><div class="hint">حالياً يتم تسجيل المهمة وتحديد مسارها داخل لوحة العمل فقط. لا يتم إرسال رسائل أو إجراء عمليات شراء أو تعديل حسابات.</div></div>
+  <div class="panel"><h3>آخر نشاط</h3><div id="activityList"><div class="empty">لا يوجد نشاط بعد. أضف أول مهمة لتبدأ.</div></div></div>
+ </div>
+</section>
+<section class="view" id="team"><div class="sectionhead"><h3>أعضاء الفريق</h3><span>الأدوار والصلاحيات</span></div><div class="agents" id="teamCards"></div><div class="panel" style="margin-top:15px"><h3>طريقة التعاون</h3><p class="sub" style="line-height:2">المدير التنفيذي يستقبل المهمة ويحدد مسارها. الباحث يجمع المعلومات ويذكر مصادرها. مسؤول المبيعات يحوّل الفرص إلى عروض ورسائل مسودة. مراقب الجودة يراجع الدقة والاكتمال. أي تواصل خارجي أو نشر أو دفع يبقى متوقفاً حتى موافقة المالك.</p></div></section>
+<section class="view" id="tasks"><div class="sectionhead"><h3>قائمة المهام</h3><span>سجل محلي</span></div><div class="panel" id="allTasks"><div class="empty">لا توجد مهام حتى الآن.</div></div></section>
+<section class="view" id="approvals"><div class="sectionhead"><h3>مركز الموافقات</h3><span>لا تنفيذ خارجي دون إذنك</span></div><div class="panel"><div class="empty">لا توجد موافقات معلّقة. عند ربط الوكلاء، ستظهر هنا مسودات الرسائل وقرارات النشر والإجراءات التي تحتاج موافقتك.</div></div></section>
+<section class="view" id="settings"><div class="sectionhead"><h3>إعدادات الربط</h3><span>المرحلة التالية</span></div><div class="panel"><h3>محرك الذكاء الاصطناعي</h3><p class="sub" style="line-height:2">لم يتم وضع أي مفاتيح API داخل هذه الصفحة. الربط الصحيح سيكون عبر Cloudflare Worker مع تخزين الأسرار في Secrets، وليس داخل المتصفح.</p><div class="approval"><b>المطلوب للانتقال من الواجهة إلى وكلاء حقيقيين</b><p>1. عنوان Worker آمن وواجهات API محددة.<br>2. مزود نموذج AI ومفتاح محفوظ كـ Secret.<br>3. ذاكرة مهام وسجلات على الخادم.<br>4. أدوات بحث/بريد بصلاحيات محدودة وموافقة بشرية.</p></div><p class="hint">لا تضع مفتاحاً سرياً أو كلمة مرور في هذه الصفحة.</p></div></section>
+<div class="foot">مكتب ملهم · نسخة تأسيسية · صلاحية القرار النهائي للمالك دائماً</div>
+</main></div><div class="toast" id="toast"></div>
+<script>
+const agents=[
+{id:"ceo",key:"auto",name:"المدير التنفيذي",role:"توزيع المهام وإدارة سير العمل",icon:"♛",desc:"يستقبل طلبك، يحدد الأولويات، ويوجه العمل للموظف الأنسب.",status:"جاهز"},
+{id:"sales",key:"sales",name:"مسؤول المبيعات",role:"اكتشاف العملاء وصياغة العروض",icon:"↗",desc:"يبني قائمة فرص، ويجهز رسائل تواصل مخصصة كمسودات للمراجعة.",status:"جاهز"},
+{id:"research",key:"research",name:"باحث السوق",role:"بحث الشركات وتحليل الفرص",icon:"⌕",desc:"يجمع معلومات السوق والمنافسين ويطلب توثيق المصادر.",status:"جاهز"},
+{id:"qa",key:"qa",name:"مراقب الجودة",role:"التدقيق والتحقق من النتائج",icon:"✓",desc:"يراجع الحقائق والروابط والتناسق قبل تسليم أي نتيجة.",status:"جاهز"}
+];
+let tasks=JSON.parse(localStorage.getItem("malham_company_tasks")||"[]");
+let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
+function agentMarkup(a){return '<article class="agent"><div class="agenttop"><div class="agenticon">'+a.icon+'</div><span class="pill off">واجهة جاهزة</span></div><h4>'+a.name+'</h4><p><b style="color:#c7d7e9">'+a.role+'</b><br>'+a.desc+'</p></article>'}
+$("agentCards").innerHTML=agents.map(agentMarkup).join("");$("teamCards").innerHTML=agents.map(agentMarkup).join("");
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+ $("statTasks").textContent=tasks.length;$("statApprovals").textContent="0";
+ $("allTasks").innerHTML=tasks.length?tasks.slice().reverse().map(t=>'<div class="task"><span class="tag">'+t.status+'</span><b>'+esc(t.text)+'</b><small>المسؤول: '+t.agent+' · '+t.date+'</small></div>').join(""):'<div class="empty">لا توجد مهام حتى الآن.</div>';
+ $("activityList").innerHTML=activity.length?activity.slice(0,5).map(a=>'<div class="activity"><span class="dot"></span>'+esc(a)+'</div>').join(""):'<div class="empty">لا يوجد نشاط بعد. أضف أول مهمة لتبدأ.</div>';
+}
+function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",2800)}
+$("addTask").addEventListener("click",()=>{
+ const value=$("taskInput").value.trim();if(!value){toast("اكتب وصف المهمة أولاً.");return}
+ let key=$("assignee").value;let who=key==="auto"?"المدير التنفيذي (توزيع مبدئي)":agents.find(a=>a.key===key)?.name||"المدير التنفيذي";
+ tasks.push({id:Date.now(),text:value,agent:who,status:"مسجلة — بانتظار تشغيل المحرك",date:new Date().toLocaleString("ar")});
+ activity.unshift("تم تسجيل مهمة جديدة وتوجيهها مبدئياً إلى "+who+".");
+ save();render();$("taskInput").value="";toast("تم حفظ المهمة في قائمة العمل.");
+});
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(b.dataset.view).classList.add("active");
+ const titles={overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
+}));
+render();
+</script>
+</body></html>
