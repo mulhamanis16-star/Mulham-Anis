@@ -66,8 +66,12 @@ export default {
      try {
        const plan = await ask(env,roles.ceo,"مهمة المالك: "+task+"\nحدد خطة قصيرة والموظف الأنسب. لا تفترض توفر الإنترنت أو أدوات خارجية.");
        record.steps.push({role:"المدير التنفيذي",content:plan});
-       const specialist = await ask(env,roles[requested],"المهمة: "+task+"\nخطة المدير التنفيذي: "+plan+"\nنفّذ التحليل النصي المطلوب ضمن المعلومات المتاحة فقط.");
-       record.steps.push({role:requested==="sales"?"مسؤول المبيعات":requested==="qa"?"مراقب الجودة":"باحث السوق",content:specialist});
+       const assigned = requested === "auto"
+         ? (/مبيعات|بيع|عميل محتمل|sales/i.test(plan) ? "sales" : /جودة|تدقيق|مراجعة|qa/i.test(plan) ? "qa" : "research")
+         : requested;
+       record.assignee = assigned;
+       const specialist = await ask(env,roles[assigned],"المهمة: "+task+"\\nخطة المدير التنفيذي: "+plan+"\\nنفّذ التحليل النصي المطلوب ضمن المعلومات المتاحة فقط.");
+       record.steps.push({role:assigned==="sales"?"مسؤول المبيعات":assigned==="qa"?"مراقب الجودة":"باحث السوق",content:specialist});
        const review = await ask(env,roles.qa,"راجع هذه المهمة ومخرجاتها.\nالمهمة: "+task+"\nالمخرجات: "+specialist+"\nاذكر نقاط القوة والنواقص والادعاءات التي تحتاج تحققاً.");
        record.steps.push({role:"مراجعة الجودة",content:review});
        record.status="completed";
