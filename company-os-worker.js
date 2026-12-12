@@ -59,7 +59,7 @@ export default {
      try { body = await request.json(); } catch { return json({ok:false,error:"صيغة JSON غير صالحة."},400,headers); }
      const task = cleanText(body?.task,3000);
      if (task.length < 5) return json({ok:false,error:"اكتب مهمة أوضح (5 أحرف على الأقل)."},400,headers);
-     const requested = ["sales","research","qa"].includes(body?.assignee) ? body.assignee : "research";
+     const requested = ["sales","research","qa","auto"].includes(body?.assignee) ? body.assignee : "auto";
      const id = crypto.randomUUID();
      const record = {id,task,assignee:requested,status:"running",createdAt:Date.now(),steps:[]};
      await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
