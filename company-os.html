@@ -26,26 +26,31 @@
  <div class="owner"><div class="avatar">م</div><div><b>المالك: ملهم</b><small>صلاحية القرار النهائي</small></div></div>
 </aside>
 <main class="main">
-<header class="top"><div><div class="eyebrow">مركز قيادة الشركة الرقمية</div><h1 id="pageTitle">صباح الإنتاجية، ملهم</h1><div class="sub">كل المهام والموظفين والقرارات من مكان واحد.</div></div><div class="status">● وضع تجريبي — الذكاء الاصطناعي غير موصول بعد</div></header>
+<header class="top"><div><div class="eyebrow">مركز قيادة الشركة الرقمية</div><h1 id="pageTitle">صباح الإنتاجية، ملهم</h1><div class="sub">كل المهام والموظفين والقرارات من مكان واحد.</div></div><div class="status" id="connectionStatus">● المحرك غير متصل</div></header>
 <section class="view active" id="overview">
  <div class="hero"><div><h2>فريقك جاهز لاستلام أول مهمة</h2><p>اكتب المطلوب، وسيتم توجيهه إلى الموظف المناسب ضمن سير عمل واضح. هذه النسخة تحفظ المهام محلياً وتعرض دورة العمل؛ تشغيل نماذج AI الفعلية يحتاج ربط محرك وخادم آمن.</p></div><div class="hero-mark">✦</div></div>
  <div class="stats">
   <div class="stat"><small>موظفو الفريق</small><strong>4</strong><em>فريق البداية</em></div>
   <div class="stat"><small>المهام المسجلة</small><strong id="statTasks">0</strong><em>محفوظة بهذا المتصفح</em></div>
   <div class="stat"><small>بانتظار موافقتك</small><strong id="statApprovals">0</strong><em>لا إجراء خارجي تلقائي</em></div>
-  <div class="stat"><small>حالة المحرك</small><strong style="font-size:17px;color:var(--amber)">غير موصول</strong><em>واجهة جاهزة للربط</em></div>
+  <div class="stat"><small>حالة المحرك</small><strong id="engineStat" style="font-size:17px;color:var(--amber)">غير متصل</strong><em id="engineHint">أدخل إعدادات الربط</em></div>
  </div>
  <div class="sectionhead"><h3>فريق الإدارة المصغّر</h3><span>4 موظفين متخصصين</span></div>
  <div class="agents" id="agentCards"></div>
  <div class="workspace">
-  <div class="panel taskbox"><h3>أعطِ فريقك مهمة جديدة</h3><textarea id="taskInput" placeholder="مثال: ابحث عن 10 متاجر مفروشات في سوريا قد تحتاج لخدمة تحسين صفحات المنتجات، واجمع وسائل التواصل العامة..."></textarea><div class="row"><select id="assignee"><option value="auto">توزيع تلقائي بواسطة المدير التنفيذي</option><option value="sales">مسؤول المبيعات</option><option value="research">باحث السوق</option><option value="qa">مراقب الجودة</option></select><button class="primary" id="addTask">إضافة إلى قائمة العمل ←</button></div><div class="hint">حالياً يتم تسجيل المهمة وتحديد مسارها داخل لوحة العمل فقط. لا يتم إرسال رسائل أو إجراء عمليات شراء أو تعديل حسابات.</div></div>
+  <div class="panel taskbox"><h3>أعطِ فريقك مهمة جديدة</h3><textarea id="taskInput" placeholder="مثال: ابحث عن 10 متاجر مفروشات في سوريا قد تحتاج لخدمة تحسين صفحات المنتجات، واجمع وسائل التواصل العامة..."></textarea><div class="row"><select id="assignee"><option value="auto">توزيع تلقائي بواسطة المدير التنفيذي</option><option value="sales">مسؤول المبيعات</option><option value="research">باحث السوق</option><option value="qa">مراقب الجودة</option></select><button class="primary" id="addTask">إضافة إلى قائمة العمل ←</button></div><div class="hint" id="taskHint">عند ربط المحرك ستُشغّل المهمة عبر المدير التنفيذي والموظف المختص ومراقب الجودة. لا يتم إرسال رسائل أو إجراء عمليات خارجية.</div></div>
   <div class="panel"><h3>آخر نشاط</h3><div id="activityList"><div class="empty">لا يوجد نشاط بعد. أضف أول مهمة لتبدأ.</div></div></div>
  </div>
 </section>
 <section class="view" id="team"><div class="sectionhead"><h3>أعضاء الفريق</h3><span>الأدوار والصلاحيات</span></div><div class="agents" id="teamCards"></div><div class="panel" style="margin-top:15px"><h3>طريقة التعاون</h3><p class="sub" style="line-height:2">المدير التنفيذي يستقبل المهمة ويحدد مسارها. الباحث يجمع المعلومات ويذكر مصادرها. مسؤول المبيعات يحوّل الفرص إلى عروض ورسائل مسودة. مراقب الجودة يراجع الدقة والاكتمال. أي تواصل خارجي أو نشر أو دفع يبقى متوقفاً حتى موافقة المالك.</p></div></section>
 <section class="view" id="tasks"><div class="sectionhead"><h3>قائمة المهام</h3><span>سجل محلي</span></div><div class="panel" id="allTasks"><div class="empty">لا توجد مهام حتى الآن.</div></div></section>
 <section class="view" id="approvals"><div class="sectionhead"><h3>مركز الموافقات</h3><span>لا تنفيذ خارجي دون إذنك</span></div><div class="panel"><div class="empty">لا توجد موافقات معلّقة. عند ربط الوكلاء، ستظهر هنا مسودات الرسائل وقرارات النشر والإجراءات التي تحتاج موافقتك.</div></div></section>
-<section class="view" id="settings"><div class="sectionhead"><h3>إعدادات الربط</h3><span>المرحلة التالية</span></div><div class="panel"><h3>محرك الذكاء الاصطناعي</h3><p class="sub" style="line-height:2">لم يتم وضع أي مفاتيح API داخل هذه الصفحة. الربط الصحيح سيكون عبر Cloudflare Worker مع تخزين الأسرار في Secrets، وليس داخل المتصفح.</p><div class="approval"><b>المطلوب للانتقال من الواجهة إلى وكلاء حقيقيين</b><p>1. عنوان Worker آمن وواجهات API محددة.<br>2. مزود نموذج AI ومفتاح محفوظ كـ Secret.<br>3. ذاكرة مهام وسجلات على الخادم.<br>4. أدوات بحث/بريد بصلاحيات محدودة وموافقة بشرية.</p></div><p class="hint">لا تضع مفتاحاً سرياً أو كلمة مرور في هذه الصفحة.</p></div></section>
+<section class="view" id="settings"><div class="sectionhead"><h3>إعدادات الربط</h3><span>اتصال آمن بمحرك الشركة</span></div>
+<div class="panel"><h3>ربط Cloudflare Worker</h3><p class="sub" style="line-height:2">أنشأنا محركاً منفصلاً عن Worker متجر KUNZITA/Noon حتى لا نلمس مفاتيح المتجر أو وظائفه. أدخل رابط Worker الجديد ومفتاح الشركة الذي ستنشئه كـ Secret في Cloudflare.</p>
+<label for="workerUrl" class="hint">رابط Worker الجديد</label><input id="workerUrl" type="url" placeholder="https://malham-company-os.workers.dev" style="width:100%;margin:7px 0 14px;padding:12px;border-radius:10px;background:#0a1220;border:1px solid #2b3b52;color:white">
+<label for="apiKey" class="hint">مفتاح تشغيل الشركة (لا تشاركه مع أحد)</label><input id="apiKey" type="password" autocomplete="off" placeholder="الصق المفتاح الذي أنشأته في Cloudflare" style="width:100%;margin:7px 0 14px;padding:12px;border-radius:10px;background:#0a1220;border:1px solid #2b3b52;color:white">
+<div class="row"><button class="primary" id="saveConnection">حفظ الاتصال</button><button class="secondary" id="testConnection">اختبار الاتصال</button><span id="connectionFeedback" class="hint">المفتاح يبقى في جلسة المتصفح فقط.</span></div>
+<div class="approval"><b>حالة الأمان والبنية</b><p>• لا يتم وضع مفاتيح API داخل ملفات الموقع.<br>• مفتاح الشركة يُحفظ مؤقتاً في جلسة المتصفح فقط.<br>• المهام تُخزّن في Cloudflare KV.<br>• كل مهمة تمر على المدير التنفيذي ثم الموظف المختص ثم مراقب الجودة.<br>• لا يوجد بحث ويب مباشر أو إرسال بريد في هذه المرحلة.</p></div></div></section>
 <div class="foot">مكتب ملهم · نسخة تأسيسية · صلاحية القرار النهائي للمالك دائماً</div>
 </main></div><div class="toast" id="toast"></div>
 <script>
@@ -57,6 +62,9 @@ const agents=[
 ];
 let tasks=JSON.parse(localStorage.getItem("malham_company_tasks")||"[]");
 let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
+let workerUrl=localStorage.getItem("malham_company_worker_url")||"";
+let apiKey=sessionStorage.getItem("malham_company_api_key")||"";
+let connected=false;
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
 function agentMarkup(a){return '<article class="agent"><div class="agenttop"><div class="agenticon">'+a.icon+'</div><span class="pill off">واجهة جاهزة</span></div><h4>'+a.name+'</h4><p><b style="color:#c7d7e9">'+a.role+'</b><br>'+a.desc+'</p></article>'}
@@ -64,16 +72,51 @@ $("agentCards").innerHTML=agents.map(agentMarkup).join("");$("teamCards").innerH
 function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
  $("statTasks").textContent=tasks.length;$("statApprovals").textContent="0";
- $("allTasks").innerHTML=tasks.length?tasks.slice().reverse().map(t=>'<div class="task"><span class="tag">'+t.status+'</span><b>'+esc(t.text)+'</b><small>المسؤول: '+t.agent+' · '+t.date+'</small></div>').join(""):'<div class="empty">لا توجد مهام حتى الآن.</div>';
+ $("allTasks").innerHTML=tasks.length?tasks.slice().reverse().map(t=>'<div class="task"><span class="tag">'+esc(t.status)+'</span><b>'+esc(t.text)+'</b><small>المسؤول: '+esc(t.agent)+' · '+esc(t.date)+'</small>'+(t.result?'<p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.9;margin-top:12px">'+esc(t.result)+'</p>':'')+(t.review?'<div class="approval"><b>مراجعة الجودة</b><p style="white-space:pre-wrap">'+esc(t.review)+'</p></div>':'')+'</div>').join(""):'<div class="empty">لا توجد مهام حتى الآن.</div>';
  $("activityList").innerHTML=activity.length?activity.slice(0,5).map(a=>'<div class="activity"><span class="dot"></span>'+esc(a)+'</div>').join(""):'<div class="empty">لا يوجد نشاط بعد. أضف أول مهمة لتبدأ.</div>';
 }
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",2800)}
-$("addTask").addEventListener("click",()=>{
+async function callApi(path,options={}) {
+ const base=workerUrl.replace(/\/$/,"");
+ const res=await fetch(base+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey,...(options.headers||{})}});
+ const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"فشل الاتصال");return data;
+}
+function updateConnection(ok,msg){
+ connected=ok;$("connectionStatus").textContent=ok?"● محرك الشركة متصل":"● المحرك غير متصل";
+ $("connectionStatus").style.borderColor=ok?"#286b54":"#735b35";
+ $("engineStat").textContent=ok?"متصل":"غير متصل";$("engineStat").style.color=ok?"var(--green)":"var(--amber)";
+ $("engineHint").textContent=msg|| (ok?"Workers AI + KV جاهزان":"أدخل إعدادات الربط");
+}
+$("workerUrl").value=workerUrl;
+$("saveConnection").addEventListener("click",()=>{
+ workerUrl=$("workerUrl").value.trim().replace(/\/$/,"");apiKey=$("apiKey").value.trim();
+ if(!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(workerUrl)){toast("أدخل رابط Cloudflare Worker صحيحاً.");return}
+ if(apiKey.length<20){toast("أدخل مفتاح الشركة الصحيح.");return}
+ localStorage.setItem("malham_company_worker_url",workerUrl);sessionStorage.setItem("malham_company_api_key",apiKey);
+ $("connectionFeedback").textContent="تم حفظ الرابط والمفتاح لهذه الجلسة.";toast("تم حفظ إعدادات الاتصال.");
+});
+$("testConnection").addEventListener("click",async()=>{
+ workerUrl=$("workerUrl").value.trim().replace(/\/$/,"");apiKey=$("apiKey").value.trim()||apiKey;
+ if(!workerUrl||!apiKey){toast("أدخل رابط Worker ومفتاح الشركة أولاً.");return}
+ try{
+  const health=await fetch(workerUrl+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى Worker");
+  const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Worker يعمل لكن ربط Workers AI أو KV ناقص.");
+  const check=await fetch(workerUrl+"/api/tasks",{headers:{"Authorization":"Bearer "+apiKey}});const data=await check.json();
+  if(!check.ok||!data.ok)throw new Error(data.error||"مفتاح الشركة غير صحيح");
+  updateConnection(true,"Workers AI وKV يعملان");tasks=data.tasks||[];render();toast("الاتصال ناجح. المحرك جاهز لاستقبال المهام.");
+ }catch(e){updateConnection(false,e.message);toast(e.message)}
+});
+$("addTask").addEventListener("click",async()=>{
  const value=$("taskInput").value.trim();if(!value){toast("اكتب وصف المهمة أولاً.");return}
- let key=$("assignee").value;let who=key==="auto"?"المدير التنفيذي (توزيع مبدئي)":agents.find(a=>a.key===key)?.name||"المدير التنفيذي";
- tasks.push({id:Date.now(),text:value,agent:who,status:"مسجلة — بانتظار تشغيل المحرك",date:new Date().toLocaleString("ar")});
- activity.unshift("تم تسجيل مهمة جديدة وتوجيهها مبدئياً إلى "+who+".");
- save();render();$("taskInput").value="";toast("تم حفظ المهمة في قائمة العمل.");
+ if(!connected){toast("اختبر الاتصال بالمحرك أولاً من الإعدادات.");return}
+ const assignee=$("assignee").value==="auto"?"research":$("assignee").value;
+ $("addTask").disabled=true;$("addTask").textContent="جارٍ تشغيل الفريق...";
+ try{
+  const data=await callApi("/api/task",{method:"POST",body:JSON.stringify({task:value,assignee})});
+  const t=data.task;tasks.push({id:t.id,text:t.task,agent:"فريق الشركة",status:"مكتملة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
+  activity.unshift("أنجز الفريق مهمة: "+value.slice(0,90));save();render();$("taskInput").value="";toast("اكتمل تحليل الفريق. افتح قائمة المهام لعرض النتيجة.");
+ }catch(e){toast(e.message)}
+ finally{$("addTask").disabled=false;$("addTask").textContent="إضافة إلى قائمة العمل ←"}
 });
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
@@ -81,5 +124,6 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
  const titles={overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
 }));
 render();
+if(workerUrl && apiKey){$("apiKey").value=apiKey;}
 </script>
 </body></html>
