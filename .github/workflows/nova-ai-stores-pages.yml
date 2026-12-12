@@ -6,6 +6,11 @@ on:
     paths:
       - 'nova-ai-stores/**'
       - 'skills/**'
+      - 'company-os.html'
+      - 'company-os-worker.js'
+      - 'COMPANY-OS-*.md'
+      - 'design-system/company-os/**'
+      - 'nova-ai-stores/public/company-os.html'
       - '.github/workflows/nova-ai-stores-pages.yml'
   workflow_dispatch:
 
@@ -39,6 +44,21 @@ jobs:
           mkdir -p nova-ai-stores/dist/skills/assets
           cp skills/index.html skills/profile.b64 nova-ai-stores/dist/skills/
           cp -R skills/assets/. nova-ai-stores/dist/skills/assets/
+      - name: Validate standalone Company OS JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('nova-ai-stores/public/company-os.html', 'utf8');
+          const start = html.indexOf('<script>');
+          const end = html.indexOf('</script>', start + 8);
+          if (start < 0 || end < 0) throw new Error('No inline JavaScript block found in company-os.html');
+          new vm.Script(html.slice(start + 8, end), { filename: 'company-os.html#script' });
+          for (const id of ['workerUrl','apiKey','saveConnection','testConnection','addTask']) {
+            if (!html.includes('id="' + id + '"')) throw new Error('Missing required Company OS control: ' + id);
+          }
+          console.log('Validated the Company OS inline JavaScript and connection controls.');
+          NODE
       - name: Validate standalone Noon operator JavaScript
         run: |
           node <<'NODE'
