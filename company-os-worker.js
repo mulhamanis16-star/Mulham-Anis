@@ -17,8 +17,9 @@ function json(data, status, headers) {
 }
 function authorized(req, env) {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  return !!env.COMPANY_API_KEY && token.length === env.COMPANY_API_KEY.length &&
-    [...token].reduce((n,c,i)=>n+(c.charCodeAt(0)^env.COMPANY_API_KEY.charCodeAt(i)),0) === 0;
+  if (!env.COMPANY_API_KEY || token.length !== env.COMPANY_API_KEY.length) return false;
+  let diff = 0; for (let i=0; i<token.length; i++) diff |= token.charCodeAt(i) ^ env.COMPANY_API_KEY.charCodeAt(i);
+  return diff === 0;
 }
 function cleanText(v, max=5000) {
   return typeof v === "string" ? v.trim().slice(0,max) : "";
