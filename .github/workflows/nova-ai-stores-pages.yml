@@ -44,6 +44,8 @@ jobs:
           mkdir -p nova-ai-stores/dist/skills/assets
           cp skills/index.html skills/profile.b64 nova-ai-stores/dist/skills/
           cp -R skills/assets/. nova-ai-stores/dist/skills/assets/
+      - name: Validate Company OS Worker JavaScript
+        run: node --check company-os-worker.js
       - name: Validate standalone Company OS JavaScript
         run: |
           node <<'NODE'
