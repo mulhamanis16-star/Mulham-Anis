@@ -131,7 +131,7 @@ const agents=[
 ];
 let tasks=JSON.parse(localStorage.getItem("malham_company_tasks")||"[]");
 let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
-let workerUrl=localStorage.getItem("malham_company_worker_url")||"";
+const 
 let authToken=localStorage.getItem("malham_company_session")||"";
 let connected=false;
 const $=id=>document.getElementById(id);
@@ -146,7 +146,7 @@ function render(){
 }
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",2800)}
 async function callApi(path,options={}) {
- const base=workerUrl.replace(/\/$/,"");
+ const base=String(workerUrl||"https://malham-company-os.mulhamanis16.workers.dev").replace(/\/+$/,"");
  if(!authToken)throw new Error("سجّل الدخول بحساب المالك أولاً.");
  const res=await fetch(base+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken,...(options.headers||{})}});
  const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"فشل الاتصال");return data;
@@ -161,11 +161,11 @@ workerUrl="https://malham-company-os.mulhamanis16.workers.dev";
 function setOwnerStatus(message){const el=$("ownerAuthStatus");if(el)el.textContent=message;}
 async function connectOwner(){
  if(!authToken){setOwnerStatus("سجّل الدخول بحساب Google المالك.");updateConnection(false,"بانتظار تسجيل الدخول");return;}
- try{const health=await fetch(workerUrl+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();updateConnection(true,"تم التحقق من حساب المالك وWorkers AI وKV");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
+ try{const base=String(workerUrl||"https://malham-company-os.mulhamanis16.workers.dev").replace(/\/+$/,"");const health=await fetch(base+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();updateConnection(true,"تم التحقق من حساب المالك وWorkers AI وKV");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
  catch(e){updateConnection(false,e.message);setOwnerStatus(e.message);if(/جلسة|انتهت|مصرح/i.test(e.message)){authToken="";localStorage.removeItem("malham_company_session");}}
 }
 async function handleGoogleCredential(response){
- try{setOwnerStatus("جارٍ التحقق من حساب Google...");const res=await fetch(workerUrl+"/api/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:response.credential})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"تعذر تسجيل الدخول.");authToken=data.token;localStorage.setItem("malham_company_session",authToken);await connectOwner();}
+ try{setOwnerStatus("جارٍ التحقق من حساب Google...");const base=String(workerUrl||"https://malham-company-os.mulhamanis16.workers.dev").replace(/\/+$/,"");const res=await fetch(base+"/api/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:response.credential})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"تعذر تسجيل الدخول.");authToken=data.token;localStorage.setItem("malham_company_session",authToken);await connectOwner();}
  catch(e){authToken="";localStorage.removeItem("malham_company_session");setOwnerStatus(e.message);toast(e.message);}
 }
 function initGoogleSignIn(){if(!window.google?.accounts?.id){setTimeout(initGoogleSignIn,400);return;}google.accounts.id.initialize({client_id:"25753740004-v649tq1d1q4tq6oqput5mn21rg9j8svr.apps.googleusercontent.com",callback:handleGoogleCredential,auto_select:true});const target=$("googleSignInButton");if(target)google.accounts.id.renderButton(target,{theme:"filled_black",size:"large",shape:"pill",text:"signin_with",locale:"ar"});}
