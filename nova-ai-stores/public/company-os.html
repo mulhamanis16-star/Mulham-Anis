@@ -671,12 +671,20 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
  const panoramaTexture=new THREE.TextureLoader().load(panoramaUrl);
  panoramaTexture.colorSpace=THREE.SRGBColorSpace;
  panoramaTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const panoramaMaterial=new THREE.MeshBasicMaterial({map:panoramaTexture,side:THREE.DoubleSide});
- const rearView=new THREE.Mesh(new THREE.PlaneGeometry(29.5,2.55),panoramaMaterial);
+ // Crop the 16:9 photo to each long window instead of stretching it.
+ const rearTexture=panoramaTexture.clone();
+ rearTexture.repeat.set(1,(16/9)/(29.5/2.55));
+ rearTexture.offset.set(0,.40);rearTexture.needsUpdate=true;
+ const sideTexture=panoramaTexture.clone();
+ sideTexture.repeat.set(1,(16/9)/(22/2.05));
+ sideTexture.offset.set(0,.40);sideTexture.needsUpdate=true;
+ const rearMaterial=new THREE.MeshBasicMaterial({map:rearTexture,side:THREE.DoubleSide});
+ const sideMaterial=new THREE.MeshBasicMaterial({map:sideTexture,side:THREE.DoubleSide});
+ const rearView=new THREE.Mesh(new THREE.PlaneGeometry(29.5,2.55),rearMaterial);
  rearView.position.set(0,1.72,-11.16);scene.add(rearView);
- const leftView=new THREE.Mesh(new THREE.PlaneGeometry(22,2.05),panoramaMaterial);
+ const leftView=new THREE.Mesh(new THREE.PlaneGeometry(22,2.05),sideMaterial);
  leftView.position.set(-15.04,2.02,0);leftView.rotation.y=Math.PI/2;scene.add(leftView);
- const rightView=new THREE.Mesh(new THREE.PlaneGeometry(22,2.05),panoramaMaterial);
+ const rightView=new THREE.Mesh(new THREE.PlaneGeometry(22,2.05),sideMaterial);
  rightView.position.set(15.04,2.02,0);rightView.rotation.y=-Math.PI/2;scene.add(rightView);
  // A warm daylight wash makes the outdoor view feel connected to the office.
  const windowGlow=new THREE.PointLight(0xffdba8,24,28,2);
@@ -1007,7 +1015,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
    const breath=model.userData.breathing;
    if(breath){
     const pulse=Math.sin(motionTime*1.35+breath.phase);
-    breath.chest.scale.y=.88+(.01*pulse);
+    breath.chest.scale.y=1+(.008*pulse);
     breath.head.position.y=breath.headBase+.006*pulse;
    }
   });
