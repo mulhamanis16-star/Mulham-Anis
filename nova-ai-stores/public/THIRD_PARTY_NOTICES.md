@@ -49,3 +49,21 @@ The office uses the following static furniture GLB models from Mint's free model
 Mint identifies these models as CC0 1.0 Universal public-domain assets, available for commercial use and redistribution without attribution:
 https://creativecommons.org/publicdomain/zero/1.0/
 https://mint.gg/free-3d-models-no-sign-up
+
+
+## 3DAssets.dev — Downtown Office Interiors
+
+The office environment uses real-scale modular GLB assets from the Downtown Office Interiors pack, including:
+- Open-Plan Office Floor Plate: https://3dassets.dev/assets/downtown-office-interiors-open-plan-floo-fc7431a0-starter-scene
+- Glazed Boardroom: https://3dassets.dev/assets/downtown-office-interiors-glazed-boardroom-5c7c7a97
+- Executive desk: https://3dassets.dev/assets/downtown-office-interiors-desk-executive-6ef42aca
+- Executive chair, work desks, task chair, monitor, and bookcase from the same pack.
+
+The pack and its models are released under CC0 1.0 Universal, with no attribution required. The provider's pack manifest identifies its assets as AI-generated using Claude Fable 5.1:
+https://3dassets.dev/packs/downtown-office-interiors
+https://3dassets.dev/skill.md
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Additional reception counter:
+https://3dassets.dev/assets/office-lobby-and-facilities-reception-desk-curved-83bd6cd6
+Also released under CC0 1.0 Universal.
