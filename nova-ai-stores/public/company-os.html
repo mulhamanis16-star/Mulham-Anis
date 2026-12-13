@@ -143,14 +143,14 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 .office-selection{margin-top:16px;display:grid;grid-template-columns:1fr auto;gap:15px;align-items:center;padding:17px 20px;border:1px solid #b58b5555;border-radius:16px;background:linear-gradient(100deg,#201a13,#151820)}
 .office-selection strong{display:block;color:#ffe8c2;font-size:15px;margin-bottom:5px}
 .office-selection p{margin:0;color:#b9ad9e;font-size:12px;line-height:1.7}
-.office-selection button{white-space:nowrap}
+.office-selection-actions{display:flex;gap:8px;align-items:center;justify-content:flex-start;flex-wrap:wrap}.office-selection-actions button{white-space:nowrap}.office-selection button{white-space:nowrap}
 .office-bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
 .office-mini{padding:16px;border:1px solid #a77d4938;border-radius:16px;background:#151820}
 .office-mini b{display:block;color:#f1ddbc;margin-bottom:7px}
 .office-mini p{margin:0;color:#b9ad9e;font-size:12px;line-height:1.8}
 @media(min-width:1800px){.office-floor{min-height:820px;padding:42px}.office-zones{min-height:740px;gap:24px}.office-desk{min-height:205px;padding:18px}.desk-monitor{transform:scale(1.2);margin-bottom:14px}.desk-person{width:55px;height:55px;font-size:25px}.office-desk b{font-size:15px}.office-desk small{font-size:12px}.office-room{padding:20px}.office-room-label{font-size:14px}.office-ceo-desk{height:120px}.meeting-table{height:125px}}
 @media(max-width:900px){.office-zones{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;min-height:auto}.office-ceo{grid-column:1;grid-row:1;min-height:230px}.office-meeting{grid-column:2;grid-row:1;min-height:230px}.office-lounge{grid-column:1;grid-row:2;min-height:170px}.office-team{grid-column:1 / span 2;grid-row:3}.office-desks{grid-template-columns:repeat(2,minmax(0,1fr))}.office-floor{min-height:0}.office-bottom{grid-template-columns:1fr}}
-@media(max-width:560px){.office-welcome{align-items:flex-start;flex-direction:column}.office-live{white-space:normal}.office-floor{padding:13px;border-radius:17px}.office-zones{display:flex;flex-direction:column;gap:12px}.office-room{min-height:0}.office-ceo,.office-meeting,.office-lounge{min-height:170px}.office-ceo-desk{margin:18px auto 10px;height:65px}.meeting-table{height:65px;margin-top:12px}.lounge-sofa{margin-top:12px}.office-desks{gap:9px}.office-desk{min-height:145px;padding:9px 5px}.desk-monitor{transform:scale(.85);margin-bottom:2px}.desk-person{width:36px;height:36px}.office-selection{grid-template-columns:1fr}.office-selection button{width:100%}}
+@media(max-width:560px){.office-welcome{align-items:flex-start;flex-direction:column}.office-live{white-space:normal}.office-floor{padding:13px;border-radius:17px}.office-zones{display:flex;flex-direction:column;gap:12px}.office-room{min-height:0}.office-ceo,.office-meeting,.office-lounge{min-height:170px}.office-ceo-desk{margin:18px auto 10px;height:65px}.meeting-table{height:65px;margin-top:12px}.lounge-sofa{margin-top:12px}.office-desks{gap:9px}.office-desk{min-height:145px;padding:9px 5px}.desk-monitor{transform:scale(.85);margin-bottom:2px}.desk-person{width:36px;height:36px}.office-selection{grid-template-columns:1fr}.office-selection button{width:100%}.office-selection-actions{flex-direction:column;align-items:stretch}}
 
 
 /* Interactive 3D headquarters */
@@ -224,7 +224,7 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
   <div class="office-3d-label-layer" id="office3DLabels"></div>
   <div class="office-3d-status" id="office3DStatus"><span class="office-loader"></span> جارٍ تجهيز المكتب ثلاثي الأبعاد...</div>
  </div>
- <div class="office-selection" id="officeSelection"><div><strong>ما حدا مختار حالياً</strong><p>اضغط على أي مكتب لتشوف اسم الموظف وتخصصه وتكلفه بمهمة.</p></div><button class="primary" id="officeAssign" type="button" disabled>تكليف الموظف</button></div>
+ <div class="office-selection" id="officeSelection"><div><strong>ما حدا مختار حالياً</strong><p>اضغط على أي مكتب لتشوف اسم الموظف وتخصصه، ثم اختر طريقة التكليف.</p></div><div class="office-selection-actions"><button class="primary" id="officeAssign" type="button" disabled>تكليف بمهمة ذكاء اصطناعي</button><button class="secondary" id="officeBrowserAssign" type="button" disabled>تشغيل على المتصفح الحي</button></div></div>
  <div class="office-bottom"><div class="office-mini"><b>مكتب المالك — ملهم</b><p>أنت صاحب القرار النهائي. كل المهام والنتائج والموافقات تمر من خلالك، وما في تنفيذ لإجراء خارجي حساس بدون موافقتك.</p></div><div class="office-mini"><b>غرفة العمليات</b><p>من هنا بتتابع سجل المهام، شاشة المتصفح الحي، مكتبة الشركة، وإعدادات الاتصال بالمحرك.</p></div></div>
 </section>
 <section class="view active" id="overview">
@@ -323,6 +323,7 @@ function selectOfficeAgent(id){
  panel.querySelector("strong").textContent=selectedOfficeAgent.person+" — "+selectedOfficeAgent.name;
  panel.querySelector("p").textContent=selectedOfficeAgent.desc+" اضغط «تكليف الموظف» لتنتقل مباشرة إلى إعداد المهمة.";
  $("officeAssign").disabled=false;
+ $("officeBrowserAssign").disabled=false;
  if(window.__MALHAM_OFFICE_SELECT__)window.__MALHAM_OFFICE_SELECT__(id);
 }
 function agentMarkup(a){return '<article class="agent agent-card agent-'+a.id+'"><div class="agenttop"><div class="agenticon"><span class="agentinitial">'+(a.person||a.name).slice(0,1)+'</span><span class="agent-symbol">'+a.icon+'</span></div><span class="pill off">جاهز للعمل</span></div><div class="agent-identity"><h4>'+(a.person||a.name)+'</h4><span class="agent-title">'+a.name+'</span></div><p class="agent-desc">'+a.desc+'</p><div class="agent-footer"><span>'+a.role+'</span><span class="agent-online-dot"></span></div></article>'}
@@ -564,6 +565,17 @@ $("officeAssign").addEventListener("click",()=>{
  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="overview"));
  $("pageTitle").textContent="تكليف "+selectedOfficeAgent.person;
  $("taskInput").focus();$("taskInput").scrollIntoView({behavior:"smooth",block:"center"});
+});
+$("officeBrowserAssign").addEventListener("click",()=>{
+ if(!selectedOfficeAgent)return;
+ const browserAgent=selectedOfficeAgent.id==="ceo"?"operations":selectedOfficeAgent.id;
+ $("browserAgent").value=browserAgent;
+ document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.view==="browser"));
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="browser"));
+ $("pageTitle").textContent="تشغيل "+selectedOfficeAgent.person+" على المتصفح الحي";
+ $("browserTask").focus();$("browserTask").scrollIntoView({behavior:"smooth",block:"center"});
+ if(selectedOfficeAgent.id==="ceo")toast("آدم يوجّه التنفيذ عبر يزن مدير العمليات على المتصفح الحي.");
+ else if(!browserSessionId)toast("افتح موقع العمل أولاً من أعلى شاشة الموظفين، ثم اكتب التكليف.");
 });
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
