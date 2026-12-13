@@ -56,7 +56,7 @@ jobs:
           const end = html.indexOf('</script>', start + 8);
           if (start < 0 || end < 0) throw new Error('No inline JavaScript block found in company-os.html');
           new vm.Script(html.slice(start + 8, end), { filename: 'company-os.html#script' });
-          for (const id of ['workerUrl','apiKey','saveConnection','testConnection','addTask']) {
+          for (const id of ['googleSignInButton','ownerAuthStatus','testConnection','logoutGoogle','connectionFeedback']) {
             if (!html.includes('id="' + id + '"')) throw new Error('Missing required Company OS control: ' + id);
           }
           console.log('Validated the Company OS inline JavaScript and connection controls.');
