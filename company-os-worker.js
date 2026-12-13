@@ -232,6 +232,28 @@ export default {
            }
            break;
          }
+         // Deterministic safe-fill path for explicit text-entry requests.
+         const fillMatch = task.match(/(?:fill(?:\\s+it)?\\s+with|type|enter|اكتب(?:\\s+في\\s+الحقل)?|املأ(?:\\s+الحقل)?|عبّئ(?:\\s+الحقل)?|عبئ(?:\\s+الحقل)?)\\s*:?\\s*(?:with\\s*)?["“']?([^"”'\\n.]+)["”']?\\s*$/i);
+         if (fillMatch) {
+           const value=cleanText(fillMatch[1],1000);
+           const hintMatch=task.match(/(?:labeled|labelled|named|called|الحقل(?:\\s+المسمى)?|المسمّى)\\s+["“']?([^"”':.]+)["”']?/i);
+           const hint=cleanText(hintMatch?.[1]||"",120).toLowerCase();
+           const candidates=(page.elements||[]).filter(x=>["input","textarea"].includes(x.tag)&&!["password","hidden","file","submit","button","checkbox","radio"].includes(x.type));
+           const matches=hint ? candidates.filter(x=>(String(x.label||"")+" "+String(x.name||"")+" "+String(x.text||"")).toLowerCase().includes(hint)) : candidates;
+           if (!value) { finalMessage="لم أستطع استخراج النص المطلوب تعبئته."; break; }
+           if (matches.length!==1) { finalMessage=matches.length===0 ? "لم أجد حقلاً نصياً يطابق الوصف المطلوب." : "وجدت أكثر من حقل محتمل؛ حدّد اسم الحقل بدقة."; break; }
+           const target=matches[0];
+           const code=`async ({page}) => { const el=page.locator('[data-malham-agent-target="${target.index}"]').first(); if(await el.count()!==1) throw new Error("تغير العنصر على الصفحة"); await el.fill(${JSON.stringify(value)},{timeout:10000}); return {ok:true,value:await el.inputValue().catch(()=>""),url:page.url(),title:await page.title()}; }`;
+           const filled=await browserScript(env,code,{sessionId,targetId:saved.targetId,timeout:25000});
+           const verified=String(filled.result?.value||"")===value;
+           steps.push({agent:agentNamesForBrowser[agentId],action:"تعبئة حقل",target:String(target.label||target.name||"حقل نصي").slice(0,180),detail:verified?"تمت الكتابة والتحقق من القيمة داخل الحقل.":"تم تنفيذ التعبئة لكن تعذر التحقق من القيمة."});
+           completed=verified;
+           finalMessage=verified?"عبّأ الموظف الحقل المحدد وتحقق من النص. لم يضغط إرسال أو أي زر.":"نفّذ الموظف التعبئة لكن لم يتمكن من التحقق من النص.";
+           saved.lastUsedAt=Date.now();
+           await env.COMPANY_DB.put("browser:"+sessionId,JSON.stringify(saved),{expirationTtl:60*60});
+           const live=await env.BROWSER.getLiveView(sessionId,{targetId:saved.targetId,mode:"tab"});
+           return json({ok:true,sessionId,steps,completed,humanNeeded,approval,finalMessage,liveViewUrl:live.devtoolsFrontendUrl},200,headers);
+         }
          const prompt=[
            "أنت الآن تنفّذ مهمة حقيقية داخل متصفح حي. دورك: "+(agentNamesForBrowser[agentId]||agentId)+".",
            "مهمة المالك: "+task,
