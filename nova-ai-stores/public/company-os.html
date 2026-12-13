@@ -864,10 +864,10 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  const avatarClock=new THREE.Clock();
  const furnitureUrls={
   executiveDesk:"https://mint.gg/api/free-models/executive-office-desk",
-  staffDesk:"https://mint.gg/api/free-models/wooden-office-desk",
+  staffDesk:"https://cdn.mint.gg/owned-artifacts/9bb844a2f150c19fcf45c078df15cde55d60129d944eb562985481d6168b0928",
   officeChair:"https://mint.gg/api/free-models/executive-leather-office-chair",
-  monitor:"https://mint.gg/api/free-models/desktop-computer-monitor",
-  bookshelf:"https://mint.gg/api/free-models/black-metal-bookshelf",
+  monitor:"https://cdn.mint.gg/owned-artifacts/0981c70cfd89a275e9318bfcc63f452666b2513064bb9c084036704d7f13adc1",
+  bookshelf:"https://cdn.mint.gg/owned-artifacts/8d285cf96d400bee2737c8490dedbddf211b8f0cbfecb3de5d46c981662bd248",
   sofa:"https://mint.gg/api/free-models/blue-velvet-sofa",
   reception:"https://mint.gg/api/free-models/reception-desk"
  };
@@ -924,7 +924,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
    avatar.updateMatrixWorld(true);
    const fitted=new THREE.Box3().setFromObject(avatar);
    const center=fitted.getCenter(new THREE.Vector3());
-   avatar.position.set(-center.x,-fitted.min.y,1.35-center.z);
+   avatar.position.set(-center.x,-fitted.min.y,1.05-center.z);
    avatar.traverse(object=>{
     if(object.isMesh){object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;}
    });
