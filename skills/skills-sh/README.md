@@ -6,11 +6,12 @@ https://www.skills.sh/
 Skills.sh is an open directory for discovering reusable Agent Skills. It provides search and a leaderboard with All Time, Trending, and Hot views.
 
 ## What is stored here
-This folder is a maintained reference to the directory, not a mirror of the entire website or all indexed skills. The directory's totals and rankings change over time. The figure 1,654,485 was the count visible when this reference was requested; do not treat it as a permanent total.
+This folder is a maintained reference to the directory, not a mirror of the entire website or all indexed skills. The directory's totals and rankings change over time. The figure 1,654,485 was the All Time counter visible when this reference was requested. It represents cumulative installs/leaderboard activity, not the number of unique skill files. It changes over time.
 
 ## Useful official resources
 - Browse: https://www.skills.sh/
 - Documentation: https://www.skills.sh/docs
+- API reference: https://www.skills.sh/docs/api (the All Time leaderboard is paginated; the unfiltered view has a 100,000-row serving window).
 - API reference: https://www.skills.sh/docs/api
 - Open-source Skills CLI: https://github.com/vercel-labs/skills
 
