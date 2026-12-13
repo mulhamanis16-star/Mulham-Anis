@@ -1124,7 +1124,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  const qa=byId.qa;if(qa)createOfficeAgent(qa,-1.1,8.45,0,.43);
  const ceo=byId.ceo;if(ceo)createOfficeAgent(ceo,7.1,5.95,0,.43);
  const selectionRing=new THREE.Mesh(new THREE.RingGeometry(.48,.63,56),new THREE.MeshBasicMaterial({color:0xffd88f,transparent:true,opacity:.86,side:THREE.DoubleSide}));
- selectionRing.rotation.x=-Math.PI/2;selectionRing.position.y=.045;selectionRing.visible=false;scene.add(selectionRing);
+ selectionRing.rotation.x=-Math.PI/2;selectionRing.position.y=-.024;selectionRing.visible=false;scene.add(selectionRing);
  let selectedId=null;
  function selectVisual(id){
   selectedId=id||null;
@@ -1169,7 +1169,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const distance=THREE.MathUtils.clamp(v.length()*factor,controls.minDistance,controls.maxDistance);
   camera.position.copy(controls.target).add(v.normalize().multiplyScalar(distance));controls.update();
  }
- const home=()=>{controls.target.set(0,0,0);camera.up.set(0,1,0);camera.position.copy(initialPosition);controls.update();};
+ const home=()=>{controls.target.set(0,.9,0);camera.up.set(0,1,0);camera.position.copy(initialPosition);controls.update();};
  const top=()=>{controls.target.set(0,0,0);camera.up.set(0,0,-1);camera.position.set(.001,36,.001);controls.update();};
  const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener("click",fn);};
  bind("officeCameraHome",home);bind("officeCameraTop",top);
