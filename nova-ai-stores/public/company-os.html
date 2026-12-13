@@ -211,7 +211,7 @@ async function handleGoogleCredential(response){
 }
 function initGoogleSignIn(){
  const target=$("googleSignInButton");
- if(!target||googleInitialized)return;
+ if(!target)return;
  if(!window.google?.accounts?.id){
   googleInitAttempts++;
   if(googleInitAttempts===1)setOwnerStatus("جار تحميل خدمة تسجيل Google...");
@@ -220,15 +220,16 @@ function initGoogleSignIn(){
   return;
  }
  try{
-  google.accounts.id.initialize({
-   client_id:"25753740004-v649tq1d1q4tq6oqput5mn21rg9j8svr.apps.googleusercontent.com",
-   callback:handleGoogleCredential,
-   auto_select:false,
-   error_callback:(error)=>setOwnerStatus("تعذر فتح نافذة Google: "+(error&&error.type?error.type:"قد تكون النافذة المنبثقة محظورة")+". اسمح بالنوافذ المنبثقة لهذا الموقع.")
-  });
+  if(!googleInitialized){
+   google.accounts.id.initialize({
+    client_id:"25753740004-v649tq1d1q4tq6oqput5mn21rg9j8svr.apps.googleusercontent.com",
+    callback:handleGoogleCredential,
+    auto_select:false
+   });
+   googleInitialized=true;
+  }
   target.innerHTML="";
   google.accounts.id.renderButton(target,{theme:"filled_black",size:"large",shape:"pill",text:"signin_with",locale:"ar"});
-  googleInitialized=true;
   setOwnerStatus("اضغط زر «تسجيل الدخول باستخدام Google» للمتابعة.");
  }catch(e){setOwnerStatus("تعذر تجهيز زر Google: "+e.message);}
 }
