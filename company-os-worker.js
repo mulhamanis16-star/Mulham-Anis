@@ -156,7 +156,7 @@ export default {
      let body; try { body=await request.json(); } catch { return json({ok:false,error:"بيانات الدخول غير صالحة."},400,headers); }
      const credential=cleanText(body?.credential,10000); if(!credential)return json({ok:false,error:"لم يصل رمز Google."},400,headers);
      try { const vr=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(credential)); if(!vr.ok)return json({ok:false,error:"تعذر التحقق من رمز Google."},401,headers); const c=await vr.json();
-       if(c.aud!==env.GOOGLE_CLIENT_ID||c.email!=="mulhamanis16@gmail.com"||c.email_verified!=="true"||(c.iss!=="accounts.google.com"&&c.iss!=="https://accounts.google.com")||Number(c.exp)*1000<=Date.now())return json({ok:false,error:"هذا الحساب غير مخوّل."},403,headers);
+       if(c.aud!==env.GOOGLE_CLIENT_ID)return json({ok:false,error:"معرّف Google في إعدادات المحرك لا يطابق معرّف زر الدخول. يلزم توحيد GOOGLE_CLIENT_ID."},401,headers); if(String(c.email||"").toLowerCase()!=="mulhamanis16@gmail.com")return json({ok:false,error:"دخلت بحساب Google غير المعتمد للمالك."},403,headers); if(c.email_verified!=="true")return json({ok:false,error:"Google لم يؤكد البريد الإلكتروني لهذا الحساب."},403,headers); if((c.iss!=="accounts.google.com"&&c.iss!=="https://accounts.google.com")||Number(c.exp)*1000<=Date.now())return json({ok:false,error:"رمز Google منتهي أو غير صالح. أعد محاولة تسجيل الدخول."},401,headers);
        return json({ok:true,token:await createSession(env),email:c.email},200,headers);
      } catch { return json({ok:false,error:"فشل التحقق من Google."},502,headers); }
    }
