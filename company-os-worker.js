@@ -279,6 +279,7 @@ export default {
      if (!env.BROWSER) return json({ok:false,error:"تشغيل المتصفح الحي غير مربوط بعد."},503,headers);
      let body; try { body=await request.json(); } catch { return json({ok:false,error:"طلب الموافقة غير صالح."},400,headers); }
      const sessionId=cleanText(body?.sessionId,100);
+     if (body?.confirmed !== true) return json({ok:false,error:"تأكيد المالك مطلوب قبل تنفيذ هذه الخطوة."},403,headers);
      const approval=await env.COMPANY_DB.get("browser-pending:"+sessionId,"json");
      if (!approval || approval.blocked) return json({ok:false,error:"لا توجد موافقة قابلة للتنفيذ. الإجراءات المالية والحذف محظورة."},403,headers);
      const saved=await env.COMPANY_DB.get("browser:"+sessionId,"json");
