@@ -20,6 +20,7 @@
   <button class="active" data-view="overview"><span class="ico">◈</span>الرئيسية</button>
   <button data-view="team"><span class="ico">♙</span>فريق العمل</button>
   <button data-view="tasks"><span class="ico">▤</span>المهام</button>
+  <button data-view="library"><span class="ico">▧</span>المكتبة</button>
   <button data-view="approvals"><span class="ico">✓</span>الموافقات</button>
   <button data-view="settings"><span class="ico">⚙</span>الإعدادات</button>
  </nav>
@@ -45,6 +46,21 @@
 <section class="view" id="team"><div class="sectionhead"><h3>أعضاء الفريق</h3><span>الأدوار والصلاحيات</span></div><div class="agents" id="teamCards"></div><div class="panel" style="margin-top:15px"><h3>طريقة التعاون</h3><p class="sub" style="line-height:2">المدير التنفيذي يستقبل المهمة ويحدد مسارها. الباحث يجمع المعلومات ويذكر مصادرها. مسؤول المبيعات يحوّل الفرص إلى عروض ورسائل مسودة. مراقب الجودة يراجع الدقة والاكتمال. أي تواصل خارجي أو نشر أو دفع يبقى متوقفاً حتى موافقة المالك.</p></div></section>
 <section class="view" id="tasks"><div class="sectionhead"><h3>قائمة المهام</h3><span>سجل محلي</span></div><div class="panel" id="allTasks"><div class="empty">لا توجد مهام حتى الآن.</div></div></section>
 <section class="view" id="approvals"><div class="sectionhead"><h3>مركز الموافقات</h3><span>لا تنفيذ خارجي دون إذنك</span></div><div class="panel"><div class="empty">لا توجد موافقات معلّقة. عند ربط الوكلاء، ستظهر هنا مسودات الرسائل وقرارات النشر والإجراءات التي تحتاج موافقتك.</div></div></section>
+<section class="view" id="library">
+ <div class="sectionhead"><h3>مكتبة ملهم الخاصة</h3><span>حفظ دائم عبر Cloudflare KV</span></div>
+ <div class="workspace">
+  <div class="panel taskbox"><h3>حفظ معلومة أو قرار أو مرجع</h3>
+   <input id="libraryTitle" placeholder="عنوان المعلومة" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#0a1220;border:1px solid #2b3b52;color:white">
+   <select id="libraryCategory" style="width:100%;padding:12px;border-radius:10px;background:#0a1220;border:1px solid #2b3b52;color:white"><option>قرار</option><option>معلومة</option><option>مرجع</option><option>فكرة</option><option>ملاحظة</option></select>
+   <textarea id="libraryContent" placeholder="اكتب ما تريد أن يبقى محفوظاً..." style="margin-top:10px"></textarea>
+   <div class="row"><button class="primary" id="saveLibrary">حفظ في المكتبة</button><button class="secondary" id="refreshLibrary">تحديث المكتبة</button></div>
+   <div class="hint">تُحفظ الملاحظات والقرارات هنا على Cloudflare، وتُسترجع من أي جهاز بعد الاتصال بالمحرك.</div>
+  </div>
+  <div class="panel"><h3>المحفوظات الدائمة</h3><div id="libraryList"><div class="empty">اختبر اتصال المحرك لتحميل مكتبتك.</div></div></div>
+ </div>
+ <div class="panel" style="margin-top:14px"><h3>أرشيف المهام</h3><p class="hint">كل مهمة ونتيجتها ومراجعة الجودة محفوظة تلقائياً في قاعدة بيانات الشركة لمدة 90 يوماً.</p><div id="libraryTasks"></div></div>
+ <div class="approval"><b>خصوصية المفاتيح</b><p>مفتاح تشغيل الشركة يبقى Secret داخل Cloudflare. لا نحفظه كنص في المكتبة أو GitHub، ويُستخدم من جلسة المتصفح عند الاتصال فقط.</p></div>
+</section>
 <section class="view" id="settings"><div class="sectionhead"><h3>إعدادات الربط</h3><span>اتصال آمن بمحرك الشركة</span></div>
 <div class="panel"><h3>ربط Cloudflare Worker</h3><p class="sub" style="line-height:2">أنشأنا محركاً منفصلاً عن Worker متجر KUNZITA/Noon حتى لا نلمس مفاتيح المتجر أو وظائفه. أدخل رابط Worker الجديد ومفتاح الشركة الذي ستنشئه كـ Secret في Cloudflare.</p>
 <label for="workerUrl" class="hint">رابط Worker الجديد</label><input id="workerUrl" type="url" placeholder="https://malham-company-os.workers.dev" style="width:100%;margin:7px 0 14px;padding:12px;border-radius:10px;background:#0a1220;border:1px solid #2b3b52;color:white">
@@ -103,9 +119,23 @@ $("testConnection").addEventListener("click",async()=>{
   const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Worker يعمل لكن ربط Workers AI أو KV ناقص.");
   const check=await fetch(workerUrl+"/api/tasks",{headers:{"Authorization":"Bearer "+apiKey}});const data=await check.json();
   if(!check.ok||!data.ok)throw new Error(data.error||"مفتاح الشركة غير صحيح");
-  updateConnection(true,"Workers AI وKV يعملان");tasks=data.tasks||[];render();toast("الاتصال ناجح. المحرك جاهز لاستقبال المهام.");
+  updateConnection(true,"Workers AI وKV يعملان");tasks=data.tasks||[];render();await loadLibrary();toast("الاتصال ناجح. تم تحميل المهام والمكتبة.");
  }catch(e){updateConnection(false,e.message);toast(e.message)}
 });
+async function loadLibrary(){
+ const data=await callApi("/api/library");
+ $("libraryList").innerHTML=data.items.length?data.items.map(x=>'<div class="task"><span class="tag">'+esc(x.category)+'</span><b>'+esc(x.title)+'</b><small>'+new Date(x.createdAt).toLocaleString("ar")+'</small><p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(x.content)+'</p></div>').join(""):'<div class="empty">المكتبة فارغة. احفظ أول معلومة أو قرار.</div>';
+ $("libraryTasks").innerHTML=tasks.length?tasks.slice().reverse().map(t=>'<div class="task"><b>'+esc(t.text)+'</b><small>'+esc(t.date)+' · '+esc(t.agent)+'</small>'+(t.result?'<p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(t.result)+'</p>':'')+'</div>').join(""):'<div class="empty">لا توجد مهام مؤرشفة بعد.</div>';
+}
+$("saveLibrary").addEventListener("click",async()=>{
+ const title=$("libraryTitle").value.trim(),content=$("libraryContent").value.trim(),category=$("libraryCategory").value;
+ if(!title||!content){toast("اكتب عنواناً ومحتوى للحفظ.");return}
+ $("saveLibrary").disabled=true;
+ try{await callApi("/api/library",{method:"POST",body:JSON.stringify({title,content,category})});$("libraryTitle").value="";$("libraryContent").value="";await loadLibrary();toast("تم حفظ المعلومة في مكتبة ملهم.");}
+ catch(e){toast(e.message)}
+ finally{$("saveLibrary").disabled=false}
+});
+$("refreshLibrary").addEventListener("click",async()=>{try{await loadLibrary();toast("تم تحديث المكتبة.");}catch(e){toast(e.message)}});
 $("addTask").addEventListener("click",async()=>{
  const value=$("taskInput").value.trim();if(!value){toast("اكتب وصف المهمة أولاً.");return}
  if(!connected){toast("اختبر الاتصال بالمحرك أولاً من الإعدادات.");return}
@@ -114,14 +144,14 @@ $("addTask").addEventListener("click",async()=>{
  try{
   const data=await callApi("/api/task",{method:"POST",body:JSON.stringify({task:value,assignee})});
   const t=data.task;tasks.push({id:t.id,text:t.task,agent:({sales:"مسؤول المبيعات",research:"باحث السوق",qa:"مراقب الجودة"})[t.assignee]||"الفريق التنفيذي",status:"مكتملة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
-  activity.unshift("أنجز الفريق مهمة: "+value.slice(0,90));save();render();$("taskInput").value="";toast("اكتمل تحليل الفريق. افتح قائمة المهام لعرض النتيجة.");
+  activity.unshift("أنجز الفريق مهمة: "+value.slice(0,90));save();render();$("taskInput").value="";try{await loadLibrary()}catch{}toast("اكتمل تحليل الفريق وحُفظ في أرشيف الشركة.");
  }catch(e){toast(e.message)}
  finally{$("addTask").disabled=false;$("addTask").textContent="إضافة إلى قائمة العمل ←"}
 });
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(b.dataset.view).classList.add("active");
- const titles={overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
+ const titles={overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",library:"مكتبة ملهم",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
 }));
 render();
 if(workerUrl && apiKey){$("apiKey").value=apiKey;}
