@@ -574,7 +574,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  scene.background=null;
  scene.fog=new THREE.Fog(0x171a1c,42,78);
  const camera=new THREE.PerspectiveCamera(39,1,.1,120);
- const initialPosition=new THREE.Vector3(18,30,30);
+ const initialPosition=new THREE.Vector3(16,17,21);
  camera.position.copy(initialPosition);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
@@ -586,35 +586,35 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  renderer.setClearColor(0x000000,0);
  host.appendChild(renderer.domElement);
  const controls=new OrbitControls(camera,renderer.domElement);
- controls.target.set(0,0,0);
+ controls.target.set(0,0.9,0);
  controls.enableDamping=true;
  controls.dampingFactor=.075;
  controls.rotateSpeed=.62;
  controls.zoomSpeed=.82;
  controls.panSpeed=.76;
  controls.screenSpacePanning=true;
- controls.minDistance=10;
- controls.maxDistance=57;
- controls.minPolarAngle=.14;
- controls.maxPolarAngle=1.49;
+ controls.minDistance=7;
+ controls.maxDistance=46;
+ controls.minPolarAngle=.24;
+ controls.maxPolarAngle=1.38;
  controls.mouseButtons.LEFT=THREE.MOUSE.ROTATE;
  controls.mouseButtons.MIDDLE=THREE.MOUSE.DOLLY;
  controls.mouseButtons.RIGHT=THREE.MOUSE.PAN;
  controls.update();
 
- scene.add(new THREE.HemisphereLight(0xffe5c4,0x29323a,2.05));
- const ambient=new THREE.AmbientLight(0xffffff,.48);scene.add(ambient);
- const keyLight=new THREE.DirectionalLight(0xffdfb1,3.05);
+ scene.add(new THREE.HemisphereLight(0xffe8d3,0x313941,1.45));
+ const ambient=new THREE.AmbientLight(0xffffff,.30);scene.add(ambient);
+ const keyLight=new THREE.DirectionalLight(0xffe2c2,2.35);
  keyLight.position.set(-11,24,14);keyLight.castShadow=true;
  keyLight.shadow.mapSize.set(2048,2048);
  keyLight.shadow.camera.left=-21;keyLight.shadow.camera.right=21;
  keyLight.shadow.camera.top=20;keyLight.shadow.camera.bottom=-20;
  keyLight.shadow.normalBias=.035;keyLight.shadow.bias=-.00015;
  scene.add(keyLight);
- const fillLight=new THREE.DirectionalLight(0xb7d2ef,1.15);fillLight.position.set(14,15,-9);scene.add(fillLight);
+ const fillLight=new THREE.DirectionalLight(0xd9e6f2,.72);fillLight.position.set(14,15,-9);scene.add(fillLight);
  // Image-based lighting from a photographed studio environment (CC0 / Poly Haven).
  const studioHDR=new URL("https://cdn.jsdelivr.net/gh/memoriesrohit/avatar-studio@2fd9ec82fbe1613d40ae38aadcca3f410725f740/assets/studio_small_09_1k.hdr").href;
- new RGBELoader().load(studioHDR,texture=>{texture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=texture;scene.environmentIntensity=.62;},undefined,()=>{});
+ new RGBELoader().load(studioHDR,texture=>{texture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=texture;scene.environmentIntensity=.82;},undefined,()=>{});
  function mat(color,roughness=.72,metalness=0,extra={}){return new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});}
  const wood=mat(0x765034,.56),woodLight=mat(0xa47a4d,.62),darkWood=mat(0x382a20,.56);
  const blackMetal=mat(0x20262b,.35,.72),brass=mat(0xb18a51,.33,.72);
@@ -643,7 +643,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  }
  function woodTexture(){
   const c=document.createElement("canvas");c.width=1024;c.height=1024;
-  const g=c.getContext("2d");g.fillStyle="#8b6848";g.fillRect(0,0,1024,1024);
+  const g=c.getContext("2d");g.fillStyle="#765a40";g.fillRect(0,0,1024,1024);
   let seed=8127;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   for(let y=0;y<1024;y+=128){
    g.fillStyle=["#8e6b4b","#987553","#846344","#916c4a"][Math.floor(rnd()*4)];g.fillRect(0,y,1024,127);
@@ -656,11 +656,27 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   }
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,1.7);t.colorSpace=THREE.SRGBColorSpace;return t;
  }
+ function concreteTexture(){
+  const c=document.createElement("canvas");c.width=1024;c.height=1024;
+  const g=c.getContext("2d");g.fillStyle="#777a7c";g.fillRect(0,0,1024,1024);
+  let seed=20261213;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<42000;i++){
+   const x=rnd()*1024,y=rnd()*1024,r=.25+rnd()*1.7;
+   g.fillStyle=rnd()>.5?"rgba(245,242,235,.08)":"rgba(28,34,38,.07)";
+   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+  }
+  for(let i=0;i<85;i++){
+   const x=rnd()*1024,y=rnd()*1024;
+   g.strokeStyle="rgba(38,44,48,.035)";g.lineWidth=1+rnd()*2;
+   g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+25,y+7,x+60,y-5,x+110,y+4);g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,3);t.colorSpace=THREE.SRGBColorSpace;return t;
+ }
  const deskGrain=woodTexture();
  wood.map=deskGrain;wood.map=deskGrain.clone();wood.map.repeat.set(2.4,1.2);wood.needsUpdate=true;
  woodLight.map=deskGrain.clone();woodLight.map.repeat.set(2.4,1.2);woodLight.needsUpdate=true;
  darkWood.map=deskGrain.clone();darkWood.map.repeat.set(2.4,1.2);darkWood.needsUpdate=true;
- const floorMat=new THREE.MeshStandardMaterial({map:woodTexture(),roughness:.78});
+ const floorMat=new THREE.MeshStandardMaterial({map:concreteTexture(),roughness:.62,metalness:.025,color:0xe0ded9});
  const floor=box(scene,30,.38,22,0,-.22,0,floorMat,false,true);floor.receiveShadow=true;
  const subFloor=box(scene,30.5,.18,22.5,0,-.47,0,mat(0x201c19),false,false);
  // outer walls and glazed city-facing windows
@@ -916,15 +932,17 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   try{
    const gltf=await avatarAsset(file);
    const avatar=cloneSkeleton(gltf.scene);
-   avatar.rotation.y=Math.PI; // face the employee toward the desk and monitor
+   avatar.rotation.y=Math.PI+(entry.rotationY||0);
    const rawBounds=new THREE.Box3().setFromObject(avatar);
    const rawSize=rawBounds.getSize(new THREE.Vector3());
-   const targetHeight=agent.id==="ceo"?1.74:1.70;
+   const targetHeight=agent.id==="ceo"?1.72:1.68;
    avatar.scale.setScalar(targetHeight/Math.max(.5,rawSize.y));
    avatar.updateMatrixWorld(true);
+   const hips=avatar.getObjectByName("mixamorigHips");
+   const hipsPosition=hips?hips.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(0,.88,0);
    const fitted=new THREE.Box3().setFromObject(avatar);
    const center=fitted.getCenter(new THREE.Vector3());
-   avatar.position.set(-center.x,-fitted.min.y,1.05-center.z);
+   avatar.position.set(-center.x,entry.sitting?(entry.seatY-hipsPosition.y):-fitted.min.y,-center.z);
    avatar.traverse(object=>{
     if(object.isMesh){object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;}
    });
@@ -933,13 +951,28 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
    entry.avatar=avatar;
    const mixer=new THREE.AnimationMixer(avatar);
    entry.mixer=mixer;
-   const idle=gltf.animations.find(clip=>/idle/i.test(clip.name))||gltf.animations[0];
+   const idle=gltf.animations.find(clip=>/(sit|seated|typing|computer)/i.test(clip.name))||gltf.animations.find(clip=>/idle/i.test(clip.name))||gltf.animations[0];
    if(idle){const action=mixer.clipAction(idle);action.play();}
+   if(entry.sitting)applySeatedPose(avatar);
    window.__MALHAM_3D_AVATARS_READY__=(window.__MALHAM_3D_AVATARS_READY__||0)+1;
   }catch(error){
    console.warn("Employee avatar could not be loaded:",agent.id,error);
    entry.placeholder.visible=true;
   }
+ }
+ function applySeatedPose(avatar){
+  const leftHip=avatar.getObjectByName("mixamorigLeftUpLeg");
+  const rightHip=avatar.getObjectByName("mixamorigRightUpLeg");
+  const leftKnee=avatar.getObjectByName("mixamorigLeftLeg");
+  const rightKnee=avatar.getObjectByName("mixamorigRightLeg");
+  const leftFoot=avatar.getObjectByName("mixamorigLeftFoot");
+  const rightFoot=avatar.getObjectByName("mixamorigRightFoot");
+  if(leftHip)leftHip.rotation.x=1.08;
+  if(rightHip)rightHip.rotation.x=1.08;
+  if(leftKnee)leftKnee.rotation.x=-1.10;
+  if(rightKnee)rightKnee.rotation.x=-1.10;
+  if(leftFoot)leftFoot.rotation.x=.10;
+  if(rightFoot)rightFoot.rotation.x=.10;
  }
  function makeDesk(agent,x,z,isExecutive=false){
   const group=new THREE.Group();group.position.set(x,0,z);group.userData.agentId=agent.id;scene.add(group);
@@ -996,68 +1029,101 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   {id:"qa",name:"مراقب الجودة",person:"هدى"}
  ];
  const byId=Object.fromEntries(agentList.map(a=>[a.id,a]));
- // boardroom table and chairs
- const conference=new THREE.Group();conference.position.set(-.3,0,-6.35);scene.add(conference);
- box(conference,4.25,.2,1.72,0,1.02,0,wood);
- box(conference,3.9,.05,1.45,0,1.14,0,darkWood,false,false);
- for(const sx of [-1,1])for(const sz of [-1,1])box(conference,.14,.94,.14,sx*1.72,.5,sz*.62,darkWood);
- for(let i=-1;i<=1;i++){
-  chair(conference,i*1.55,-1.55,0);
-  chair(conference,i*1.55,1.55,Math.PI);
+ // Real-scale modular office scenes from 3DAssets.dev (CC0 1.0).
+ const officeSceneLoader=new GLTFLoader();
+ const officeAssetCache=new Map();
+ function loadOfficeAsset(url){
+  if(!officeAssetCache.has(url)){
+   officeAssetCache.set(url,officeSceneLoader.loadAsync(url).catch(error=>{
+    officeAssetCache.delete(url);throw error;
+   }));
+  }
+  return officeAssetCache.get(url);
  }
- chair(conference,-2.8,0,Math.PI/2);chair(conference,2.8,0,-Math.PI/2);
- box(conference,.72,.045,.4,0,1.25,-.08,mat(0x202d36,.5));
- for(let i=0;i<3;i++)box(conference,.04,.2,.04,-.2+i*.2,1.36,-.08,brass,false,false);
- plant(-3.9,-8.5,.8);plant(3.45,-8.55,.8);
- // executive desk, bookcase and visitor chairs
- const ceo=byId.ceo||{id:"ceo",name:"المدير التنفيذي",person:"آدم"};
- const ceoDesk=makeDesk(ceo,-10,-5.05,true);
- chair(ceoDesk,-2.45,1.15,0);chair(ceoDesk,2.45,1.15,0);
- // Realistic executive bookshelf with a hideable procedural fallback.
- const shelfAnchor=new THREE.Group();shelfAnchor.position.set(-13.1,0,-7.2);scene.add(shelfAnchor);
- const shelfFallback=new THREE.Group();shelfAnchor.add(shelfFallback);
- box(shelfFallback,1.0,2.0,.62,0,1,0,darkWood);
- for(let i=0;i<4;i++)box(shelfFallback,.86,.045,.56,0,.45+i*.43,0,brass,false,false);
- upgradeFurniture(furnitureUrls.bookshelf,shelfAnchor,shelfFallback,{fitAxis:"y",targetSize:2.05,rotationY:Math.PI/2});
- // Lounge furniture: a real velvet sofa plus a coffee table.
- const lounge=new THREE.Group();lounge.position.set(10.15,0,-5.25);scene.add(lounge);
- const sofaFallback=new THREE.Group();lounge.add(sofaFallback);
- box(sofaFallback,3.8,.58,1.0,0,.42,0,mat(0x343f3b,.93));
- box(sofaFallback,3.8,.88,.34,0,.88,-.36,mat(0x47534b,.92));
- box(sofaFallback,.36,.72,1.0,-1.72,.72,0,mat(0x536052,.9));
- box(sofaFallback,.36,.72,1.0,1.72,.72,0,mat(0x536052,.9));
- for(let i=-1;i<=1;i++)box(sofaFallback,1.02,.16,.76,i*1.1,.78,.02,mat(i===0?0x6a705e:0x58624f,.95));
- upgradeFurniture(furnitureUrls.sofa,lounge,sofaFallback,{fitAxis:"x",targetSize:2.30,rotationY:Math.PI});
- cyl(lounge,.68,.72,.16,0,.67,2.2,blackMetal,32);
- cyl(lounge,.06,.08,.66,0,.32,2.2,blackMetal,18);
- box(lounge,.9,.09,.5,-2.25,.75,1.5,woodLight);
- plant(13.1,-7.1,1.1);
- plant(7.3,-7.8,.9);
- // Reception counter: realistic GLB with procedural fallback.
- const receptionFallback=new THREE.Group();scene.add(receptionFallback);
- box(receptionFallback,5.1,.95,.8,11.8,.52,.2,darkWood);
- box(receptionFallback,5.2,.08,.86,11.8,1.05,.2,brass,false,false);
- const receptionAnchor=new THREE.Group();receptionAnchor.position.set(11.8,0,.2);scene.add(receptionAnchor);
- upgradeFurniture(furnitureUrls.reception,receptionAnchor,receptionFallback,{fitAxis:"x",targetSize:2.3});
- box(scene,.72,.8,.55,10.1,.48,.12,mat(0x1d262b,.38,.3));
- cyl(scene,.17,.18,.46,10.1,1.1,.12,blackMetal,20);
- plant(13.9,2.8,.85);
- // employee desks distributed across the open space
- const layout=[
-  ["strategy",-9.8,1.15],["research",-3.25,1.15],["content",3.25,1.15],["sales",9.8,1.15],
-  ["operations",-6.5,7.0],["analyst",0,7.0],["qa",6.5,7.0]
- ];
+ async function addOfficeScene(url,parent,opts={}){
+  const {position=[0,0,0],scale=1,rotationY=0}=opts;
+  const gltf=await loadOfficeAsset(url);
+  const model=gltf.scene;
+  model.position.set(position[0],position[1],position[2]);
+  model.scale.setScalar(scale);
+  model.rotation.y=rotationY;
+  model.traverse(node=>{
+   if(node.isMesh){
+    node.castShadow=true;node.receiveShadow=true;node.frustumCulled=false;
+    const materials=Array.isArray(node.material)?node.material:[node.material];
+    for(const m of materials)if(m){m.envMapIntensity=1.0;if(m.roughness===undefined)m.roughness=.72;}
+   }
+  });
+  parent.add(model);
+  return model;
+ }
+ const officeAssets={
+  openPlan:"https://cdn.3dassets.dev/assets/17066/v1/model.glb",
+  boardroom:"https://cdn.3dassets.dev/assets/17067/v1/model.glb",
+  executiveDesk:"https://cdn.3dassets.dev/assets/16970/v1/model.glb",
+  executiveChair:"https://cdn.3dassets.dev/assets/16982/v1/model.glb",
+  staffDesk:"https://cdn.3dassets.dev/assets/16964/v1/model.glb",
+  taskChair:"https://cdn.3dassets.dev/assets/16979/v1/model.glb",
+  monitor:"https://cdn.3dassets.dev/assets/17031/v1/model.glb",
+  reception:"https://cdn.3dassets.dev/assets/26133/v1/model.glb",
+  bookcase:"https://cdn.3dassets.dev/assets/17004/v1/model.glb"
+ };
  const agentGroups={};
- for(const item of layout){const a=byId[item[0]];if(a)agentGroups[item[0]]=makeDesk(a,item[1],item[2],false);}
- for(const a of agentList){if(a.id==="ceo")agentGroups.ceo=ceoDesk;}
- // desk-side plants and room details
- plant(-13.5,2.5,.82);plant(13.5,8.7,.9);plant(-13.2,9,.78);
- // wall panels and ceiling-style light strips, visible from high camera
- for(let x=-12;x<=12;x+=6){
-  box(scene,2.4,.1,.18,x,2.9,-10.42,brass,false,false);
+ const officeScale=1.25;
+ const officeRoot=new THREE.Group();
+ officeRoot.scale.setScalar(officeScale);
+ officeRoot.position.set(-3.385,0,-1.438);
+ scene.add(officeRoot);
+ const officeLoadPromises=[];
+ officeLoadPromises.push(addOfficeScene(officeAssets.openPlan,officeRoot,{scale:1}));
+ const boardroomRoot=new THREE.Group();
+ boardroomRoot.scale.setScalar(1.15);
+ boardroomRoot.position.set(6.957,0,-1.354);
+ scene.add(boardroomRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.boardroom,boardroomRoot,{scale:1}));
+ const ceoDeskRoot=new THREE.Group();ceoDeskRoot.position.set(7.1,0,4.8);scene.add(ceoDeskRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.executiveDesk,ceoDeskRoot,{scale:1}));
+ const ceoChairRoot=new THREE.Group();ceoChairRoot.position.set(7.1,0,5.95);scene.add(ceoChairRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.executiveChair,ceoChairRoot,{scale:1}));
+ const ceoMonitorRoot=new THREE.Group();ceoMonitorRoot.position.set(7.1,.735,4.48);scene.add(ceoMonitorRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.monitor,ceoMonitorRoot,{scale:1}));
+ const extraDeskRoot=new THREE.Group();extraDeskRoot.position.set(-1.1,0,7.25);scene.add(extraDeskRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.staffDesk,extraDeskRoot,{scale:1}));
+ const extraChairRoot=new THREE.Group();extraChairRoot.position.set(-1.1,0,8.45);scene.add(extraChairRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.taskChair,extraChairRoot,{scale:1}));
+ const extraMonitorRoot=new THREE.Group();extraMonitorRoot.position.set(-1.1,.735,6.9);scene.add(extraMonitorRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.monitor,extraMonitorRoot,{scale:1}));
+ const receptionRoot=new THREE.Group();receptionRoot.position.set(11.15,0,2.8);scene.add(receptionRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.reception,receptionRoot,{scale:1}));
+ const bookcaseRoot=new THREE.Group();bookcaseRoot.position.set(-10.7,0,-1.7);scene.add(bookcaseRoot);
+ officeLoadPromises.push(addOfficeScene(officeAssets.bookcase,bookcaseRoot,{scale:1,rotationY:Math.PI/2}));
+ function createOfficeAgent(agent,x,z,rotationY=0,seatY=.43){
+  const group=new THREE.Group();group.position.set(x,0,z);group.userData.agentId=agent.id;scene.add(group);
+  const skin=[0xc78f66,0x8e5c45,0xd3a078,0x9f6b4d][Math.abs(agent.id.length)%4];
+  const shirt=[0x3e5960,0x4b5148,0x62504a,0x344c56][Math.abs(agent.id.charCodeAt(0))%4];
+  const placeholder=human(group,skin,shirt,0x242321,agent.id,agent.id==="ceo");
+  placeholder.position.set(0,0,0);
+  const entry={placeholder,avatar:null,mixer:null,sitting:true,seatY,rotationY};
+  employeeModels.push(entry);addRealAvatar(agent,group,entry);
+  const hit=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,1.6,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));
+  hit.position.y=.9;hit.userData.agentId=agent.id;group.add(hit);
+  labels.push({agent,position:new THREE.Vector3(x,2.12,z),element:createLabel(agent)});
+  agentGroups[agent.id]=group;
+  return group;
  }
- // selection halo on the floor beneath selected desk
- const selectionRing=new THREE.Mesh(new THREE.RingGeometry(1.55,1.78,56),new THREE.MeshBasicMaterial({color:0xffd88f,transparent:true,opacity:.86,side:THREE.DoubleSide}));
+ officeRoot.updateMatrixWorld(true);
+ const seatPlan=[
+  ["strategy",-1.42,.96,0],["research",0,.96,0],["content",1.42,.96,0],
+  ["sales",-1.42,-.96,Math.PI],["operations",0,-.96,Math.PI],["analyst",1.42,-.96,Math.PI]
+ ];
+ for(const [id,lx,lz,rot] of seatPlan){
+  const agent=byId[id];if(!agent)continue;
+  const p=officeRoot.localToWorld(new THREE.Vector3(lx,0,lz));
+  createOfficeAgent(agent,p.x,p.z,rot,.43);
+ }
+ const qa=byId.qa;if(qa)createOfficeAgent(qa,-1.1,8.45,0,.43);
+ const ceo=byId.ceo;if(ceo)createOfficeAgent(ceo,7.1,5.95,0,.43);
+ const selectionRing=new THREE.Mesh(new THREE.RingGeometry(.48,.63,56),new THREE.MeshBasicMaterial({color:0xffd88f,transparent:true,opacity:.86,side:THREE.DoubleSide}));
  selectionRing.rotation.x=-Math.PI/2;selectionRing.position.y=.045;selectionRing.visible=false;scene.add(selectionRing);
  let selectedId=null;
  function selectVisual(id){
@@ -1068,7 +1134,15 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   labels.forEach(item=>item.element.classList.toggle("is-selected",item.agent.id===selectedId));
  }
  window.__MALHAM_OFFICE_SELECT__=selectVisual;
- // Click-to-select office stations (dragging the camera is not a click)
+ Promise.allSettled(officeLoadPromises).then(results=>{
+  const failed=results.filter(item=>item.status==="rejected");
+  window.__MALHAM_OFFICE_SCENE_ASSETS_READY__=results.length-failed.length;
+  if(status){
+   status.textContent=failed.length?"تعذر تحميل بعض عناصر المكتب؛ بقيت العناصر المتاحة ظاهرة.":"تم تحميل أثاث المكتب الحقيقي وقاعة الاجتماعات.";
+   if(!failed.length)status.classList.add("is-hidden");
+  }
+  if(failed.length)console.warn("Some office GLB assets could not load:",failed);
+ }); // Click-to-select office stations (dragging the camera is not a click)
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  let down=null;
  renderer.domElement.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,id:e.pointerId};});
@@ -1127,6 +1201,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const avatarDelta=Math.min(avatarClock.getDelta(),.05);
   employeeModels.forEach(entry=>{
    if(entry.mixer)entry.mixer.update(avatarDelta);
+   if(entry.avatar&&entry.sitting)applySeatedPose(entry.avatar);
    const visual=entry.avatar||entry.placeholder;
    const breath=visual.userData.breathing;
    if(breath){
@@ -1139,7 +1214,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   renderer.render(scene,camera);
  }
  animate();
- if(status)status.classList.add("is-hidden");
+ if(status){status.textContent="عم نحمل مشهد المكتب الحقيقي...";status.classList.remove("is-hidden");}
  window.__MALHAM_OFFICE_3D_READY__=true;
 })();
 </script>
