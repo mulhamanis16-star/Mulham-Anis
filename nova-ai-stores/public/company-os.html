@@ -180,8 +180,15 @@ function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";set
 async function callApi(path,options={}) {
  const base=workerUrl.replace(/\/$/,"");
  if(!authToken)throw new Error("سجّل الدخول بحساب المالك أولاً.");
- const res=await fetch(base+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken,...(options.headers||{})}});
- const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"فشل الاتصال");return data;
+ let res;
+ try {
+  res=await fetch(base+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken,...(options.headers||{})}});
+ } catch(e) {
+  throw new Error("تعذر الوصول إلى "+path+" من المتصفح. افحص اتصال الشبكة وقيود CORS. "+(e&&e.message?e.message:""));
+ }
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok||!data.ok)throw new Error(data.error||("فشل الطلب "+path+" (HTTP "+res.status+")"));
+ return data;
 }
 function updateConnection(ok,msg){
  connected=ok;$("connectionStatus").textContent=ok?"● محرك الشركة متصل":"● المحرك غير متصل";
@@ -191,10 +198,27 @@ function updateConnection(ok,msg){
 }
 workerUrl="https://malham-company-os.mulhamanis16.workers.dev";
 function setOwnerStatus(message){const el=$("ownerAuthStatus");if(el)el.textContent=message;}
+let lastConnectionError="";
 async function connectOwner(){
- if(!authToken){setOwnerStatus("سجّل الدخول بحساب Google المالك.");updateConnection(false,"بانتظار تسجيل الدخول");return;}
- try{const health=await fetch(workerUrl+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();updateConnection(true,info.browser?"Workers AI وKV والمتصفح الحي جاهزون":"Workers AI وKV جاهزان — المتصفح الحي بانتظار الربط");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
- catch(e){updateConnection(false,e.message);setOwnerStatus(e.message);if(/جلسة|انتهت|مصرح/i.test(e.message)){authToken="";localStorage.removeItem("malham_company_session");}}
+ lastConnectionError="";
+ if(!authToken){lastConnectionError="سجّل الدخول بحساب المالك أولاً.";setOwnerStatus(lastConnectionError);updateConnection(false,"بانتظار تسجيل الدخول");return false;}
+ try{
+  const health=await fetch(workerUrl+"/api/health");
+  if(!health.ok)throw new Error("تعذر الوصول إلى المحرك (HTTP "+health.status+").");
+  const info=await health.json();
+  if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");
+  const data=await callApi("/api/tasks");
+  tasks=data.tasks||[];render();
+  await loadLibrary();
+  updateConnection(true,info.browser?"Workers AI وKV والمتصفح الحي جاهزون":"Workers AI وKV جاهزان — المتصفح الحي بانتظار الربط");
+  setOwnerStatus("تم تسجيل الدخول بحساب المالك: ملهم.");
+  return true;
+ }catch(e){
+  lastConnectionError=e&&e.message?e.message:"حدث خطأ غير معروف أثناء تحميل بيانات المكتب.";
+  updateConnection(false,lastConnectionError);setOwnerStatus(lastConnectionError);
+  if(/جلسة|انتهت|مصرح|غير صالحة/i.test(lastConnectionError)){authToken="";localStorage.removeItem("malham_company_session");}
+  return false;
+ }
 }
 let googleInitialized=false,googleInitAttempts=0;
 async function handleGoogleCredential(response){
@@ -205,8 +229,8 @@ async function handleGoogleCredential(response){
   const data=await res.json().catch(()=>({}));
   if(!res.ok||!data.ok)throw new Error(data.error||("فشل تسجيل الدخول. رمز الخطأ: "+res.status));
   authToken=data.token;localStorage.setItem("malham_company_session",authToken);
-  await connectOwner();
-  if(!connected)throw new Error("تم التحقق من Google لكن تعذر تحميل بيانات المكتب. اضغط «تحديث الاتصال».");
+  const loaded=await connectOwner();
+  if(!loaded)throw new Error(lastConnectionError||"تم التحقق من Google لكن تعذر تحميل بيانات المكتب.");
  }catch(e){authToken="";localStorage.removeItem("malham_company_session");setOwnerStatus(e.message);toast(e.message);}
 }
 function initGoogleSignIn(){
