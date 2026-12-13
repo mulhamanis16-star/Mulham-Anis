@@ -64,7 +64,7 @@ const inspectBrowserCode = `async ({page}) => {
     return {title:document.title,url:location.href,text:(document.body?.innerText||"").slice(0,6500),passwordFieldVisible:pass,elements};
   });
   return snapshot;
-};`;
+}`;
 function cleanText(v, max=5000) {
   return typeof v === "string" ? v.trim().slice(0,max) : "";
 }
