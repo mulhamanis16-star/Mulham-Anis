@@ -532,7 +532,7 @@ $("closeBrowserSession").addEventListener("click",async()=>{
 async function loadLibrary(){
  const data=await callApi("/api/library");
  $("libraryList").innerHTML=data.items.length?data.items.map(x=>'<div class="task"><span class="tag">'+esc(x.category)+'</span><b>'+esc(x.title)+'</b><small>'+new Date(x.createdAt).toLocaleString("ar")+'</small><p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(x.content)+'</p></div>').join(""):'<div class="empty">المكتبة فارغة. احفظ أول معلومة أو قرار.</div>';
- $("libraryTasks").innerHTML=tasks.length?tasks.slice().reverse().map(taskCardMarkup).join(""):'<div class="empty">لا توجد مهام مؤرشفة بعد.</div>';color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(t.result)+'</p>':'')+'</div>').join(""):'<div class="empty">لا توجد مهام مؤرشفة بعد.</div>';
+ $("libraryTasks").innerHTML=tasks.length?tasks.slice().reverse().map(taskCardMarkup).join(""):'<div class="empty">لا توجد مهام مؤرشفة بعد.</div>';
 }
 $("saveLibrary").addEventListener("click",async()=>{
  const title=$("libraryTitle").value.trim(),content=$("libraryContent").value.trim(),category=$("libraryCategory").value;
