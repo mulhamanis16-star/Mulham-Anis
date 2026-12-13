@@ -114,14 +114,14 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
  <div class="panel" style="margin-top:14px"><h3>أرشيف المهام</h3><p class="hint">كل مهمة ونتيجتها ومراجعة الجودة محفوظة تلقائياً في قاعدة بيانات الشركة لمدة 90 يوماً.</p><div id="libraryTasks"></div></div>
  <div class="approval"><b>خصوصية المفاتيح</b><p>مفتاح تشغيل الشركة يبقى Secret داخل Cloudflare. لا نحفظه كنص في المكتبة أو GitHub، ويُستخدم من جلسة المتصفح عند الاتصال فقط.</p></div>
 </section>
-<section class="view" id="settings"><div class="sectionhead"><h3>إعدادات الربط</h3><span>اتصال آمن بمحرك الشركة</span></div>
-<div class="panel"><h3>ربط Cloudflare Worker</h3><p class="sub" style="line-height:2">أنشأنا محركاً منفصلاً عن Worker متجر KUNZITA/Noon حتى لا نلمس مفاتيح المتجر أو وظائفه. أدخل رابط Worker الجديد ومفتاح الشركة الذي ستنشئه كـ Secret في Cloudflare.</p>
-<label for="workerUrl" class="hint">رابط Worker الجديد</label><input id="workerUrl" type="url" placeholder="https://malham-company-os.workers.dev" style="width:100%;margin:7px 0 14px;padding:12px;border-radius:10px;background:#0a1220;border:1px solid #2b3b52;color:white">
-<label for="apiKey" class="hint">مفتاح تشغيل الشركة (لا تشاركه مع أحد)</label><input id="apiKey" type="password" autocomplete="off" placeholder="الصق المفتاح الذي أنشأته في Cloudflare" style="width:100%;margin:7px 0 14px;padding:12px;border-radius:10px;background:#0a1220;border:1px solid #2b3b52;color:white">
-<div class="row"><button class="primary" id="saveConnection">حفظ الاتصال</button><button class="secondary" id="testConnection">اختبار الاتصال</button><span id="connectionFeedback" class="hint">المفتاح يبقى في جلسة المتصفح فقط.</span></div>
-<div class="approval"><b>حالة الأمان والبنية</b><p>• لا يتم وضع مفاتيح API داخل ملفات الموقع.<br>• مفتاح الشركة يُحفظ مؤقتاً في جلسة المتصفح فقط.<br>• المهام تُخزّن في Cloudflare KV.<br>• كل مهمة تمر على المدير التنفيذي ثم الموظف المختص ثم مراقب الجودة.<br>• لا يوجد بحث ويب مباشر أو إرسال بريد في هذه المرحلة.</p></div></div></section>
+<section class="view" id="settings"><div class="sectionhead"><h3>إعدادات الربط</h3><span>تسجيل دخول آمن بحساب Google</span></div>
+<div class="panel"><h3>حساب المالك</h3><p class="sub" style="line-height:2">الدخول محصور بحساب Google المعتمد: mulhamanis16@gmail.com. لا تدخل أي مفاتيح سرية في هذه الصفحة.</p>
+<div id="googleSignInButton" style="margin:18px 0;min-height:44px"></div><div id="ownerAuthStatus" class="hint">بانتظار تسجيل الدخول بحساب المالك.</div>
+<div class="row"><button class="secondary" id="testConnection" type="button">تحديث الاتصال</button><button class="secondary" id="logoutGoogle" type="button">تسجيل الخروج</button><span id="connectionFeedback" class="hint">مدة الجلسة سبعة أيام.</span></div>
+<div class="approval"><b>الأمان</b><p>• يتم التحقق من هوية Google داخل Cloudflare.<br>• يسمح فقط لحساب المالك الموثّق.<br>• المهام والمكتبة محفوظة في Cloudflare KV.<br>• لا يتم إرسال رسائل أو تنفيذ إجراءات خارجية دون موافقتك.</p></div></div></section>
 <div class="foot">MALHAM AI GROUP · المقرّ الرئيسي · جميع العمليات تحت إشراف المالك</div>
 </main></div><div class="toast" id="toast"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const agents=[
 {id:"ceo",key:"auto",name:"المدير التنفيذي",role:"توزيع المهام وإدارة سير العمل",icon:"♛",desc:"يستقبل طلبك، يحدد الأولويات، ويوجه العمل للموظف الأنسب.",status:"جاهز"},
@@ -132,7 +132,7 @@ const agents=[
 let tasks=JSON.parse(localStorage.getItem("malham_company_tasks")||"[]");
 let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
 let workerUrl=localStorage.getItem("malham_company_worker_url")||"";
-let apiKey=sessionStorage.getItem("malham_company_api_key")||"";
+let authToken=localStorage.getItem("malham_company_session")||"";
 let connected=false;
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
@@ -147,7 +147,8 @@ function render(){
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",2800)}
 async function callApi(path,options={}) {
  const base=workerUrl.replace(/\/$/,"");
- const res=await fetch(base+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey,...(options.headers||{})}});
+ if(!authToken)throw new Error("سجّل الدخول بحساب المالك أولاً.");
+ const res=await fetch(base+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken,...(options.headers||{})}});
  const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"فشل الاتصال");return data;
 }
 function updateConnection(ok,msg){
@@ -156,25 +157,21 @@ function updateConnection(ok,msg){
  $("engineStat").textContent=ok?"متصل":"غير متصل";$("engineStat").style.color=ok?"var(--green)":"var(--amber)";
  $("engineHint").textContent=msg|| (ok?"Workers AI + KV جاهزان":"أدخل إعدادات الربط");
 }
-$("workerUrl").value=workerUrl;
-$("saveConnection").addEventListener("click",()=>{
- workerUrl=$("workerUrl").value.trim().replace(/\/$/,"");apiKey=$("apiKey").value.trim();
- if(!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(workerUrl)){toast("أدخل رابط Cloudflare Worker صحيحاً.");return}
- if(apiKey.length<20){toast("أدخل مفتاح الشركة الصحيح.");return}
- localStorage.setItem("malham_company_worker_url",workerUrl);sessionStorage.setItem("malham_company_api_key",apiKey);
- $("connectionFeedback").textContent="تم حفظ الرابط والمفتاح لهذه الجلسة.";toast("تم حفظ إعدادات الاتصال.");
-});
-$("testConnection").addEventListener("click",async()=>{
- workerUrl=$("workerUrl").value.trim().replace(/\/$/,"");apiKey=$("apiKey").value.trim()||apiKey;
- if(!workerUrl||!apiKey){toast("أدخل رابط Worker ومفتاح الشركة أولاً.");return}
- try{
-  const health=await fetch(workerUrl+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى Worker");
-  const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Worker يعمل لكن ربط Workers AI أو KV ناقص.");
-  const check=await fetch(workerUrl+"/api/tasks",{headers:{"Authorization":"Bearer "+apiKey}});const data=await check.json();
-  if(!check.ok||!data.ok)throw new Error(data.error||"مفتاح الشركة غير صحيح");
-  updateConnection(true,"Workers AI وKV يعملان");tasks=data.tasks||[];render();await loadLibrary();toast("الاتصال ناجح. تم تحميل المهام والمكتبة.");
- }catch(e){updateConnection(false,e.message);toast(e.message)}
-});
+workerUrl="https://malham-company-os.mulhamanis16.workers.dev";
+function setOwnerStatus(message){const el=$("ownerAuthStatus");if(el)el.textContent=message;}
+async function connectOwner(){
+ if(!authToken){setOwnerStatus("سجّل الدخول بحساب Google المالك.");updateConnection(false,"بانتظار تسجيل الدخول");return;}
+ try{const health=await fetch(workerUrl+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();updateConnection(true,"تم التحقق من حساب المالك وWorkers AI وKV");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
+ catch(e){updateConnection(false,e.message);setOwnerStatus(e.message);if(/جلسة|انتهت|مصرح/i.test(e.message)){authToken="";localStorage.removeItem("malham_company_session");}}
+}
+async function handleGoogleCredential(response){
+ try{setOwnerStatus("جارٍ التحقق من حساب Google...");const res=await fetch(workerUrl+"/api/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:response.credential})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"تعذر تسجيل الدخول.");authToken=data.token;localStorage.setItem("malham_company_session",authToken);await connectOwner();}
+ catch(e){authToken="";localStorage.removeItem("malham_company_session");setOwnerStatus(e.message);toast(e.message);}
+}
+function initGoogleSignIn(){if(!window.google?.accounts?.id){setTimeout(initGoogleSignIn,400);return;}google.accounts.id.initialize({client_id:"25753740004-v649tq1d1q4tq6oqput5mn21rg9j8svr.apps.googleusercontent.com",callback:handleGoogleCredential,auto_select:true});const target=$("googleSignInButton");if(target)google.accounts.id.renderButton(target,{theme:"filled_black",size:"large",shape:"pill",text:"signin_with",locale:"ar"});}
+$("testConnection").addEventListener("click",connectOwner);
+$("logoutGoogle").addEventListener("click",()=>{authToken="";localStorage.removeItem("malham_company_session");updateConnection(false,"تم تسجيل الخروج");setOwnerStatus("تم تسجيل الخروج من مكتب ملهم.");});
+initGoogleSignIn();if(authToken)connectOwner();
 async function loadLibrary(){
  const data=await callApi("/api/library");
  $("libraryList").innerHTML=data.items.length?data.items.map(x=>'<div class="task"><span class="tag">'+esc(x.category)+'</span><b>'+esc(x.title)+'</b><small>'+new Date(x.createdAt).toLocaleString("ar")+'</small><p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(x.content)+'</p></div>').join(""):'<div class="empty">المكتبة فارغة. احفظ أول معلومة أو قرار.</div>';
@@ -207,6 +204,6 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
  const titles={overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",library:"مكتبة ملهم",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
 }));
 render();
-if(workerUrl && apiKey){$("apiKey").value=apiKey;}
+
 </script>
 </body></html>
