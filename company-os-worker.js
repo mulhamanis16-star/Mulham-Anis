@@ -54,6 +54,22 @@ export default {
      const items = await Promise.all(page.keys.map(k=>env.COMPANY_DB.get(k.name,"json")));
      return json({ok:true,tasks:items.filter(Boolean).sort((a,b)=>b.createdAt-a.createdAt)},200,headers);
    }
+   if (url.pathname === "/api/library" && request.method === "GET") {
+     const page = await env.COMPANY_DB.list({prefix:"library:",limit:100});
+     const items = await Promise.all(page.keys.map(k=>env.COMPANY_DB.get(k.name,"json")));
+     return json({ok:true,items:items.filter(Boolean).sort((a,b)=>b.createdAt-a.createdAt)},200,headers);
+   }
+   if (url.pathname === "/api/library" && request.method === "POST") {
+     let body;
+     try { body = await request.json(); } catch { return json({ok:false,error:"صيغة JSON غير صالحة."},400,headers); }
+     const title = cleanText(body?.title,160);
+     const content = cleanText(body?.content,12000);
+     const category = cleanText(body?.category,60) || "ملاحظة";
+     if (!title || !content) return json({ok:false,error:"العنوان والمحتوى مطلوبان."},400,headers);
+     const item = {id:crypto.randomUUID(),title,content,category,createdAt:Date.now()};
+     await env.COMPANY_DB.put("library:"+item.id,JSON.stringify(item),{expirationTtl:60*60*24*365});
+     return json({ok:true,item},201,headers);
+   }
    if (url.pathname === "/api/task" && request.method === "POST") {
      let body;
      try { body = await request.json(); } catch { return json({ok:false,error:"صيغة JSON غير صالحة."},400,headers); }
