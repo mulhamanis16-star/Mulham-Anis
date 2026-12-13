@@ -573,8 +573,9 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  const scene=new THREE.Scene();
  scene.background=null;
  scene.fog=new THREE.Fog(0x171a1c,42,78);
- const camera=new THREE.PerspectiveCamera(39,1,.1,120);
- const initialPosition=new THREE.Vector3(16,17,21);
+ // Default to an immersive interior view instead of a distant bird's-eye overview.
+ const camera=new THREE.PerspectiveCamera(42,1,.1,120);
+ const initialPosition=new THREE.Vector3(12,9.8,14);
  camera.position.copy(initialPosition);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
@@ -586,17 +587,17 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  renderer.setClearColor(0x000000,0);
  host.appendChild(renderer.domElement);
  const controls=new OrbitControls(camera,renderer.domElement);
- controls.target.set(0,0.9,0);
+ controls.target.set(0,1,0);
  controls.enableDamping=true;
  controls.dampingFactor=.075;
  controls.rotateSpeed=.62;
  controls.zoomSpeed=.82;
  controls.panSpeed=.76;
  controls.screenSpacePanning=true;
- controls.minDistance=7;
- controls.maxDistance=46;
- controls.minPolarAngle=.24;
- controls.maxPolarAngle=1.38;
+ controls.minDistance=4.8;
+ controls.maxDistance=38;
+ controls.minPolarAngle=.18;
+ controls.maxPolarAngle=1.52;
  controls.mouseButtons.LEFT=THREE.MOUSE.ROTATE;
  controls.mouseButtons.MIDDLE=THREE.MOUSE.DOLLY;
  controls.mouseButtons.RIGHT=THREE.MOUSE.PAN;
@@ -1169,7 +1170,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   const distance=THREE.MathUtils.clamp(v.length()*factor,controls.minDistance,controls.maxDistance);
   camera.position.copy(controls.target).add(v.normalize().multiplyScalar(distance));controls.update();
  }
- const home=()=>{controls.target.set(0,.9,0);camera.up.set(0,1,0);camera.position.copy(initialPosition);controls.update();};
+ const home=()=>{controls.target.set(0,1,0);camera.up.set(0,1,0);camera.position.copy(initialPosition);controls.update();};
  const top=()=>{controls.target.set(0,0,0);camera.up.set(0,0,-1);camera.position.set(.001,36,.001);controls.update();};
  const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener("click",fn);};
  bind("officeCameraHome",home);bind("officeCameraTop",top);
