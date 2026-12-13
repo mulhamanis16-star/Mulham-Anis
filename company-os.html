@@ -138,7 +138,7 @@ const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
 function agentMarkup(a){return '<article class="agent"><div class="agenttop"><div class="agenticon">'+a.icon+'</div><span class="pill off">جاهز للعمل</span></div><h4>'+a.name+'</h4><p><b style="color:#c7d7e9">'+a.role+'</b><br>'+a.desc+'</p></article>'}
 $("agentCards").innerHTML=agents.map(agentMarkup).join("");$("teamCards").innerHTML=agents.map(agentMarkup).join("");
-function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function esc(s){return String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
  $("statTasks").textContent=tasks.length;$("statApprovals").textContent="0";
  $("allTasks").innerHTML=tasks.length?tasks.slice().reverse().map(t=>'<div class="task"><span class="tag">'+esc(t.status)+'</span><b>'+esc(t.text)+'</b><small>المسؤول: '+esc(t.agent)+' · '+esc(t.date)+'</small>'+(t.result?'<p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.9;margin-top:12px">'+esc(t.result)+'</p>':'')+(t.review?'<div class="approval"><b>مراجعة الجودة</b><p style="white-space:pre-wrap">'+esc(t.review)+'</p></div>':'')+'</div>').join(""):'<div class="empty">لا توجد مهام حتى الآن.</div>';
@@ -157,7 +157,6 @@ function updateConnection(ok,msg){
  $("engineStat").textContent=ok?"متصل":"غير متصل";$("engineStat").style.color=ok?"var(--green)":"var(--amber)";
  $("engineHint").textContent=msg|| (ok?"Workers AI + KV جاهزان":"أدخل إعدادات الربط");
 }
-workerUrl="https://malham-company-os.mulhamanis16.workers.dev";
 function setOwnerStatus(message){const el=$("ownerAuthStatus");if(el)el.textContent=message;}
 async function connectOwner(){
  if(!authToken){setOwnerStatus("سجّل الدخول بحساب Google المالك.");updateConnection(false,"بانتظار تسجيل الدخول");return;}
