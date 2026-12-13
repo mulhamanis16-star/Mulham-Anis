@@ -67,3 +67,18 @@ https://creativecommons.org/publicdomain/zero/1.0/
 Additional reception counter:
 https://3dassets.dev/assets/office-lobby-and-facilities-reception-desk-curved-83bd6cd6
 Also released under CC0 1.0 Universal.
+
+
+## 3DAssets.dev — Downtown Office Interiors
+
+The office uses real-scale modular GLB scenes and furniture from the Downtown Office Interiors pack, including the six-position open-plan floor plate, glazed boardroom, executive desk, executive chair, staff desk, task chair, desktop monitor and bookcase.
+
+Pack and license information:
+- https://3dassets.dev/packs/downtown-office-interiors
+- https://creativecommons.org/publicdomain/zero/1.0/
+
+The pack manifest identifies the models as AI-generated with Claude Fable 5.1 and released under CC0 1.0 Universal.
+
+The curved reception desk is from the Office Lobby and Building Facilities collection:
+https://3dassets.dev/assets/office-lobby-and-facilities-reception-desk-curved-83bd6cd6
+It is also released under CC0 1.0 Universal.
