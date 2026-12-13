@@ -15,12 +15,11 @@ const cors = (origin, env) => ({
 function json(data, status, headers) {
   return new Response(JSON.stringify(data), {status, headers:{...headers,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 }
-function authorized(req, env) {
-  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!env.COMPANY_API_KEY || token.length !== env.COMPANY_API_KEY.length) return false;
-  let diff = 0; for (let i=0; i<token.length; i++) diff |= token.charCodeAt(i) ^ env.COMPANY_API_KEY.charCodeAt(i);
-  return diff === 0;
-}
+function b64url(bytes) { let x=""; for (const b of new Uint8Array(bytes)) x+=String.fromCharCode(b); return btoa(x).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_"); }
+function unb64url(s) { const x=s.replace(/-/g,"+").replace(/_/g,"/"); return Uint8Array.from(atob(x+"=".repeat((4-x.length%4)%4)),c=>c.charCodeAt(0)); }
+async function signature(secret,data) { const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]); return new Uint8Array(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(data))); }
+async function createSession(env) { const p=b64url(new TextEncoder().encode(JSON.stringify({email:"mulhamanis16@gmail.com",exp:Date.now()+604800000}))); return p+"."+b64url(await signature(env.SESSION_SECRET,p)); }
+async function authorized(req,env) { const t=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,""); const a=t.split("."); if(a.length!==2||!env.SESSION_SECRET)return false; try { const e=await signature(env.SESSION_SECRET,a[0]); const v=unb64url(a[1]); if(e.length!==v.length)return false; let d=0; for(let i=0;i<e.length;i++)d|=e[i]^v[i]; if(d)return false; const p=JSON.parse(new TextDecoder().decode(unb64url(a[0]))); return p.email==="mulhamanis16@gmail.com"&&p.exp>Date.now(); } catch { return false; } }
 function cleanText(v, max=5000) {
   return typeof v === "string" ? v.trim().slice(0,max) : "";
 }
@@ -45,9 +44,18 @@ export default {
    if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
    const url = new URL(request.url);
    if (url.pathname === "/api/health" && request.method === "GET") {
-     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,authConfigured:!!env.COMPANY_API_KEY,version:"1.0.0"},200,headers);
+     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"1.0.0"},200,headers);
    }
-   if (!authorized(request,env)) return json({ok:false,error:"غير مصرح. تحقق من مفتاح تشغيل الشركة."},401,headers);
+   if (url.pathname === "/api/auth/google" && request.method === "POST") {
+     if (!env.GOOGLE_CLIENT_ID || !env.SESSION_SECRET) return json({ok:false,error:"إعداد تسجيل Google غير مكتمل."},503,headers);
+     let body; try { body=await request.json(); } catch { return json({ok:false,error:"بيانات الدخول غير صالحة."},400,headers); }
+     const credential=cleanText(body?.credential,10000); if(!credential)return json({ok:false,error:"لم يصل رمز Google."},400,headers);
+     try { const vr=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(credential)); if(!vr.ok)return json({ok:false,error:"تعذر التحقق من رمز Google."},401,headers); const c=await vr.json();
+       if(c.aud!==env.GOOGLE_CLIENT_ID||c.email!=="mulhamanis16@gmail.com"||c.email_verified!=="true"||(c.iss!=="accounts.google.com"&&c.iss!=="https://accounts.google.com")||Number(c.exp)*1000<=Date.now())return json({ok:false,error:"هذا الحساب غير مخوّل."},403,headers);
+       return json({ok:true,token:await createSession(env),email:c.email},200,headers);
+     } catch { return json({ok:false,error:"فشل التحقق من Google."},502,headers); }
+   }
+   if (!await authorized(request,env)) return json({ok:false,error:"الجلسة غير صالحة أو انتهت. سجّل الدخول مجدداً."},401,headers);
    if (!env.AI || !env.COMPANY_DB) return json({ok:false,error:"يلزم ربط Workers AI وKV باسم AI وCOMPANY_DB."},503,headers);
    if (url.pathname === "/api/tasks" && request.method === "GET") {
      const page = await env.COMPANY_DB.list({prefix:"task:",limit:50});
