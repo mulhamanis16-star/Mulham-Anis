@@ -1043,7 +1043,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  async function addOfficeScene(url,parent,opts={}){
   const {position=[0,0,0],scale=1,rotationY=0}=opts;
   const gltf=await loadOfficeAsset(url);
-  const model=gltf.scene;
+  const model=gltf.scene.clone(true);
   model.position.set(position[0],position[1],position[2]);
   model.scale.setScalar(scale);
   model.rotation.y=rotationY;
