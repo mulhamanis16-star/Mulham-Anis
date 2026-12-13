@@ -62,6 +62,43 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 .toast{background:#211b14;border-color:#9a7543;color:#ffedcf;box-shadow:0 12px 35px #0008}
 @media(max-width:700px){.shell{display:block}.side{padding:12px 13px;background:#0b0d12f5}.brand{padding:2px 3px 9px}.nav{padding-bottom:2px}.nav button{font-size:12px}.hero{min-height:185px}.hero-mark{width:105px;height:105px;opacity:.7}.hero-mark .tower{height:94px;width:70px}.hero-mark span{font-size:7px}.main{padding:17px 12px}.stat,.panel,.agent{border-radius:14px}.top{padding-bottom:14px}}
 
+
+/* 4K-ready employee identity system */
+@media(min-width:1800px){
+ .main{max-width:2100px;padding:48px clamp(36px,4vw,82px)}
+ .agents{grid-template-columns:repeat(4,minmax(230px,1fr));gap:22px}
+ .agent{min-height:250px;padding:24px;border-radius:22px}
+ .agenticon{width:94px;height:94px;border-radius:29px}
+ .agentinitial{font-size:38px}
+ .agent h4{font-size:20px}
+ .agent-title,.agent-desc,.agent-footer{font-size:14px}
+ .hero{min-height:270px}
+}
+.agents{align-items:stretch}
+.agent.agent-card{position:relative;overflow:hidden;min-height:205px;padding:19px;border-radius:19px;background:linear-gradient(145deg,#1c2028 0%,#11151d 58%,#17130f 100%);border:1px solid #b68b523d;box-shadow:0 16px 38px #0005,inset 0 1px #fff1;isolation:isolate}
+.agent-card:before{content:"";position:absolute;inset:auto -28px -65px auto;width:190px;height:190px;border-radius:50%;background:var(--agent-glow,#d5a04f);opacity:.11;filter:blur(35px);z-index:-1}
+.agent-card:after{content:"";position:absolute;top:0;right:0;width:58%;height:2px;background:linear-gradient(90deg,transparent,var(--agent-accent,#d5a04f),transparent);opacity:.9}
+.agenticon{width:68px;height:68px;border-radius:22px;position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#fff8,transparent 35%),linear-gradient(145deg,var(--agent-accent,#d5a04f),#332719 78%);border:1px solid #fff4;box-shadow:0 9px 24px #0007,inset 0 1px #fff8}
+.agenticon:before{content:"";position:absolute;width:27px;height:27px;top:10px;left:calc(50% - 13px);border-radius:50%;background:linear-gradient(145deg,#fff1d8,#b8a18a);box-shadow:0 0 0 4px #ffffff12}
+.agenticon:after{content:"";position:absolute;width:48px;height:34px;bottom:-8px;left:calc(50% - 24px);border-radius:24px 24px 9px 9px;background:linear-gradient(145deg,#f3d9b2,#80664b);border:1px solid #fff5}
+.agentinitial{position:absolute;z-index:2;top:11px;left:0;right:0;text-align:center;color:#241a10;font-size:18px;font-weight:900;text-shadow:0 1px #fff8}
+.agent-symbol{position:absolute;z-index:3;bottom:5px;right:5px;width:23px;height:23px;border-radius:8px;display:grid;place-items:center;background:#17130feF;color:#ffe1a8;border:1px solid #e8c78b88;font-size:12px}
+.agent-identity{margin-top:13px}
+.agent-identity h4{margin:0 0 5px;font-size:16px;color:#fff0d6}
+.agent-title{font-size:11px;color:var(--agent-accent,#e2b875);font-weight:700}
+.agent-desc{font-size:12px;line-height:1.75;color:#b9b2aa;margin:10px 0 13px;min-height:42px}
+.agent-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff12;padding-top:10px;color:#a89c8d;font-size:10px}
+.agent-online-dot{width:7px;height:7px;border-radius:50%;background:#75d6a5;box-shadow:0 0 10px #75d6a5}
+.agent-ceo{--agent-accent:#f0ca7e;--agent-glow:#d7a24f}
+.agent-strategy{--agent-accent:#a99cff;--agent-glow:#7968dd}
+.agent-research{--agent-accent:#72cde1;--agent-glow:#3aa6bd}
+.agent-content{--agent-accent:#e9a1bd;--agent-glow:#c45f91}
+.agent-sales{--agent-accent:#83d6ae;--agent-glow:#329b6d}
+.agent-operations{--agent-accent:#e5a56d;--agent-glow:#c16e34}
+.agent-analyst{--agent-accent:#8eb5f4;--agent-glow:#467ed1}
+.agent-qa{--agent-accent:#c7b2ec;--agent-glow:#8062b9}
+@media(max-width:700px){.agent.agent-card{min-height:205px;padding:13px}.agenticon{width:55px;height:55px;border-radius:17px}.agenticon:before{width:22px;height:22px;top:8px;left:calc(50% - 11px)}.agenticon:after{width:39px;height:28px;left:calc(50% - 19px)}.agentinitial{font-size:15px;top:9px}.agent-desc{font-size:10px;min-height:55px}}
+
 </style>
 </head>
 <body>
@@ -152,14 +189,14 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const agents=[
-{id:"ceo",key:"auto",name:"المدير التنفيذي",role:"قيادة الفريق وتوزيع المهام",icon:"♛",desc:"يفهم هدفك ويقسمه إلى مهام مستقلة ويجمع النتائج.",status:"جاهز"},
-{id:"strategy",key:"strategy",name:"مدير التخطيط والاستراتيجية",role:"الخطة والأولويات",icon:"⌘",desc:"يحول الهدف إلى خطة تنفيذ واضحة ومؤشرات نجاح.",status:"جاهز"},
-{id:"research",key:"research",name:"باحث السوق",role:"البحث وجمع المعلومات",icon:"⌕",desc:"يفحص المواقع والبيانات ويجمع المعلومات مع التحقق من مصدرها.",status:"جاهز"},
-{id:"content",key:"content",name:"مسؤول المحتوى والمتاجر",role:"المحتوى وصفحات المنتجات",icon:"✎",desc:"يكتب العناوين والأوصاف والمزايا ويدخل المسودات في النماذج.",status:"جاهز"},
-{id:"sales",key:"sales",name:"مسؤول المبيعات",role:"العملاء والعروض والمتابعة",icon:"↗",desc:"يحلل الفرص ويجهز عروض ورسائل تواصل مخصصة كمسودات.",status:"جاهز"},
-{id:"operations",key:"operations",name:"مدير العمليات",role:"التنفيذ وتشغيل المواقع",icon:"⚙",desc:"ينفذ الخطوات المسموحة داخل المتصفح ويتابع سير العمل.",status:"جاهز"},
-{id:"analyst",key:"analyst",name:"محلل البيانات والأداء",role:"الأرقام وقياس النتائج",icon:"▥",desc:"يحلل البيانات ويقيس النتائج الفعلية ويحدد فرص التحسين.",status:"جاهز"},
-{id:"qa",key:"qa",name:"مراقب الجودة",role:"التدقيق والموافقة على الجودة",icon:"✓",desc:"يراجع المخرجات ويرصد الأخطاء قبل تسليمها للمالك.",status:"جاهز"}
+{id:"ceo",key:"auto",name:"المدير التنفيذي",person:"آدم",role:"قيادة الفريق وتوزيع المهام",icon:"♛",desc:"يفهم هدفك ويقسمه إلى مهام مستقلة ويجمع النتائج.",status:"جاهز"},
+{id:"strategy",key:"strategy",name:"مدير التخطيط والاستراتيجية",person:"ليث",role:"الخطة والأولويات",icon:"⌘",desc:"يحول الهدف إلى خطة تنفيذ واضحة ومؤشرات نجاح.",status:"جاهز"},
+{id:"research",key:"research",name:"باحث السوق",person:"نور",role:"البحث وجمع المعلومات",icon:"⌕",desc:"يفحص المواقع والبيانات ويجمع المعلومات مع التحقق من مصدرها.",status:"جاهز"},
+{id:"content",key:"content",name:"مسؤول المحتوى والمتاجر",person:"سارة",role:"المحتوى وصفحات المنتجات",icon:"✎",desc:"يكتب العناوين والأوصاف والمزايا ويدخل المسودات في النماذج.",status:"جاهز"},
+{id:"sales",key:"sales",name:"مسؤول المبيعات",person:"كريم",role:"العملاء والعروض والمتابعة",icon:"↗",desc:"يحلل الفرص ويجهز عروض ورسائل تواصل مخصصة كمسودات.",status:"جاهز"},
+{id:"operations",key:"operations",name:"مدير العمليات",person:"يزن",role:"التنفيذ وتشغيل المواقع",icon:"⚙",desc:"ينفذ الخطوات المسموحة داخل المتصفح ويتابع سير العمل.",status:"جاهز"},
+{id:"analyst",key:"analyst",name:"محلل البيانات والأداء",person:"ريم",role:"الأرقام وقياس النتائج",icon:"▥",desc:"يحلل البيانات ويقيس النتائج الفعلية ويحدد فرص التحسين.",status:"جاهز"},
+{id:"qa",key:"qa",name:"مراقب الجودة",person:"هدى",role:"التدقيق والموافقة على الجودة",icon:"✓",desc:"يراجع المخرجات ويرصد الأخطاء قبل تسليمها للمالك.",status:"جاهز"}
 ];
 let tasks=JSON.parse(localStorage.getItem("malham_company_tasks")||"[]");
 let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
@@ -168,7 +205,7 @@ let authToken=localStorage.getItem("malham_company_session")||"";
 let connected=false;
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
-function agentMarkup(a){return '<article class="agent"><div class="agenttop"><div class="agenticon">'+a.icon+'</div><span class="pill off">جاهز للعمل</span></div><h4>'+a.name+'</h4><p><b style="color:#c7d7e9">'+a.role+'</b><br>'+a.desc+'</p></article>'}
+function agentMarkup(a){return '<article class="agent agent-card agent-'+a.id+'"><div class="agenttop"><div class="agenticon"><span class="agentinitial">'+(a.person||a.name).slice(0,1)+'</span><span class="agent-symbol">'+a.icon+'</span></div><span class="pill off">جاهز للعمل</span></div><div class="agent-identity"><h4>'+(a.person||a.name)+'</h4><span class="agent-title">'+a.name+'</span></div><p class="agent-desc">'+a.desc+'</p><div class="agent-footer"><span>'+a.role+'</span><span class="agent-online-dot"></span></div></article>'}
 $("agentCards").innerHTML=agents.map(agentMarkup).join("");$("teamCards").innerHTML=agents.map(agentMarkup).join("");
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function normalizeTask(t){
