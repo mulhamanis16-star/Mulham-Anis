@@ -73,6 +73,7 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
   <button class="active" data-view="overview"><span class="ico">◈</span>الرئيسية</button>
   <button data-view="team"><span class="ico">♙</span>فريق العمل</button>
   <button data-view="tasks"><span class="ico">▤</span>المهام</button>
+  <button data-view="browser"><span class="ico">▣</span>شاشة الموظفين</button>
   <button data-view="library"><span class="ico">▧</span>المكتبة</button>
   <button data-view="approvals"><span class="ico">✓</span>الموافقات</button>
   <button data-view="settings"><span class="ico">⚙</span>الإعدادات</button>
@@ -84,20 +85,47 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 <section class="view active" id="overview">
  <div class="hero"><div><h2>مرحباً بك في المقرّ الرئيسي لشركة ملهم</h2><p>مركز قيادة متكامل لإدارة فرق الذكاء الاصطناعي والبحث والمبيعات والعمليات. ابدأ من هنا، تابع أداء الأقسام، وراجع كل نتيجة قبل اعتمادها.</p></div><div class="hero-mark" aria-hidden="true"><div class="tower"><i></i><i></i><i></i><i></i><i></i></div><span>MLHM<br>AI GROUP</span></div></div>
  <div class="stats">
-  <div class="stat"><small>موظفو الفريق</small><strong>4</strong><em>فريق البداية</em></div>
+  <div class="stat"><small>موظفو الفريق</small><strong>8</strong><em>فريق متعدد التخصصات</em></div>
   <div class="stat"><small>المهام المسجلة</small><strong id="statTasks">0</strong><em>محفوظة بهذا المتصفح</em></div>
   <div class="stat"><small>بانتظار موافقتك</small><strong id="statApprovals">0</strong><em>لا إجراء خارجي تلقائي</em></div>
   <div class="stat"><small>حالة المحرك</small><strong id="engineStat" style="font-size:17px;color:var(--amber)">غير متصل</strong><em id="engineHint">أدخل إعدادات الربط</em></div>
  </div>
- <div class="sectionhead"><h3>فريق الإدارة المصغّر</h3><span>4 موظفين متخصصين</span></div>
+ <div class="sectionhead"><h3>فريق الإدارة المصغّر</h3><span>8 موظفين متخصصين</span></div>
  <div class="agents" id="agentCards"></div>
  <div class="workspace">
-  <div class="panel taskbox"><h3>أعطِ فريقك مهمة جديدة</h3><textarea id="taskInput" placeholder="مثال: ابحث عن 10 متاجر مفروشات في سوريا قد تحتاج لخدمة تحسين صفحات المنتجات، واجمع وسائل التواصل العامة..."></textarea><div class="row"><select id="assignee"><option value="auto">توزيع تلقائي بواسطة المدير التنفيذي</option><option value="sales">مسؤول المبيعات</option><option value="research">باحث السوق</option><option value="qa">مراقب الجودة</option></select><button class="primary" id="addTask">إضافة إلى قائمة العمل ←</button></div><div class="hint" id="taskHint">عند ربط المحرك ستُشغّل المهمة عبر المدير التنفيذي والموظف المختص ومراقب الجودة. لا يتم إرسال رسائل أو إجراء عمليات خارجية.</div></div>
+  <div class="panel taskbox"><h3>أعطِ فريقك مهمة جديدة</h3><textarea id="taskInput" placeholder="مثال: ابحث عن 10 متاجر مفروشات في سوريا قد تحتاج لخدمة تحسين صفحات المنتجات، واجمع وسائل التواصل العامة..."></textarea><div class="row"><select id="assignee"><option value="auto">توزيع تلقائي بواسطة المدير التنفيذي</option><option value="strategy">مدير التخطيط والاستراتيجية</option><option value="research">باحث السوق</option><option value="content">مسؤول المحتوى والمتاجر</option><option value="sales">مسؤول المبيعات</option><option value="operations">مدير العمليات</option><option value="analyst">محلل البيانات والأداء</option><option value="qa">مراقب الجودة</option></select><button class="primary" id="addTask">إضافة إلى قائمة العمل ←</button></div><div class="hint" id="taskHint">عند ربط المحرك ستُشغّل المهمة عبر المدير التنفيذي والموظف المختص ومراقب الجودة. لا يتم إرسال رسائل أو إجراء عمليات خارجية.</div></div>
   <div class="panel"><h3>آخر نشاط</h3><div id="activityList"><div class="empty">لا يوجد نشاط بعد. أضف أول مهمة لتبدأ.</div></div></div>
  </div>
 </section>
 <section class="view" id="team"><div class="sectionhead"><h3>أعضاء الفريق</h3><span>الأدوار والصلاحيات</span></div><div class="agents" id="teamCards"></div><div class="panel" style="margin-top:15px"><h3>طريقة التعاون</h3><p class="sub" style="line-height:2">المدير التنفيذي يستقبل المهمة ويحدد مسارها. الباحث يجمع المعلومات ويذكر مصادرها. مسؤول المبيعات يحوّل الفرص إلى عروض ورسائل مسودة. مراقب الجودة يراجع الدقة والاكتمال. أي تواصل خارجي أو نشر أو دفع يبقى متوقفاً حتى موافقة المالك.</p></div></section>
 <section class="view" id="tasks"><div class="sectionhead"><h3>قائمة المهام</h3><span>سجل محلي</span></div><div class="panel" id="allTasks"><div class="empty">لا توجد مهام حتى الآن.</div></div></section>
+<section class="view" id="browser">
+ <div class="sectionhead"><h3>شاشة عمل الموظفين</h3><span>متصفح حي — شاهد الضغط والكتابة مباشرة</span></div>
+ <div class="panel taskbox">
+  <h3>١. افتح الموقع الذي سيعمل عليه الموظف</h3>
+  <input id="browserUrl" type="url" placeholder="https://example.com" style="width:100%;margin:7px 0;padding:13px;border-radius:10px;background:#090d14;border:1px solid #51412d;color:#fff5e6">
+  <div class="row"><button class="primary" id="openBrowserSession">فتح شاشة الموظف</button><a id="browserLiveLink" class="secondary" href="#" target="_blank" rel="noopener noreferrer" style="display:none;text-decoration:none">مشاهدة الشاشة الحية</a><button class="secondary" id="closeBrowserSession" type="button">إغلاق الشاشة</button></div>
+  <div class="hint" id="browserSessionStatus">لم يتم فتح متصفح بعد.</div>
+ </div>
+ <div class="workspace">
+  <div class="panel taskbox">
+   <h3>٢. أعطِ الموظف تكليفاً ينفّذه على الشاشة</h3>
+   <select id="browserAgent" style="width:100%;padding:12px;border-radius:10px;background:#090d14;border:1px solid #51412d;color:#fff5e6">
+    <option value="research">باحث السوق</option><option value="content">مسؤول المحتوى والمتاجر</option><option value="sales">مسؤول المبيعات</option><option value="operations">مدير العمليات</option><option value="analyst">محلل البيانات والأداء</option><option value="strategy">مدير التخطيط والاستراتيجية</option><option value="qa">مراقب الجودة</option>
+   </select>
+   <textarea id="browserTask" placeholder="مثال: افتح صفحة إضافة منتج، واملأ العنوان والوصف والمزايا بالمعلومات التي أعطيتك إياها، ثم توقف قبل الحفظ النهائي." style="margin-top:10px;min-height:110px"></textarea>
+   <div class="row"><button class="primary" id="runBrowserTask">خلّي الموظف ينفّذ المهمة على الشاشة</button></div>
+   <div class="hint">افتح «مشاهدة الشاشة الحية» بتبويب آخر لتشاهد حركة الموظف. يمكنه تعبئة الحقول واختيار القوائم والضغط على الأزرار العادية.</div>
+  </div>
+  <div class="panel">
+   <h3>سجل تحركات الموظف</h3>
+   <div id="browserActionLog" class="empty">عند تشغيل مهمة، ستظهر هنا خطوات الموظف التي نُفذت فعلياً.</div>
+   <div id="browserApprovalArea"></div>
+  </div>
+ </div>
+ <div class="approval"><b>حدود الأمان</b><p>لا يدخل الموظف كلمات المرور أو رموز التحقق أو بيانات الدفع. سجّل الدخول بنفسك من شاشة المتصفح عند الحاجة. الإرسال والنشر والتأكيد يتوقف عند موافقتك، أما الدفع والشراء والسحب والحذف فغير مفعّلة.</p></div>
+</section>
+
 <section class="view" id="approvals"><div class="sectionhead"><h3>مركز الموافقات</h3><span>لا تنفيذ خارجي دون إذنك</span></div><div class="panel"><div class="empty">لا توجد موافقات معلّقة. عند ربط الوكلاء، ستظهر هنا مسودات الرسائل وقرارات النشر والإجراءات التي تحتاج موافقتك.</div></div></section>
 <section class="view" id="library">
  <div class="sectionhead"><h3>مكتبة ملهم الخاصة</h3><span>حفظ دائم عبر Cloudflare KV</span></div>
@@ -124,10 +152,14 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const agents=[
-{id:"ceo",key:"auto",name:"المدير التنفيذي",role:"توزيع المهام وإدارة سير العمل",icon:"♛",desc:"يستقبل طلبك، يحدد الأولويات، ويوجه العمل للموظف الأنسب.",status:"جاهز"},
-{id:"sales",key:"sales",name:"مسؤول المبيعات",role:"اكتشاف العملاء وصياغة العروض",icon:"↗",desc:"يبني قائمة فرص، ويجهز رسائل تواصل مخصصة كمسودات للمراجعة.",status:"جاهز"},
-{id:"research",key:"research",name:"باحث السوق",role:"بحث الشركات وتحليل الفرص",icon:"⌕",desc:"يجمع معلومات السوق والمنافسين ويطلب توثيق المصادر.",status:"جاهز"},
-{id:"qa",key:"qa",name:"مراقب الجودة",role:"التدقيق والتحقق من النتائج",icon:"✓",desc:"يراجع الحقائق والروابط والتناسق قبل تسليم أي نتيجة.",status:"جاهز"}
+{id:"ceo",key:"auto",name:"المدير التنفيذي",role:"قيادة الفريق وتوزيع المهام",icon:"♛",desc:"يفهم هدفك ويقسمه إلى مهام مستقلة ويجمع النتائج.",status:"جاهز"},
+{id:"strategy",key:"strategy",name:"مدير التخطيط والاستراتيجية",role:"الخطة والأولويات",icon:"⌘",desc:"يحول الهدف إلى خطة تنفيذ واضحة ومؤشرات نجاح.",status:"جاهز"},
+{id:"research",key:"research",name:"باحث السوق",role:"البحث وجمع المعلومات",icon:"⌕",desc:"يفحص المواقع والبيانات ويجمع المعلومات مع التحقق من مصدرها.",status:"جاهز"},
+{id:"content",key:"content",name:"مسؤول المحتوى والمتاجر",role:"المحتوى وصفحات المنتجات",icon:"✎",desc:"يكتب العناوين والأوصاف والمزايا ويدخل المسودات في النماذج.",status:"جاهز"},
+{id:"sales",key:"sales",name:"مسؤول المبيعات",role:"العملاء والعروض والمتابعة",icon:"↗",desc:"يحلل الفرص ويجهز عروض ورسائل تواصل مخصصة كمسودات.",status:"جاهز"},
+{id:"operations",key:"operations",name:"مدير العمليات",role:"التنفيذ وتشغيل المواقع",icon:"⚙",desc:"ينفذ الخطوات المسموحة داخل المتصفح ويتابع سير العمل.",status:"جاهز"},
+{id:"analyst",key:"analyst",name:"محلل البيانات والأداء",role:"الأرقام وقياس النتائج",icon:"▥",desc:"يحلل البيانات ويقيس النتائج الفعلية ويحدد فرص التحسين.",status:"جاهز"},
+{id:"qa",key:"qa",name:"مراقب الجودة",role:"التدقيق والموافقة على الجودة",icon:"✓",desc:"يراجع المخرجات ويرصد الأخطاء قبل تسليمها للمالك.",status:"جاهز"}
 ];
 let tasks=JSON.parse(localStorage.getItem("malham_company_tasks")||"[]");
 let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
@@ -161,7 +193,7 @@ workerUrl="https://malham-company-os.mulhamanis16.workers.dev";
 function setOwnerStatus(message){const el=$("ownerAuthStatus");if(el)el.textContent=message;}
 async function connectOwner(){
  if(!authToken){setOwnerStatus("سجّل الدخول بحساب Google المالك.");updateConnection(false,"بانتظار تسجيل الدخول");return;}
- try{const health=await fetch(workerUrl+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();updateConnection(true,"تم التحقق من حساب المالك وWorkers AI وKV");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
+ try{const health=await fetch(workerUrl+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();updateConnection(true,info.browser?"Workers AI وKV والمتصفح الحي جاهزون":"Workers AI وKV جاهزان — المتصفح الحي بانتظار الربط");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
  catch(e){updateConnection(false,e.message);setOwnerStatus(e.message);if(/جلسة|انتهت|مصرح/i.test(e.message)){authToken="";localStorage.removeItem("malham_company_session");}}
 }
 async function handleGoogleCredential(response){
@@ -172,6 +204,78 @@ function initGoogleSignIn(){if(!window.google?.accounts?.id){setTimeout(initGoog
 $("testConnection").addEventListener("click",connectOwner);
 $("logoutGoogle").addEventListener("click",()=>{authToken="";localStorage.removeItem("malham_company_session");updateConnection(false,"تم تسجيل الخروج");setOwnerStatus("تم تسجيل الخروج من مكتب ملهم.");});
 initGoogleSignIn();if(authToken)connectOwner();
+let browserSessionId=sessionStorage.getItem("malham_company_browser_session")||"";
+let browserTargetId=sessionStorage.getItem("malham_company_browser_target")||"";
+function setBrowserLiveLink(url){
+ const a=$("browserLiveLink");
+ if(!a)return;
+ if(url){a.href=url;a.style.display="inline-block";}else{a.removeAttribute("href");a.style.display="none";}
+}
+function renderBrowserActions(data){
+ const rows=(data.steps||[]).map(s=>'<div class="activity"><span class="dot"></span><b>'+esc(s.agent||"الموظف")+'</b> — '+esc(s.action||"خطوة")+' · '+esc(s.target||"")+'<small>'+esc(s.detail||"")+'</small></div>').join("");
+ $("browserActionLog").innerHTML=rows||'<div class="empty">لم ينفّذ أي ضغط أو كتابة بعد.</div>';
+ if(data.finalMessage||data.humanNeeded){
+  $("browserActionLog").innerHTML+='<div class="approval"><b>حالة المهمة</b><p>'+esc(data.finalMessage||data.humanNeeded)+'</p>'+(data.humanNeeded?'<p>افتح الشاشة الحية، أكمل الخطوة بنفسك، ثم أعد تشغيل الموظف.</p>':'')+'</div>';
+ }
+ $("browserApprovalArea").innerHTML="";
+ if(data.approval&&!data.approval.blocked){
+  $("browserApprovalArea").innerHTML='<div class="approval"><b>موافقتك مطلوبة</b><p>يريد الموظف الضغط على: '+esc(data.approval.label)+' — المهمة: '+esc(data.approval.task)+'</p><button class="primary" id="approveBrowserAction">موافقة على هذه الخطوة فقط</button></div>';
+  $("approveBrowserAction").addEventListener("click",approveBrowserAction);
+ } else if(data.approval?.blocked){
+  $("browserApprovalArea").innerHTML='<div class="approval"><b>تم إيقاف خطوة حساسة</b><p>'+esc(data.approval.reason||"لا يسمح بتنفيذ هذه الخطوة.")+'</p></div>';
+ }
+}
+async function openBrowserSession(){
+ const url=$("browserUrl").value.trim();
+ if(!url){toast("اكتب رابط الموقع أولاً.");return;}
+ $("openBrowserSession").disabled=true;$("openBrowserSession").textContent="جارٍ فتح المتصفح...";
+ try{
+  const data=await callApi("/api/browser/open",{method:"POST",body:JSON.stringify({url})});
+  browserSessionId=data.sessionId;browserTargetId=data.targetId;
+  sessionStorage.setItem("malham_company_browser_session",browserSessionId);
+  sessionStorage.setItem("malham_company_browser_target",browserTargetId);
+  setBrowserLiveLink(data.liveViewUrl);
+  $("browserSessionStatus").textContent="الشاشة مفتوحة على: "+data.url+" · افتح رابط المشاهدة لتسجيل الدخول يدوياً عند الحاجة.";
+  $("browserActionLog").innerHTML='<div class="activity"><span class="dot"></span>تم فتح المتصفح الحي. جاهز لاستقبال تكليف الموظف.</div>';
+  toast("فتحت شاشة الموظف بنجاح.");
+ }catch(e){$("browserSessionStatus").textContent=e.message;toast(e.message)}
+ finally{$("openBrowserSession").disabled=false;$("openBrowserSession").textContent="فتح شاشة الموظف"}
+}
+$("openBrowserSession").addEventListener("click",openBrowserSession);
+$("runBrowserTask").addEventListener("click",async()=>{
+ const task=$("browserTask").value.trim();
+ if(!browserSessionId){toast("افتح شاشة الموظف أولاً.");return;}
+ if(!task){toast("اكتب تكليف الموظف.");return;}
+ $("runBrowserTask").disabled=true;$("runBrowserTask").textContent="الموظف يعمل على الشاشة...";
+ $("browserActionLog").innerHTML='<div class="activity"><span class="dot"></span>يقرأ الموظف الصفحة ويحدد الحقول والخطوة التالية...</div>';
+ $("browserApprovalArea").innerHTML="";
+ try{
+  const data=await callApi("/api/browser/work",{method:"POST",body:JSON.stringify({sessionId:browserSessionId,agent:$("browserAgent").value,task})});
+  setBrowserLiveLink(data.liveViewUrl);
+  renderBrowserActions(data);
+  if(data.completed)toast("اكتملت الخطوات التي يسمح بها النظام.");
+  else if(data.approval)toast("الموظف بانتظار موافقتك.");
+  else if(data.humanNeeded)toast("الموظف يحتاج تدخلك على الشاشة.");
+  else toast("توقفت الجولة الحالية؛ تستطيع متابعة المهمة بتكليف جديد.");
+ }catch(e){$("browserActionLog").innerHTML='<div class="approval"><b>توقف الموظف</b><p>'+esc(e.message)+'</p></div>';toast(e.message)}
+ finally{$("runBrowserTask").disabled=false;$("runBrowserTask").textContent="خلّي الموظف ينفّذ المهمة على الشاشة"}
+});
+async function approveBrowserAction(){
+ if(!browserSessionId)return;
+ $("approveBrowserAction").disabled=true;$("approveBrowserAction").textContent="جارٍ تنفيذ الموافقة...";
+ try{
+  const data=await callApi("/api/browser/approve",{method:"POST",body:JSON.stringify({sessionId:browserSessionId,confirmed:true})});
+  setBrowserLiveLink(data.liveViewUrl);
+  $("browserApprovalArea").innerHTML='<div class="activity"><span class="dot"></span>'+esc(data.message||"تم تنفيذ الخطوة المعتمدة.")+'</div>';
+  toast("تم تنفيذ الخطوة التي وافقت عليها.");
+ }catch(e){$("browserApprovalArea").innerHTML='<div class="approval"><p>'+esc(e.message)+'</p></div>';toast(e.message)}
+}
+$("closeBrowserSession").addEventListener("click",async()=>{
+ if(!browserSessionId){toast("لا توجد شاشة مفتوحة.");return;}
+ try{await callApi("/api/browser/close",{method:"POST",body:JSON.stringify({sessionId:browserSessionId})});browserSessionId="";browserTargetId="";sessionStorage.removeItem("malham_company_browser_session");sessionStorage.removeItem("malham_company_browser_target");setBrowserLiveLink("");$("browserSessionStatus").textContent="تم إغلاق شاشة الموظف.";toast("تم إغلاق المتصفح.");}
+ catch(e){toast(e.message)}
+});
+
 async function loadLibrary(){
  const data=await callApi("/api/library");
  $("libraryList").innerHTML=data.items.length?data.items.map(x=>'<div class="task"><span class="tag">'+esc(x.category)+'</span><b>'+esc(x.title)+'</b><small>'+new Date(x.createdAt).toLocaleString("ar")+'</small><p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(x.content)+'</p></div>').join(""):'<div class="empty">المكتبة فارغة. احفظ أول معلومة أو قرار.</div>';
@@ -193,7 +297,7 @@ $("addTask").addEventListener("click",async()=>{
  $("addTask").disabled=true;$("addTask").textContent="جارٍ تشغيل الفريق...";
  try{
   const data=await callApi("/api/task",{method:"POST",body:JSON.stringify({task:value,assignee})});
-  const t=data.task;tasks.push({id:t.id,text:t.task,agent:({sales:"مسؤول المبيعات",research:"باحث السوق",qa:"مراقب الجودة"})[t.assignee]||"الفريق التنفيذي",status:"مكتملة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
+  const t=data.task;tasks.push({id:t.id,text:t.task,agent:({strategy:"مدير التخطيط والاستراتيجية",sales:"مسؤول المبيعات",research:"باحث السوق",content:"مسؤول المحتوى والمتاجر",operations:"مدير العمليات",analyst:"محلل البيانات والأداء",qa:"مراقب الجودة"})[t.assignee]||"الفريق التنفيذي",status:"مكتملة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
   activity.unshift("أنجز الفريق مهمة: "+value.slice(0,90));save();render();$("taskInput").value="";try{await loadLibrary()}catch{}toast("اكتمل تحليل الفريق وحُفظ في أرشيف الشركة.");
  }catch(e){toast(e.message)}
  finally{$("addTask").disabled=false;$("addTask").textContent="إضافة إلى قائمة العمل ←"}
@@ -201,7 +305,7 @@ $("addTask").addEventListener("click",async()=>{
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(b.dataset.view).classList.add("active");
- const titles={overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",library:"مكتبة ملهم",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
+ const titles={overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",browser:"شاشة الموظفين",library:"مكتبة ملهم",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
 }));
 render();
 
