@@ -284,6 +284,10 @@ function setBrowserLiveLink(url){
 function renderBrowserActions(data){
  const rows=(data.steps||[]).map(s=>'<div class="activity"><span class="dot"></span><b>'+esc(s.agent||"الموظف")+'</b> — '+esc(s.action||"خطوة")+' · '+esc(s.target||"")+'<small>'+esc(s.detail||"")+'</small></div>').join("");
  $("browserActionLog").innerHTML=rows||'<div class="empty">لم ينفّذ أي ضغط أو كتابة بعد.</div>';
+ if(data.pageResult){
+  const page=data.pageResult;
+  $("browserActionLog").innerHTML+='<div class="approval"><b>محتوى الصفحة المقروء مباشرة من المتصفح</b><p style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9">العنوان: '+esc(page.title||"غير متوفر")+'\nالرابط: '+esc(page.url||"غير متوفر")+'\n\nالنص الظاهر:\n'+esc(page.text||"لم يظهر نص قابل للقراءة.")+'</p></div>';
+ }
  if(data.finalMessage||data.humanNeeded){
   $("browserActionLog").innerHTML+='<div class="approval"><b>حالة المهمة</b><p>'+esc(data.finalMessage||data.humanNeeded)+'</p>'+(data.humanNeeded?'<p>افتح الشاشة الحية، أكمل الخطوة بنفسك، ثم أعد تشغيل الموظف.</p>':'')+'</div>';
  }
