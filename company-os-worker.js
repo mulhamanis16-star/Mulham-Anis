@@ -185,7 +185,18 @@ export default {
        return json({ok:true,sessionId,targetId,url:item.url,liveViewUrl:live.devtoolsFrontendUrl,expiresInMs:300000,keepAliveMs:600000,message:"فتحت شاشة الموظف. سجّل الدخول بنفسك من شاشة المتصفح إن لزم، ولا ترسل كلمة المرور أو رمز التحقق في الدردشة."},200,headers);
      } catch(e) {
        if (sessionId) { try { await env.BROWSER.closeSession(sessionId); } catch {} }
-       return json({ok:false,error:"تعذر فتح المتصفح الحي: "+String(e?.message||e).slice(0,250)},502,headers);
+       const errText=String(e?.message||e);
+       const retryMatch=errText.match(/retryAfter[=: ]+(\\d+)/i);
+       const retryAfterSeconds=retryMatch?Number(retryMatch[1]):0;
+       const limited=/rate limit exceeded|status=429/i.test(errText);
+       return json({
+         ok:false,
+         rateLimited:limited,
+         retryAfterSeconds,
+         error:limited
+           ? "Cloudflare فرضت مهلة مؤقتة على فتح المتصفح. لا تعاود المحاولة قبل انتهاء المهلة."
+           : "تعذر فتح المتصفح الحي: "+errText.slice(0,250)
+       },limited?429:502,headers);
      }
    }
    if (url.pathname === "/api/browser/work" && request.method === "POST") {
@@ -323,7 +334,19 @@ export default {
        const live=await env.BROWSER.getLiveView(sessionId,{targetId:saved.targetId,mode:"tab"});
        return json({ok:true,sessionId,steps,completed,humanNeeded,approval,finalMessage,liveViewUrl:live.devtoolsFrontendUrl},200,headers);
      } catch(e) {
-       return json({ok:false,error:"توقف التنفيذ داخل المتصفح: "+String(e?.message||e).slice(0,250)},502,headers);
+       const errText=String(e?.message||e);
+       const closed=/session is already closed|session.*closed|browser session.*closed/i.test(errText);
+       if (closed) {
+         await env.COMPANY_DB.delete("browser:"+sessionId);
+         await env.COMPANY_DB.delete("browser-pending:"+sessionId);
+       }
+       return json({
+         ok:false,
+         sessionExpired:closed,
+         error:closed
+           ? "انتهت جلسة المتصفح فعلياً. أزلنا مرجعها القديم؛ افتح جلسة جديدة عندما تسمح Cloudflare بذلك."
+           : "توقف التنفيذ داخل المتصفح: "+errText.slice(0,250)
+       },closed?410:502,headers);
      }
    }
    if (url.pathname === "/api/browser/approve" && request.method === "POST") {
@@ -352,10 +375,15 @@ export default {
      const sessionId=cleanText(body?.sessionId,100);
      const saved=await env.COMPANY_DB.get("browser:"+sessionId,"json");
      if (!saved) return json({ok:true,closed:false,message:"لا توجد جلسة مفتوحة."},200,headers);
-     await env.BROWSER.closeSession(sessionId);
+     let alreadyClosed=false;
+     try { await env.BROWSER.closeSession(sessionId); }
+     catch(e) {
+       if (/session is already closed|session.*closed|browser session.*closed/i.test(String(e?.message||e))) alreadyClosed=true;
+       else throw e;
+     }
      await env.COMPANY_DB.delete("browser:"+sessionId);
      await env.COMPANY_DB.delete("browser-pending:"+sessionId);
-     return json({ok:true,closed:true},200,headers);
+     return json({ok:true,closed:!alreadyClosed,alreadyClosed},200,headers);
    }
    if (url.pathname === "/api/tasks" && request.method === "GET") {
      const page = await env.COMPANY_DB.list({prefix:"task:",limit:50});
