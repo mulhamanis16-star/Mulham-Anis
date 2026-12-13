@@ -149,7 +149,7 @@ export default {
    if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
    const url = new URL(request.url);
    if (url.pathname === "/api/health" && request.method === "GET") {
-     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.1.0",agents:7,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
+     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.2.0",agents:7,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
    }
    if (url.pathname === "/api/auth/google" && request.method === "POST") {
      if (!env.GOOGLE_CLIENT_ID || !env.SESSION_SECRET) return json({ok:false,error:"إعداد تسجيل Google غير مكتمل."},503,headers);
@@ -203,6 +203,35 @@ export default {
        for (let i=0;i<5;i++) {
          const inspected=await browserScript(env,inspectBrowserCode,{sessionId,targetId:saved.targetId,timeout:30000});
          const page=inspected.result;
+         const readIntent=task.replace(/(?:لا|ولا)\\s+(?:تضغط|تنقر|تفتح|تكتب|تملأ|تعبي|تختار|تغيّر|تغير|تنتقل)/gi," ");
+         const wantsReadOnly=/(اقرأ|اقرا|قراءة|افحص|فحص|استخرج|لخص|لخّص|ملخص|النصوص|النص الظاهر|محتوى الصفحة|عنوان الصفحة|read|inspect|extract|summari[sz]e|page title|visible text)/i.test(readIntent)
+           && !/(اضغط|انقر|اكتب|املأ|عبّئ|عبئ|اختر|حدد|افتح\\s+(?:الرابط|صفحة|الموقع)|انتقل|click|fill|select|type|navigate|submit|publish|post)/i.test(readIntent);
+         if (wantsReadOnly) {
+           const pageTitle=cleanText(page.title,200);
+           const pageUrl=cleanText(page.url,500);
+           const visibleText=cleanText(page.text,6000);
+           if (!pageTitle && !visibleText) {
+             finalMessage="فتح الموظف الصفحة، لكن لم يجد عنواناً أو نصاً ظاهراً يمكن قراءته.";
+           } else {
+             completed=true;
+             finalMessage="قرأ الموظف محتوى الصفحة المفتوحة مباشرة من المتصفح. لم ينفذ أي ضغط أو تعبئة أو انتقال.";
+             steps.push({
+               agent:agentNamesForBrowser[agentId],
+               action:"قراءة الصفحة",
+               target:pageTitle || pageUrl || "الصفحة الحالية",
+               detail:"استخراج مباشر لعنوان الصفحة ونصها الظاهر من جلسة المتصفح."
+             });
+             saved.lastUsedAt=Date.now();
+             await env.COMPANY_DB.put("browser:"+sessionId,JSON.stringify(saved),{expirationTtl:60*60});
+             const live=await env.BROWSER.getLiveView(sessionId,{targetId:saved.targetId,mode:"tab"});
+             return json({
+               ok:true,sessionId,steps,completed,humanNeeded,approval,finalMessage,
+               pageResult:{title:pageTitle,url:pageUrl,text:visibleText},
+               liveViewUrl:live.devtoolsFrontendUrl
+             },200,headers);
+           }
+           break;
+         }
          const prompt=[
            "أنت الآن تنفّذ مهمة حقيقية داخل متصفح حي. دورك: "+(agentNamesForBrowser[agentId]||agentId)+".",
            "مهمة المالك: "+task,
