@@ -1059,7 +1059,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   return model;
  }
  const officeAssets={
-  openPlan:"https://cdn.3dassets.dev/assets/17066/v1/model.glb",
+  benchDesk:"https://cdn.3dassets.dev/assets/16975/v1/model.glb",
   boardroom:"https://cdn.3dassets.dev/assets/17067/v1/model.glb",
   executiveDesk:"https://cdn.3dassets.dev/assets/16970/v1/model.glb",
   executiveChair:"https://cdn.3dassets.dev/assets/16982/v1/model.glb",
@@ -1069,61 +1069,44 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   reception:"https://cdn.3dassets.dev/assets/26133/v1/model.glb",
   bookcase:"https://cdn.3dassets.dev/assets/17004/v1/model.glb"
  };
- const agentGroups={};
- const officeScale=1.25;
- const officeRoot=new THREE.Group();
- officeRoot.scale.setScalar(officeScale);
- officeRoot.position.set(-3.385,0,-1.438);
- scene.add(officeRoot);
  const officeLoadPromises=[];
- officeLoadPromises.push(addOfficeScene(officeAssets.openPlan,officeRoot,{scale:1}));
- const boardroomRoot=new THREE.Group();
- boardroomRoot.scale.setScalar(1.15);
- boardroomRoot.position.set(6.957,0,-1.354);
- scene.add(boardroomRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.boardroom,boardroomRoot,{scale:1}));
- const ceoDeskRoot=new THREE.Group();ceoDeskRoot.position.set(7.1,0,4.8);scene.add(ceoDeskRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.executiveDesk,ceoDeskRoot,{scale:1}));
- const ceoChairRoot=new THREE.Group();ceoChairRoot.position.set(7.1,0,5.95);scene.add(ceoChairRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.executiveChair,ceoChairRoot,{scale:1}));
- const ceoMonitorRoot=new THREE.Group();ceoMonitorRoot.position.set(7.1,.735,4.48);scene.add(ceoMonitorRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.monitor,ceoMonitorRoot,{scale:1}));
- const extraDeskRoot=new THREE.Group();extraDeskRoot.position.set(-1.1,0,7.25);scene.add(extraDeskRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.staffDesk,extraDeskRoot,{scale:1}));
- const extraChairRoot=new THREE.Group();extraChairRoot.position.set(-1.1,0,8.45);scene.add(extraChairRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.taskChair,extraChairRoot,{scale:1}));
- const extraMonitorRoot=new THREE.Group();extraMonitorRoot.position.set(-1.1,.735,6.9);scene.add(extraMonitorRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.monitor,extraMonitorRoot,{scale:1}));
- const receptionRoot=new THREE.Group();receptionRoot.position.set(11.15,0,2.8);scene.add(receptionRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.reception,receptionRoot,{scale:1}));
- const bookcaseRoot=new THREE.Group();bookcaseRoot.position.set(-10.7,0,-1.7);scene.add(bookcaseRoot);
- officeLoadPromises.push(addOfficeScene(officeAssets.bookcase,bookcaseRoot,{scale:1,rotationY:Math.PI/2}));
- function createOfficeAgent(agent,x,z,rotationY=0,seatY=.43){
-  const group=new THREE.Group();group.position.set(x,0,z);group.userData.agentId=agent.id;scene.add(group);
-  const skin=[0xc78f66,0x8e5c45,0xd3a078,0x9f6b4d][Math.abs(agent.id.length)%4];
-  const shirt=[0x3e5960,0x4b5148,0x62504a,0x344c56][Math.abs(agent.id.charCodeAt(0))%4];
-  const placeholder=human(group,skin,shirt,0x242321,agent.id,agent.id==="ceo");
-  placeholder.position.set(0,0,0);
-  const entry={placeholder,avatar:null,mixer:null,sitting:true,seatY,rotationY};
-  employeeModels.push(entry);addRealAvatar(agent,group,entry);
-  const hit=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,1.6,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));
-  hit.position.y=.9;hit.userData.agentId=agent.id;group.add(hit);
-  labels.push({agent,position:new THREE.Vector3(x,2.12,z),element:createLabel(agent)});
-  agentGroups[agent.id]=group;
-  return group;
+ const byId=Object.fromEntries(agentList.map(a=>[a.id,a]));
+ function placeOfficeAsset(url,position,rotationY=0,scale=1){
+  officeLoadPromises.push(addOfficeScene(url,scene,{position,rotationY,scale}));
  }
- officeRoot.updateMatrixWorld(true);
- const seatPlan=[
-  ["strategy",-1.42,.96,0],["research",0,.96,0],["content",1.42,.96,0],
-  ["sales",-1.42,-.96,Math.PI],["operations",0,-.96,Math.PI],["analyst",1.42,-.96,Math.PI]
+ // Main team bench: six real seats, with employee, chair and monitor sharing exact coordinates.
+ placeOfficeAsset(officeAssets.benchDesk,[-6,0,-3.5],0);
+ const employeeSeats=[
+  {id:"strategy",x:-7.4,z:-4.65,chairRotation:0,avatarRotation:Math.PI,screenZ:-3.85,screenRotation:Math.PI},
+  {id:"research",x:-6,z:-4.65,chairRotation:0,avatarRotation:Math.PI,screenZ:-3.85,screenRotation:Math.PI},
+  {id:"content",x:-4.6,z:-4.65,chairRotation:0,avatarRotation:Math.PI,screenZ:-3.85,screenRotation:Math.PI},
+  {id:"sales",x:-7.4,z:-2.35,chairRotation:Math.PI,avatarRotation:0,screenZ:-3.15,screenRotation:0},
+  {id:"operations",x:-6,z:-2.35,chairRotation:Math.PI,avatarRotation:0,screenZ:-3.15,screenRotation:0},
+  {id:"analyst",x:-4.6,z:-2.35,chairRotation:Math.PI,avatarRotation:0,screenZ:-3.15,screenRotation:0}
  ];
- for(const [id,lx,lz,rot] of seatPlan){
-  const agent=byId[id];if(!agent)continue;
-  const p=officeRoot.localToWorld(new THREE.Vector3(lx,0,lz));
-  createOfficeAgent(agent,p.x,p.z,rot,.43);
+ for(const seat of employeeSeats){
+  placeOfficeAsset(officeAssets.taskChair,[seat.x,0,seat.z],seat.chairRotation);
+  placeOfficeAsset(officeAssets.monitor,[seat.x,.735,seat.screenZ],seat.screenRotation);
+  const agent=byId[seat.id];
+  if(agent)createOfficeAgent(agent,seat.x,seat.z,seat.avatarRotation,.43);
  }
- const qa=byId.qa;if(qa)createOfficeAgent(qa,-1.1,8.45,0,.43);
- const ceo=byId.ceo;if(ceo)createOfficeAgent(ceo,7.1,5.95,0,.43);
+ // Dedicated QA station, separated from the main team bench and boardroom.
+ placeOfficeAsset(officeAssets.staffDesk,[2.6,0,1.15],0);
+ placeOfficeAsset(officeAssets.taskChair,[2.6,0,2.3],Math.PI);
+ placeOfficeAsset(officeAssets.monitor,[2.6,.735,.8],0);
+ const qa=byId.qa;
+ if(qa)createOfficeAgent(qa,2.6,2.3,0,.43);
+ // Full glazed boardroom in the north-west zone.
+ placeOfficeAsset(officeAssets.boardroom,[-5.5,0,5.2],0);
+ // Owner's executive corner: desk, chair, display and avatar share one aligned position.
+ placeOfficeAsset(officeAssets.executiveDesk,[7,0,-5.5],0);
+ placeOfficeAsset(officeAssets.executiveChair,[7,0,-6.3],0);
+ placeOfficeAsset(officeAssets.monitor,[7,.735,-5.55],0);
+ const ceo=byId.ceo;
+ if(ceo)createOfficeAgent(ceo,7,-6.3,Math.PI,.43);
+ // Reception and storage stay around the perimeter, clear of the working seats.
+ placeOfficeAsset(officeAssets.reception,[7.8,0,2.1],0);
+ placeOfficeAsset(officeAssets.bookcase,[-9.25,0,-.1],Math.PI/2);
  const selectionRing=new THREE.Mesh(new THREE.RingGeometry(.48,.63,56),new THREE.MeshBasicMaterial({color:0xffd88f,transparent:true,opacity:.86,side:THREE.DoubleSide}));
  selectionRing.rotation.x=-Math.PI/2;selectionRing.position.y=-.024;selectionRing.visible=false;scene.add(selectionRing);
  let selectedId=null;
