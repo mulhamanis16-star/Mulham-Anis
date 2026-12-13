@@ -1,0 +1,105 @@
+name: Deploy Malham Company OS Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: malham-company-os-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate Worker
+        run: node --check company-os-worker.js
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Find or create isolated KV namespace
+        id: kv
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets."
+            exit 1
+          fi
+          LIST="$(wrangler kv namespace list)"
+          KV_ID="$(printf '%s' "$LIST" | jq -r '.[] | select(.title == "MALHAM_COMPANY_OS_DB") | .id' | head -n1)"
+          if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
+            CREATED="$(wrangler kv namespace create MALHAM_COMPANY_OS_DB)"
+            KV_ID="$(printf '%s' "$CREATED" | sed -nE 's/.*id[^"]*"([^"]+)".*/\1/p' | head -n1)"
+          fi
+          if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
+            echo "::error::Could not obtain the isolated KV namespace ID."
+            exit 1
+          fi
+          echo "id=$KV_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Write temporary Wrangler configuration
+        env:
+          KV_ID: ${{ steps.kv.outputs.id }}
+        run: |
+          cat > company-os.wrangler.toml <<EOF
+          name = "malham-company-os"
+          main = "company-os-worker.js"
+          compatibility_date = "2026-12-13"
+          account_id = "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+
+          [vars]
+          APP_ORIGIN = "https://mulhamanis16-star.github.io"
+
+          [ai]
+          binding = "AI"
+
+          [[kv_namespaces]]
+          binding = "COMPANY_DB"
+          id = "$KV_ID"
+          EOF
+
+      - name: Deploy isolated Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy --config company-os.wrangler.toml
+
+      - name: Set Company API key secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COMPANY_API_KEY: ${{ secrets.COMPANY_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${COMPANY_API_KEY:-}" ]; then
+            echo "::error::Add COMPANY_API_KEY as a GitHub Actions secret before deploying."
+            exit 1
+          fi
+          printf '%s' "$COMPANY_API_KEY" | wrangler secret put COMPANY_API_KEY --config company-os.wrangler.toml
+
+      - name: Verify public health endpoint
+        run: |
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error https://malham-company-os.${{ secrets.CLOUDFLARE_ACCOUNT_SUBDOMAIN }}.workers.dev/api/health; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Worker deployed, but health endpoint verification failed. Check the Cloudflare Workers domain and deployment logs."
+          exit 1
