@@ -88,7 +88,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   <div class="sidebottom"><div class="side-note"><b>مكتبتك تكبر معك</b><p>أضف أي Skill أو أداة جديدة، واحفظها ضمن تصنيف واضح لتصل إليها بسرعة.</p></div><div class="side-foot">PERSONAL WORKSPACE · 2026</div></div>
 </aside>
 <main class="main">
-  <div class="topbar"><div class="crumb">مساحة العمل <b> / </b> مكتبة المعرفة</div><div class="top-actions"><button class="iconbtn" id="exportBtn" title="تصدير المكتبة">⇩</button><button class="addbtn" id="openAdd">＋ إضافة مورد</button></div></div>
+  <div class="topbar"><div class="crumb">مساحة العمل <b> / </b> مكتبة المعرفة</div><div class="top-actions"><button class="iconbtn" id="exportBtn" title="تصدير المكتبة">⇩</button><a class="addbtn" href="https://www.skills.sh/" target="_blank" rel="noopener noreferrer" title="فتح دليل Skills.sh في تبويب جديد">Skills.sh ↗</a><button class="addbtn" id="openAdd">＋ إضافة مورد</button></div></div>
   <section class="hero">
     <div class="hero-content">
       <div class="eyebrow"><span class="live-dot"></span> مركز المعرفة الشخصي · PERSONAL KNOWLEDGE BASE</div>
@@ -239,7 +239,7 @@ const items=[
 {id:"replica-deploy",name:"Replica Deploy",type:"Skill",cat:"تطوير التطبيقات والبرمجيات",group:"Replica Skill Pack",desc:"يتحقق من جاهزية الإنتاج والاختبارات والإعدادات ثم ينشر التطبيق على نطاقه.",url:"https://github.com/Jakeschincariol/replica-skill/tree/main/replica-deploy",source:"GitHub · Replica Skill Pack"},
 {id:"ai-image-generation",name:"AI Image Generation",type:"Skill",cat:"التصميم والإبداع",group:"Inference.sh Image Tools",desc:"دليل لتوليد الصور وتحريرها عبر أكثر من 50 نموذجاً مثل GPT Image وFLUX وGemini وGrok وSeedream. يتطلب أداة belt وحساب inference.sh، وقد تتطلب النماذج رصيداً مدفوعاً.",url:"https://github.com/magentosh/superpowers/blob/main/tools/image/ai-image-generation/SKILL.md",source:"GitHub · magentosh/superpowers"},
 {id:"skills-sh-directory",name:"Skills.sh — مكتبة مهارات الوكلاء",type:"Reference",cat:"مراجع ومكتبات",group:"Agent Skills Directory",desc:"الدليل المفتوح لاكتشاف مهارات وكلاء الذكاء الاصطناعي، مع تصنيفات وبحث وترتيب حسب All Time وTrending وHot. يحتوي كل إدخال على مصدره وملفاته وتعليماته عند توفرها؛ يتم فتح وفحص المهارات المناسبة بشكل منفصل قبل اعتمادها.",url:"https://www.skills.sh/",source:"Skills.sh · Open Agent Skills Ecosystem"},
-]; 
+];
 const typeLabels={Skill:"Skill · مهارة",Tool:"Tool · أداة",Library:"Library · مكتبة",Reference:"Reference · مرجع",Course:"Course · كورس",App:"App · تطبيق"};
 const marks={"تطوير التطبيقات والبرمجيات":"DEV","التصميم وواجهات المستخدم":"UI","التداول والأسواق":"TR","يوتيوب وصناعة المحتوى":"YT","الفيديو والموشن":"MV","التصميم والإبداع":"CR","التسويق والمبيعات":"MK","التجارة الإلكترونية":"EC","الأتمتة والأدوات":"AI","مراجع ومكتبات":"KB"};
 let view="all",activeCategory="الكل",query="",typeChoice="",sortChoice="az";
