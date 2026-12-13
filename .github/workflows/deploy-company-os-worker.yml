@@ -2,6 +2,11 @@ name: Deploy Malham Company OS Worker
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'company-os-worker.js'
+      - '.github/workflows/deploy-company-os-worker.yml'
 
 permissions:
   contents: read
@@ -76,6 +81,9 @@ jobs:
 
           [ai]
           binding = "AI"
+
+          [browser]
+          binding = "BROWSER"
 
           [[kv_namespaces]]
           binding = "COMPANY_DB"
