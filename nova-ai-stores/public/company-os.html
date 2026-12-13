@@ -746,23 +746,12 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   return group;
  }
  // executive office, conference room boundaries
- glassPartition(-10,-8.7,7.6,.1,0);
- glassPartition(-13.85,-5.2,7,.1,Math.PI/2);
- glassPartition(-6.15,-5.2,7,.1,Math.PI/2);
- glassPartition(-10,-1.7,7.6,.1,0);
- glassPartition(-.3,-9.15,8.5,.1,0);
- glassPartition(-4.55,-6.4,5.5,.1,Math.PI/2);
- glassPartition(3.95,-6.4,5.5,.1,Math.PI/2);
- glassPartition(-.3,-3.6,8.5,.1,0);
  // rugs
  function rug(x,z,w,d,color){
   const m=box(scene,w,.035,d,x,.015,z,mat(color,.96),false,true);
   box(scene,w*.93,.018,d*.92,x,.041,z,mat(color,.98),false,false);
   return m;
  }
- rug(-10,-5.2,6.7,5.4,0x554331);
- rug(-.3,-6.35,7.5,4.7,0x55514a);
- rug(10.2,-5.1,6.7,5.5,0x5d5547);
  // desk accessories
  function makeScreenTexture(seed){
   const c=document.createElement("canvas");c.width=512;c.height=300;const g=c.getContext("2d");
