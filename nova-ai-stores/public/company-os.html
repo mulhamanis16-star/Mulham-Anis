@@ -863,13 +863,13 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  const avatarCache=new Map();
  const avatarClock=new THREE.Clock();
  const furnitureUrls={
-  executiveDesk:"https://mint.gg/free-3d-models/download/executive-office-desk",
-  staffDesk:"https://mint.gg/free-3d-models/download/wooden-office-desk",
-  officeChair:"https://mint.gg/free-3d-models/download/executive-leather-office-chair",
-  monitor:"https://mint.gg/free-3d-models/download/desktop-computer-monitor",
-  bookshelf:"https://mint.gg/free-3d-models/download/black-metal-bookshelf",
-  sofa:"https://mint.gg/free-3d-models/download/blue-velvet-sofa",
-  reception:"https://mint.gg/free-3d-models/download/reception-desk"
+  executiveDesk:"https://mint.gg/api/free-models/executive-office-desk",
+  staffDesk:"https://mint.gg/api/free-models/wooden-office-desk",
+  officeChair:"https://mint.gg/api/free-models/executive-leather-office-chair",
+  monitor:"https://mint.gg/api/free-models/desktop-computer-monitor",
+  bookshelf:"https://mint.gg/api/free-models/black-metal-bookshelf",
+  sofa:"https://mint.gg/api/free-models/blue-velvet-sofa",
+  reception:"https://mint.gg/api/free-models/reception-desk"
  };
  const furnitureCache=new Map();
  function furnitureAsset(url){
@@ -952,12 +952,13 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   }
   box(fallback,.66,.42,.58,w/2-.52,.67,-.05,darkWood);
   box(fallback,.5,.035,.04,w/2-.52,.75,.255,brass,false,false);
-  cyl(fallback,.07,.09,.32,0,1.23,-.44,blackMetal,16);
-  box(fallback,1.18,.78,.12,0,1.68,-.46,blackMetal);
+  const monitorFallback=new THREE.Group();group.add(monitorFallback);
+  cyl(monitorFallback,.07,.09,.32,0,1.23,-.44,blackMetal,16);
+  box(monitorFallback,1.18,.78,.12,0,1.68,-.46,blackMetal);
   const screen=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.67),new THREE.MeshBasicMaterial({map:makeScreenTexture(agent.id.length),toneMapped:false}));
-  screen.position.set(0,1.68,-.392);fallback.add(screen);
-  box(fallback,.88,.045,.27,0,1.115,.35,mat(0x242a2d,.45));
-  box(fallback,.11,.045,.18,.65,1.115,.34,mat(0xd0c1a7,.5));
+  screen.position.set(0,1.68,-.392);monitorFallback.add(screen);
+  box(monitorFallback,.88,.045,.27,0,1.115,.35,mat(0x242a2d,.45));
+  box(monitorFallback,.11,.045,.18,.65,1.115,.34,mat(0xd0c1a7,.5));
   cyl(fallback,.16,.19,.055,-w*.36,1.12,-.36,brass,18);
   between(fallback,[-w*.36,1.15,-.36],[-w*.36,1.75,-.42],.035,blackMetal);
   sphere(fallback,.19,.08,.18,-w*.36,1.78,-.42,mat(0xe4c58a,.45,0,{emissive:0x9c6d31,emissiveIntensity:.3}));
@@ -965,7 +966,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
   cyl(fallback,.085,.075,.17,w*.33,1.2,.36,mat(0xd7d0c3,.3),18);
   cyl(fallback,.06,.062,.015,w*.33,1.29,.36,mat(0x43352a,.5),18);
   upgradeFurniture(isExecutive?furnitureUrls.executiveDesk:furnitureUrls.staffDesk,group,fallback,{fitAxis:"x",targetSize:isExecutive?2.25:2.05});
-  upgradeFurniture(furnitureUrls.monitor,group,new THREE.Group(),{fitAxis:"y",targetSize:.56,x:0,y:isExecutive?.78:.90,z:-.30});
+  upgradeFurniture(furnitureUrls.monitor,group,monitorFallback,{fitAxis:"y",targetSize:.56,x:0,y:.78,z:-.30});
   chair(group,0,1.45,0);
   const employee=human(group,isExecutive?0x9b6849:([0xc78f66,0x8e5c45,0xd3a078,0x9f6b4d][Math.abs(agent.id.length)%4]),isExecutive?0x263442:([0x3e5960,0x4b5148,0x62504a,0x344c56][Math.abs(agent.id.charCodeAt(0))%4]),0x242321,agent.id,isExecutive);
   employee.position.set(0,0,1.35);
@@ -1012,12 +1013,12 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  const ceo=byId.ceo||{id:"ceo",name:"المدير التنفيذي",person:"آدم"};
  const ceoDesk=makeDesk(ceo,-10,-5.05,true);
  chair(ceoDesk,-2.45,1.15,0);chair(ceoDesk,2.45,1.15,0);
- // Realistic executive bookshelf with a lightweight procedural fallback.
- const shelfFallback=new THREE.Group();scene.add(shelfFallback);
- box(shelfFallback,1.0,2.0,.62,-13.1,1,-7.2,darkWood);
- for(let i=0;i<4;i++)box(shelfFallback,.86,.045,.56,-13.1,.45+i*.43,-7.2,brass,false,false);
+ // Realistic executive bookshelf with a hideable procedural fallback.
  const shelfAnchor=new THREE.Group();shelfAnchor.position.set(-13.1,0,-7.2);scene.add(shelfAnchor);
- upgradeFurniture(furnitureUrls.bookshelf,shelfAnchor,new THREE.Group(),{fitAxis:"y",targetSize:2.05,rotationY:Math.PI/2});
+ const shelfFallback=new THREE.Group();shelfAnchor.add(shelfFallback);
+ box(shelfFallback,1.0,2.0,.62,0,1,0,darkWood);
+ for(let i=0;i<4;i++)box(shelfFallback,.86,.045,.56,0,.45+i*.43,0,brass,false,false);
+ upgradeFurniture(furnitureUrls.bookshelf,shelfAnchor,shelfFallback,{fitAxis:"y",targetSize:2.05,rotationY:Math.PI/2});
  // Lounge furniture: a real velvet sofa plus a coffee table.
  const lounge=new THREE.Group();lounge.position.set(10.15,0,-5.25);scene.add(lounge);
  const sofaFallback=new THREE.Group();lounge.add(sofaFallback);
@@ -1026,7 +1027,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  box(sofaFallback,.36,.72,1.0,-1.72,.72,0,mat(0x536052,.9));
  box(sofaFallback,.36,.72,1.0,1.72,.72,0,mat(0x536052,.9));
  for(let i=-1;i<=1;i++)box(sofaFallback,1.02,.16,.76,i*1.1,.78,.02,mat(i===0?0x6a705e:0x58624f,.95));
- upgradeFurniture(furnitureUrls.sofa,lounge,sofaFallback,{fitAxis:"x",targetSize:2.65,rotationY:Math.PI});
+ upgradeFurniture(furnitureUrls.sofa,lounge,sofaFallback,{fitAxis:"x",targetSize:2.30,rotationY:Math.PI});
  cyl(lounge,.68,.72,.16,0,.67,2.2,blackMetal,32);
  cyl(lounge,.06,.08,.66,0,.32,2.2,blackMetal,18);
  box(lounge,.9,.09,.5,-2.25,.75,1.5,woodLight);
@@ -1037,7 +1038,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  box(receptionFallback,5.1,.95,.8,11.8,.52,.2,darkWood);
  box(receptionFallback,5.2,.08,.86,11.8,1.05,.2,brass,false,false);
  const receptionAnchor=new THREE.Group();receptionAnchor.position.set(11.8,0,.2);scene.add(receptionAnchor);
- upgradeFurniture(furnitureUrls.reception,receptionAnchor,receptionFallback,{fitAxis:"x",targetSize:3.2});
+ upgradeFurniture(furnitureUrls.reception,receptionAnchor,receptionFallback,{fitAxis:"x",targetSize:2.3});
  box(scene,.72,.8,.55,10.1,.48,.12,mat(0x1d262b,.38,.3));
  cyl(scene,.17,.18,.46,10.1,1.1,.12,blackMetal,20);
  plant(13.9,2.8,.85);
