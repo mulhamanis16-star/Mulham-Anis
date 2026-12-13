@@ -233,7 +233,7 @@ export default {
            break;
          }
          // Deterministic safe-fill path for explicit text-entry requests.
-         const fillMatch = task.match(/(?:fill(?:\\s+it)?\\s+with|type|enter|اكتب(?:\\s+في\\s+الحقل)?|املأ(?:\\s+الحقل)?|عبّئ(?:\\s+الحقل)?|عبئ(?:\\s+الحقل)?)\\s*:?\\s*(?:with\\s*)?["“']?([^"”'\\n.]+)["”']?\\s*$/i);
+         const fillMatch = task.match(/(?:fill(?:\s+it)?\s+with|type|enter|اكتب(?:\s+في\s+الحقل)?|املأ(?:\s+الحقل)?|عبّئ(?:\s+الحقل)?|عبئ(?:\s+الحقل)?)\s*:?\s*(?:with\s*)?["“']?(.+?)["”']?(?=\s*(?:[.!?]\s*(?:do\s+not|don't|never|ولا|لا)\b|$))/i);
          if (fillMatch) {
            const value=cleanText(fillMatch[1],1000);
            const hintMatch=task.match(/(?:labeled|labelled|named|called|الحقل(?:\\s+المسمى)?|المسمّى)\\s+["“']?([^"”':.]+)["”']?/i);
