@@ -559,6 +559,10 @@ render();
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 (() => {
  const host=document.getElementById("office3DCanvas");
@@ -608,6 +612,9 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
  keyLight.shadow.normalBias=.035;keyLight.shadow.bias=-.00015;
  scene.add(keyLight);
  const fillLight=new THREE.DirectionalLight(0xb7d2ef,1.15);fillLight.position.set(14,15,-9);scene.add(fillLight);
+ // Image-based lighting from a photographed studio environment (CC0 / Poly Haven).
+ const studioHDR=new URL("https://cdn.jsdelivr.net/gh/memoriesrohit/avatar-studio@2fd9ec82fbe1613d40ae38aadcca3f410725f740/assets/studio_small_09_1k.hdr").href;
+ new RGBELoader().load(studioHDR,texture=>{texture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=texture;scene.environmentIntensity=.62;},undefined,()=>{});
  function mat(color,roughness=.72,metalness=0,extra={}){return new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});}
  const wood=mat(0x765034,.56),woodLight=mat(0xa47a4d,.62),darkWood=mat(0x382a20,.56);
  const blackMetal=mat(0x20262b,.35,.72),brass=mat(0xb18a51,.33,.72);
@@ -616,7 +623,9 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
  const green1=mat(0x315d43,.72),green2=mat(0x507a50,.7),potMat=mat(0x544235,.92);
  const screenMats=[0x234a59,0x263c58,0x254d45,0x4a3e57].map(c=>mat(c,.24,.18,{emissive:c,emissiveIntensity:.18}));
  function box(parent,w,h,d,x,y,z,material,cast=true,receive=true){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m;
+  const bevel=Math.max(.001,Math.min(.032,w*.12,h*.22,d*.12));
+  const geometry=new RoundedBoxGeometry(w,h,d,3,bevel);
+  const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m;
  }
  function cyl(parent,rt,rb,h,x,y,z,material,segments=16){
   const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
@@ -647,7 +656,11 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
   }
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,1.7);t.colorSpace=THREE.SRGBColorSpace;return t;
  }
- const floorMat=new THREE.MeshStandardMaterial({map:woodTexture(),roughness:.86});
+ const deskGrain=woodTexture();
+ wood.map=deskGrain;wood.map=deskGrain.clone();wood.map.repeat.set(2.4,1.2);wood.needsUpdate=true;
+ woodLight.map=deskGrain.clone();woodLight.map.repeat.set(2.4,1.2);woodLight.needsUpdate=true;
+ darkWood.map=deskGrain.clone();darkWood.map.repeat.set(2.4,1.2);darkWood.needsUpdate=true;
+ const floorMat=new THREE.MeshStandardMaterial({map:woodTexture(),roughness:.78});
  const floor=box(scene,30,.38,22,0,-.22,0,floorMat,false,true);floor.receiveShadow=true;
  const subFloor=box(scene,30.5,.18,22.5,0,-.47,0,mat(0x201c19),false,false);
  // outer walls and glazed city-facing windows
@@ -837,6 +850,54 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
   return g;
  }
  const employeeModels=[];
+ const avatarLoader=new GLTFLoader();
+ const avatarBase="https://cdn.jsdelivr.net/gh/memoriesrohit/avatar-studio@2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/";
+ // Four carefully selected, rigged Rocketbox characters; reused via proper skeleton cloning to keep first-load weight reasonable.
+ const avatarFiles={
+  ceo:"daniel_formal.glb",strategy:"arjun_smart.glb",research:"daniel_formal.glb",
+  content:"aisha_formal.glb",sales:"arjun_smart.glb",operations:"daniel_formal.glb",
+  analyst:"emma_casual.glb",qa:"aisha_formal.glb"
+ };
+ const avatarCache=new Map();
+ const avatarClock=new THREE.Clock();
+ function avatarAsset(file){
+  if(!avatarCache.has(file)){
+   const url=avatarBase+file;
+   avatarCache.set(file,avatarLoader.loadAsync(url).catch(error=>{avatarCache.delete(file);throw error;}));
+  }
+  return avatarCache.get(file);
+ }
+ async function addRealAvatar(agent,group,entry){
+  const file=avatarFiles[agent.id];
+  if(!file)return;
+  try{
+   const gltf=await avatarAsset(file);
+   const avatar=cloneSkeleton(gltf.scene);
+   avatar.rotation.y=Math.PI; // face the employee toward the desk and monitor
+   const rawBounds=new THREE.Box3().setFromObject(avatar);
+   const rawSize=rawBounds.getSize(new THREE.Vector3());
+   const targetHeight=agent.id==="ceo"?1.74:1.70;
+   avatar.scale.setScalar(targetHeight/Math.max(.5,rawSize.y));
+   avatar.updateMatrixWorld(true);
+   const fitted=new THREE.Box3().setFromObject(avatar);
+   const center=fitted.getCenter(new THREE.Vector3());
+   avatar.position.set(-center.x,-fitted.min.y,1.35-center.z);
+   avatar.traverse(object=>{
+    if(object.isMesh){object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;}
+   });
+   group.remove(entry.placeholder);
+   group.add(avatar);
+   entry.avatar=avatar;
+   const mixer=new THREE.AnimationMixer(avatar);
+   entry.mixer=mixer;
+   const idle=gltf.animations.find(clip=>/idle/i.test(clip.name))||gltf.animations[0];
+   if(idle){const action=mixer.clipAction(idle);action.play();}
+   window.__MALHAM_3D_AVATARS_READY__=(window.__MALHAM_3D_AVATARS_READY__||0)+1;
+  }catch(error){
+   console.warn("Employee avatar could not be loaded:",agent.id,error);
+   entry.placeholder.visible=true;
+  }
+ }
  function makeDesk(agent,x,z,isExecutive=false){
   const group=new THREE.Group();group.position.set(x,0,z);group.userData.agentId=agent.id;scene.add(group);
   const w=isExecutive?3.9:3.0,d=isExecutive?1.8:1.48;
@@ -867,7 +928,9 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
   chair(group,0,1.45,0);
   const employee=human(group,isExecutive?0x9b6849:([0xc78f66,0x8e5c45,0xd3a078,0x9f6b4d][Math.abs(agent.id.length)%4]),isExecutive?0x263442:([0x3e5960,0x4b5148,0x62504a,0x344c56][Math.abs(agent.id.charCodeAt(0))%4]),0x242321,agent.id,isExecutive);
   employee.position.set(0,0,1.35);
-  employeeModels.push(employee);
+  const employeeEntry={placeholder:employee,avatar:null,mixer:null};
+  employeeModels.push(employeeEntry);
+  addRealAvatar(agent,group,employeeEntry);
   const markerPos=new THREE.Vector3(x,3.05,z);
   labels.push({agent,position:markerPos,element:createLabel(agent)});
   return group;
@@ -1011,8 +1074,11 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
   controls.update();
   const motionTime=performance.now()*.001;
   if(selectionRing.visible)selectionRing.material.opacity=.62+Math.sin(motionTime*3)*.2;
-  employeeModels.forEach(model=>{
-   const breath=model.userData.breathing;
+  const avatarDelta=Math.min(avatarClock.getDelta(),.05);
+  employeeModels.forEach(entry=>{
+   if(entry.mixer)entry.mixer.update(avatarDelta);
+   const visual=entry.avatar||entry.placeholder;
+   const breath=visual.userData.breathing;
    if(breath){
     const pulse=Math.sin(motionTime*1.35+breath.phase);
     breath.chest.scale.y=1+(.008*pulse);
