@@ -170,7 +170,21 @@ const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
 function agentMarkup(a){return '<article class="agent"><div class="agenttop"><div class="agenticon">'+a.icon+'</div><span class="pill off">جاهز للعمل</span></div><h4>'+a.name+'</h4><p><b style="color:#c7d7e9">'+a.role+'</b><br>'+a.desc+'</p></article>'}
 $("agentCards").innerHTML=agents.map(agentMarkup).join("");$("teamCards").innerHTML=agents.map(agentMarkup).join("");
-function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function normalizeTask(t){
+ const x=t&&typeof t==="object"?t:{};
+ const names={strategy:"مدير التخطيط والاستراتيجية",research:"باحث السوق",content:"مسؤول المحتوى والمتاجر",sales:"مسؤول المبيعات",operations:"مدير العمليات",analyst:"محلل البيانات والأداء",qa:"مراقب الجودة",auto:"الفريق التنفيذي"};
+ const created=Number(x.createdAt);
+ return {
+  id:String(x.id??""),
+  text:String(x.text??x.task??"مهمة بدون عنوان"),
+  agent:String(x.agent??names[x.assignee]??"الفريق التنفيذي"),
+  status:String(x.status??"محفوظة"),
+  date:String(x.date??(Number.isFinite(created)&&created>0?new Date(created).toLocaleString("ar"):"غير محدد")),
+  result:String(x.result??""),
+  review:String(x.review??x.qualityReview??"")
+ };
+}
 function render(){
  $("statTasks").textContent=tasks.length;$("statApprovals").textContent="0";
  $("allTasks").innerHTML=tasks.length?tasks.slice().reverse().map(t=>'<div class="task"><span class="tag">'+esc(t.status)+'</span><b>'+esc(t.text)+'</b><small>المسؤول: '+esc(t.agent)+' · '+esc(t.date)+'</small>'+(t.result?'<p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.9;margin-top:12px">'+esc(t.result)+'</p>':'')+(t.review?'<div class="approval"><b>مراجعة الجودة</b><p style="white-space:pre-wrap">'+esc(t.review)+'</p></div>':'')+'</div>').join(""):'<div class="empty">لا توجد مهام حتى الآن.</div>';
@@ -178,7 +192,7 @@ function render(){
 }
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",2800)}
 async function callApi(path,options={}) {
- const base=workerUrl.replace(/\/$/,"");
+ const base=String(workerUrl||"https://malham-company-os.mulhamanis16.workers.dev").replace(/\/$/,"");
  if(!authToken)throw new Error("سجّل الدخول بحساب المالك أولاً.");
  let res;
  try {
@@ -208,7 +222,7 @@ async function connectOwner(){
   const info=await health.json();
   if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");
   const data=await callApi("/api/tasks");
-  tasks=data.tasks||[];render();
+  tasks=(Array.isArray(data.tasks)?data.tasks:[]).map(normalizeTask);render();
   await loadLibrary();
   updateConnection(true,info.browser?"Workers AI وKV والمتصفح الحي جاهزون":"Workers AI وKV جاهزان — المتصفح الحي بانتظار الربط");
   setOwnerStatus("تم تسجيل الدخول بحساب المالك: ملهم.");
