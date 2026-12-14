@@ -186,7 +186,7 @@ export default {
    if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
    const url = new URL(request.url);
    if (url.pathname === "/api/health" && request.method === "GET") {
-     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.3.0",agents:8,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
+     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.4.0",agents:8,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
    }
    if (url.pathname === "/api/auth/google" && request.method === "POST") {
      if (!env.GOOGLE_CLIENT_ID || !env.SESSION_SECRET) return json({ok:false,error:"إعداد تسجيل Google غير مكتمل."},503,headers);
