@@ -495,7 +495,7 @@ export default {
              return {agentId,role:agentNames[agentId],assignment,content:output,status:"completed"};
            }));
        for (const item of specialistResults) {
-         record.steps.push({role:item.role,agentId:item.agentId,status:"completed",assignment:item.assignment,content:item.content});
+         record.steps.push({role:item.role,agentId:item.agentId,status:item.status || "completed",assignment:item.assignment,content:item.content});
        }
        record.status = "reviewing";
        await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
@@ -512,7 +512,7 @@ export default {
            ].join("\n"));
        if (!review || review.trim().length < 40) throw new Error("لم يُرجع مدقق الجودة تقريراً صالحاً.");
        record.steps.push({role:agentNames.qa,agentId:"qa",status:"completed",content:review});
-       const completedIds = new Set(record.steps.filter(x=>x.status==="completed" && x.agentId!=="ceo" && x.agentId!=="qa").map(x=>x.agentId));
+       const completedIds = new Set(record.steps.filter(x=>x.agentId && x.agentId!=="ceo" && x.agentId!=="qa").map(x=>x.agentId));
        const missingIds = plan.team.filter(x=>!completedIds.has(x));
        if (missingIds.length) throw new Error("تقارير ناقصة للموظفين: "+missingIds.map(x=>agentNames[x]).join("، "));
        const qaRejected = liveEvidenceRequired || /(مرفوض|غير مقبول|ناقص|لا يعتمد|يتطلب تصحيح|أخطاء حرجة)/i.test(review);
