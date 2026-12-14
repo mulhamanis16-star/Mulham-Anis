@@ -135,20 +135,30 @@ function parseTeamPlan(raw, task, requested) {
     const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
     if (start >= 0 && end > start) parsed = JSON.parse(raw.slice(start, end + 1));
   } catch {}
+  const text = String(task || "");
+  const explicit = [];
+  const mentions = [
+    ["strategy", /ليث|تخطيط المبيعات|هدف المبيعات/],
+    ["research", /نور|مراقبة السوق|أسعار السوق/],
+    ["content", /سارة|رفع المنتجات|الكتالوج/],
+    ["sales", /كريم|تنمية المبيعات|تحسين التحويل/],
+    ["operations", /يزن|مراقبة المتجر|العمليات/],
+    ["analyst", /ريم|تحليل المنافسين|المنافسين/]
+  ];
+  for (const [id, pattern] of mentions) if (pattern.test(text)) explicit.push(id);
+  const allTeam = /كل الموظفين|جميع الموظفين|الفريق بالكامل|اختبار تشغيل|اختبار الفريق/i.test(text);
   let team = Array.isArray(parsed?.agents)
-    ? parsed.agents.filter(x => allowedAgents.includes(x)).slice(0,4)
+    ? parsed.agents.filter(x => allowedAgents.includes(x)).slice(0,6)
     : [];
+  for (const id of explicit) if (!team.includes(id)) team.push(id);
+  if (allTeam) team = [...allowedAgents];
   if (requested !== "auto" && allowedAgents.includes(requested)) {
-    team = [requested, ...team.filter(x => x !== requested)].slice(0,4);
+    team = [requested, ...team.filter(x => x !== requested)];
   }
-  if (team.length < 2) {
-    const fallback = fallbackTeam(task);
-    team = requested !== "auto" && allowedAgents.includes(requested)
-      ? [requested, ...fallback.filter(x => x !== requested)].slice(0,3)
-      : fallback;
-  }
+  if (!team.length) team = fallbackTeam(task);
+  team = [...new Set(team)].filter(x => allowedAgents.includes(x)).slice(0,6);
   return {
-    team: team.length > 0 ? team : ["strategy","research"],
+    team,
     goal: typeof parsed?.goal === "string" ? parsed.goal.slice(0,1000) : "",
     plan: typeof parsed?.plan === "string" ? parsed.plan.slice(0,5000) : raw.slice(0,5000),
     assignments: parsed?.assignments && typeof parsed.assignments === "object" ? parsed.assignments : {}
@@ -161,7 +171,7 @@ export default {
    if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
    const url = new URL(request.url);
    if (url.pathname === "/api/health" && request.method === "GET") {
-     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.2.0",agents:7,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
+     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.3.0",agents:8,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
    }
    if (url.pathname === "/api/auth/google" && request.method === "POST") {
      if (!env.GOOGLE_CLIENT_ID || !env.SESSION_SECRET) return json({ok:false,error:"إعداد تسجيل Google غير مكتمل."},503,headers);
@@ -425,7 +435,7 @@ export default {
      if (task.length < 5) return json({ok:false,error:"اكتب مهمة أوضح (5 أحرف على الأقل)."},400,headers);
      const requested = ["strategy","research","content","sales","operations","analyst","qa","auto"].includes(body?.assignee) ? body.assignee : "auto";
      const id = crypto.randomUUID();
-     const record = {id,task,assignee:requested,status:"running",pipelineVersion:"2.0.0",createdAt:Date.now(),steps:[],assignedAgents:[]};
+     const record = {id,task,assignee:requested,status:"running",pipelineVersion:"2.1.0",createdAt:Date.now(),steps:[],assignedAgents:[]};
      await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
      try {
        const plannerPrompt = [
@@ -450,11 +460,14 @@ export default {
            "خطة المدير التنفيذي:",plan.plan,
            "تكليفك المحدد:",assignment,
            "فريق العمل:",plan.team.map(x=>agentNames[x]).join("، "),
-           "اعمل باستقلالية ضمن اختصاصك، واكتب مخرجاً عملياً واضحاً يمكن للموظفين الآخرين استخدامه.",
-           "اذكر المعلومات الناقصة بوضوح. لا تدّع تصفح الإنترنت أو إرسال رسائل أو تعديل أنظمة أو تنفيذ إجراء خارجي."
+           "أنت موظف مستقل. أجب ضمن اختصاصك فقط، وبنية واضحة: ما الذي فحصته فعلياً، النتائج، الأدلة/المصادر المتاحة، ما لم تتمكن من فحصه، والخطوة المقترحة.",
+           "قاعدة صارمة: لا تعتبر نص المهمة أو التخمين أو المعرفة العامة دليلاً على بيانات المتجر. إذا لم تُرفق بيانات أو لم تُفتح صفحة/أداة فعلية، اكتب حرفياً: لا تتوفر بيانات فعلية للتحقق، ولا تختلق أسماء منافسين أو أسعاراً أو أرقام مبيعات أو حالات منتجات.",
+           "ميّز كل معلومة إلى: مرصودة من مصدر، مقدمة من المالك، استنتاج، أو غير متاحة. أرفق المصدر والتاريخ فقط عندما يكونان متاحين فعلاً.",
+           "لا تدّع تصفح الإنترنت أو مراقبة مستمرة أو إرسال رسائل أو تعديل أنظمة أو تنفيذ إجراء خارجي."
          ].join("\n");
          const output = await ask(env,roles[agentId],prompt);
-         return {agentId,role:agentNames[agentId],assignment,content:output};
+         if (!output || output.trim().length < 40) throw new Error("لم يُرجع الموظف "+agentNames[agentId]+" تقريراً صالحاً.");
+         return {agentId,role:agentNames[agentId],assignment,content:output, status:"completed"};
        }));
        for (const item of specialistResults) {
          record.steps.push({role:item.role,agentId:item.agentId,status:"completed",assignment:item.assignment,content:item.content});
@@ -463,18 +476,23 @@ export default {
        await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
        const teamOutput = specialistResults.map(x=>"الموظف: "+x.role+"\nتكليفه: "+x.assignment+"\nمخرجاته:\n"+x.content).join("\n\n---\n\n");
        const review = await ask(env,roles.qa,[
-         "راجع عمل الفريق التالي مراجعة مستقلة:",
+         "أنت مدقق الجودة المستقل. راجع تقارير الموظفين واحداً واحداً:",
          "المهمة الأصلية:",task,
          "خطة المدير التنفيذي:",plan.plan,
-         teamOutput,
-         "اكتب: نتيجة المراجعة، الأخطاء أو التناقضات، المعلومات التي تحتاج تحققاً خارجياً، وما يجب تعديله قبل الاعتماد. لا تفترض أن أي إجراء خارجي نُفّذ."
+         "التقارير:",teamOutput,
+         "تحقق من وجود تقرير لكل موظف مكلف، ومن عدم اختلاق أرقام أو مصادر أو ادعاء تصفح لم يحدث. أي معلومة بلا دليل يجب تصنيفها غير متحققة.",
+         "أخرج قراراً واضحاً: مقبول للمراجعة البشرية أو مرفوض/ناقص، ثم قائمة الأخطاء والأدلة الناقصة. لا تعتبر غياب البيانات دليلاً ولا تعتمد إجراء خارجياً."
        ].join("\n"));
+       if (!review || review.trim().length < 40) throw new Error("لم يُرجع مدقق الجودة تقريراً صالحاً.");
        record.steps.push({role:agentNames.qa,agentId:"qa",status:"completed",content:review});
+       const completedIds = new Set(record.steps.filter(x=>x.status==="completed" && x.agentId!=="ceo" && x.agentId!=="qa").map(x=>x.agentId));
+       const missingIds = plan.team.filter(x=>!completedIds.has(x));
+       if (missingIds.length) throw new Error("تقارير ناقصة للموظفين: "+missingIds.map(x=>agentNames[x]).join("، "));
        record.status = "completed";
        record.result = specialistResults.map(x=>"【"+x.role+"】\n"+x.content).join("\n\n");
        record.qualityReview = review;
        record.completedAt = Date.now();
-       record.disclaimer = "تم تشغيل عدة وكلاء تخصصيين عبر Workers AI ثم مراجعة الجودة. لا يتضمن هذا الإصدار تصفح ويب مباشر أو إرسال رسائل أو تنفيذ إجراءات خارجية؛ أي خطوة تتطلب خدمة خارجية تحتاج ربطاً مستقلاً وموافقة المالك.";
+       record.disclaimer = "تم تشغيل تقارير مستقلة للموظفين المكلفين ثم مراجعة الجودة. هذه التقارير لا تثبت رصد بيانات المتجر ما لم تتضمن مصدراً/بيانات فعلية؛ لا يتضمن هذا المسار وحده تصفح ويب أو تكاملاً مباشراً مع Trendyol.";
        await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
        return json({ok:true,task:record},200,headers);
      } catch (e) {
