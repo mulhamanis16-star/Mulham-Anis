@@ -68,6 +68,21 @@ const inspectBrowserCode = `async ({page}) => {
 function cleanText(v, max=5000) {
   return typeof v === "string" ? v.trim().slice(0,max) : "";
 }
+function requiresLiveEvidence(task) {
+  return /(اختبار تشغيل كامل|افحص|افحصوا|فحص فعلي|رصد فعلي|راقب|مراقبة|تحقق من بيانات|تحليل المنافسين|المنافسين|أسعار السوق|اسعار السوق|حالة المتجر|بيانات متجر ترينديول|فحص المتجر)/i.test(String(task || ""));
+}
+function evidenceGapReport(agentId) {
+  const base = "حالة التنفيذ: لم يتم تنفيذ فحص خارجي فعلي ضمن مسار المهام الحالي. هذا المسار شغّل معالجة نصية داخل Workers AI فقط؛ ولم يفتح صفحة ترينديول أو يستدعِ واجهة متجر أو يجمع بيانات ويب. لذلك لا توجد بيانات مرصودة يمكن الاستناد إليها.";
+  const reports = {
+    strategy: "ما أُنجز فعلياً: تحديد أن بناء خطة هدف المبيعات يتطلب خط أساس موثق.\nالبيانات المعتمدة: لا توجد أرقام مبيعات أو متوسط طلب أو تحويل أو زيارات أو هامش أو مخزون مرفقة في هذه المهمة.\nما تعذر التحقق منه: جميع مؤشرات الأداء الحالية.\nالخطوة التالية: تزويد تقرير أداء موثق من لوحة المتجر، ثم حساب الفجوة بالأرقام.\n" + base,
+    research: "ما أُنجز فعلياً: تحديد حقول الرصد المطلوبة فقط؛ لم تُرصد أسعار أو عروض.\nالبيانات المعتمدة: لا توجد صفحات سوق أو روابط أو لقطات بيانات مرفقة.\nما تعذر التحقق منه: أسماء المنتجات المنافسة وأسعارها وخصوماتها وتوفرها وتاريخ الرصد.\nالخطوة التالية: توفير جلسة تصفح أو مصادر وروابط قابلة للفحص، ثم توثيق كل صف برابط وتوقيت.\n" + base,
+    content: "ما أُنجز فعلياً: تحديد متطلبات تدقيق الكتالوج؛ لم يُعدّل أو يُحدّث أي منتج.\nالبيانات المعتمدة: لا توجد قائمة منتجات أو مواصفات أو صور أو باركود مرفقة بهذه المهمة.\nما تعذر التحقق منه: عناوين المنتجات وحقولها ومقاساتها وأوزانها وصورها وحالات إدراجها.\nالخطوة التالية: تزويد ملف المنتجات أو إتاحة صفحة الكتالوج للقراءة، ثم إعداد قائمة تدقيق دون نشر.\n" + base,
+    sales: "ما أُنجز فعلياً: تحديد مؤشرات التحويل التي يلزم قياسها؛ لم يُفحص أداء فعلي ولم تُحسب نسب تحويل.\nالبيانات المعتمدة: لا توجد بيانات زيارات أو نقرات أو إضافات للسلة أو طلبات أو تكاليف مرفقة.\nما تعذر التحقق منه: مراحل القمع البيعي، متوسط الطلب، هامش الربح، وأداء الحملات.\nالخطوة التالية: توفير تقرير التحليلات الفعلي، ثم اقتراح تحسينات مربوطة بمؤشرات قابلة للقياس.\n" + base,
+    operations: "ما أُنجز فعلياً: إعداد نطاق قائمة الفحص التشغيلية؛ لم تُفحص الطلبات أو المخزون أو حالات المنتجات.\nالبيانات المعتمدة: لا توجد بيانات طلبات أو مخزون أو إلغاءات أو مرتجعات أو BuyBox مرفقة.\nما تعذر التحقق منه: حالة المتجر ومشكلات التشغيل والتنبيهات وأوقات التجهيز.\nالخطوة التالية: إتاحة لوحة المتجر للقراءة أو تصدير التقارير، ثم توثيق الحالة والأولوية.\n" + base,
+    analyst: "ما أُنجز فعلياً: تحديد معايير مقارنة المنافسين؛ لم يتم جمع منافسين أو منتجات منافسة.\nالبيانات المعتمدة: لا توجد روابط أو لقطات صفحات أو أسماء منافسين مرفقة.\nما تعذر التحقق منه: الأسعار والتقييمات وعدد المراجعات والعروض والصور والخيارات والتوفر وBuyBox.\nالخطوة التالية: توفير روابط المنافسين أو جلسة تصفح قابلة للفحص، ثم إنشاء مقارنة موثقة.\n" + base
+  };
+  return reports[agentId] || ("لم يتم تنفيذ عمل خارجي يمكن التحقق منه. لا تتوفر بيانات فعلية أو مصادر مرفقة. " + base);
+}
 async function ask(env, system, user) {
   const out = await env.AI.run(MODEL, {
     messages: [{role:"system",content:system},{role:"user",content:user}],
@@ -435,7 +450,7 @@ export default {
      if (task.length < 5) return json({ok:false,error:"اكتب مهمة أوضح (5 أحرف على الأقل)."},400,headers);
      const requested = ["strategy","research","content","sales","operations","analyst","qa","auto"].includes(body?.assignee) ? body.assignee : "auto";
      const id = crypto.randomUUID();
-     const record = {id,task,assignee:requested,status:"running",pipelineVersion:"2.1.0",createdAt:Date.now(),steps:[],assignedAgents:[]};
+     const record = {id,task,assignee:requested,status:"running",pipelineVersion:"2.2.0",createdAt:Date.now(),steps:[],assignedAgents:[]};
      await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
      try {
        const plannerPrompt = [
@@ -447,53 +462,65 @@ export default {
        ].join("\n");
        const planRaw = await ask(env,roles.ceo,plannerPrompt);
        const plan = parseTeamPlan(planRaw,task,requested);
+       const liveEvidenceRequired = requiresLiveEvidence(task);
+       record.evidenceStatus = liveEvidenceRequired ? "missing_external_evidence" : "not_required";
        record.assignee = plan.team[0];
        record.assignedAgents = plan.team;
        record.goal = plan.goal;
        record.steps.push({role:"المدير التنفيذي",agentId:"ceo",status:"completed",content:plan.plan,team:plan.team,risks:Array.isArray(plan.risks)?plan.risks:[]});
        await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
-       const specialistResults = await Promise.all(plan.team.map(async agentId => {
-         const assignment = cleanText(plan.assignments[agentId],1200) || ("أنجز الجزء المتعلق باختصاصك من هذه المهمة: "+task);
-         const prompt = [
-           "المهمة الأصلية للمالك:",task,
-           "الهدف:",plan.goal || task,
-           "خطة المدير التنفيذي:",plan.plan,
-           "تكليفك المحدد:",assignment,
-           "فريق العمل:",plan.team.map(x=>agentNames[x]).join("، "),
-           "أنت موظف مستقل. أجب ضمن اختصاصك فقط، وبنية واضحة: ما الذي فحصته فعلياً، النتائج، الأدلة/المصادر المتاحة، ما لم تتمكن من فحصه، والخطوة المقترحة.",
-           "قاعدة صارمة: لا تعتبر نص المهمة أو التخمين أو المعرفة العامة دليلاً على بيانات المتجر. إذا لم تُرفق بيانات أو لم تُفتح صفحة/أداة فعلية، اكتب حرفياً: لا تتوفر بيانات فعلية للتحقق، ولا تختلق أسماء منافسين أو أسعاراً أو أرقام مبيعات أو حالات منتجات.",
-           "ميّز كل معلومة إلى: مرصودة من مصدر، مقدمة من المالك، استنتاج، أو غير متاحة. أرفق المصدر والتاريخ فقط عندما يكونان متاحين فعلاً.",
-           "لا تدّع تصفح الإنترنت أو مراقبة مستمرة أو إرسال رسائل أو تعديل أنظمة أو تنفيذ إجراء خارجي."
-         ].join("\n");
-         const output = await ask(env,roles[agentId],prompt);
-         if (!output || output.trim().length < 40) throw new Error("لم يُرجع الموظف "+agentNames[agentId]+" تقريراً صالحاً.");
-         return {agentId,role:agentNames[agentId],assignment,content:output, status:"completed"};
-       }));
+       const specialistResults = liveEvidenceRequired
+         ? plan.team.map(agentId => ({
+             agentId,
+             role:agentNames[agentId],
+             assignment:cleanText(plan.assignments[agentId],1200) || ("المطلوب حسب اختصاص الموظف: "+task),
+             content:evidenceGapReport(agentId),
+             status:"blocked_no_evidence"
+           }))
+         : await Promise.all(plan.team.map(async agentId => {
+             const assignment = cleanText(plan.assignments[agentId],1200) || ("أنجز الجزء المتعلق باختصاصك من هذه المهمة: "+task);
+             const prompt = [
+               "المهمة الأصلية للمالك:",task,
+               "الهدف:",plan.goal || task,
+               "خطة المدير التنفيذي:",plan.plan,
+               "تكليفك المحدد:",assignment,
+               "فريق العمل:",plan.team.map(x=>agentNames[x]).join("، "),
+               "أنت موظف مستقل. أجب ضمن اختصاصك فقط، وبنية واضحة: ما الذي فحصته فعلياً، النتائج، الأدلة/المصادر المتاحة، ما لم تتمكن من فحصه، والخطوة المقترحة.",
+               "قاعدة صارمة: لا تعتبر نص المهمة أو التخمين أو المعرفة العامة دليلاً على بيانات المتجر. إذا لم تُرفق بيانات أو لم تُفتح صفحة/أداة فعلية، اكتب حرفياً: لا تتوفر بيانات فعلية للتحقق، ولا تختلق أسماء منافسين أو أسعاراً أو أرقام مبيعات أو حالات منتجات.",
+               "ميّز كل معلومة إلى: مرصودة من مصدر، مقدمة من المالك، استنتاج، أو غير متاحة. أرفق المصدر والتاريخ فقط عندما يكونان متاحين فعلاً.",
+               "لا تدّع تصفح الإنترنت أو مراقبة مستمرة أو إرسال رسائل أو تعديل أنظمة أو تنفيذ إجراء خارجي."
+             ].join("\n");
+             const output = await ask(env,roles[agentId],prompt);
+             if (!output || output.trim().length < 40) throw new Error("لم يُرجع الموظف "+agentNames[agentId]+" تقريراً صالحاً.");
+             return {agentId,role:agentNames[agentId],assignment,content:output,status:"completed"};
+           }));
        for (const item of specialistResults) {
          record.steps.push({role:item.role,agentId:item.agentId,status:"completed",assignment:item.assignment,content:item.content});
        }
        record.status = "reviewing";
        await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
        const teamOutput = specialistResults.map(x=>"الموظف: "+x.role+"\nتكليفه: "+x.assignment+"\nمخرجاته:\n"+x.content).join("\n\n---\n\n");
-       const review = await ask(env,roles.qa,[
-         "أنت مدقق الجودة المستقل. راجع تقارير الموظفين واحداً واحداً:",
-         "المهمة الأصلية:",task,
-         "خطة المدير التنفيذي:",plan.plan,
-         "التقارير:",teamOutput,
-         "تحقق من وجود تقرير لكل موظف مكلف، ومن عدم اختلاق أرقام أو مصادر أو ادعاء تصفح لم يحدث. أي معلومة بلا دليل يجب تصنيفها غير متحققة.",
-         "أخرج قراراً واضحاً: مقبول للمراجعة البشرية أو مرفوض/ناقص، ثم قائمة الأخطاء والأدلة الناقصة. لا تعتبر غياب البيانات دليلاً ولا تعتمد إجراء خارجياً."
-       ].join("\n"));
+       const review = liveEvidenceRequired
+         ? "قرار النظام: مرفوض/ناقص — لا يجوز اعتماد هذه المهمة كمكتملة.\nالسبب: المهمة تطلب فحصاً أو رصداً فعلياً، لكن مسار /api/task لا يفتح المتصفح ولا يستدعي واجهة Trendyol أو بحث الويب، ولم تُرفق أدلة أو بيانات مصدرية.\nالإجراء: تم منع توليد أسعار أو منافسين أو أرقام أداء افتراضية، وتم تسجيل كل موظف على أنه لم ينفذ الفحص الخارجي.\nالمطلوب قبل إعادة الاختبار: توفير بيانات/مصادر قابلة للفحص وربطها بمسار قراءة فعلي. لن تُجرى أي تعديلات على المتجر."
+         : await ask(env,roles.qa,[
+             "أنت مدقق الجودة المستقل. راجع تقارير الموظفين واحداً واحداً:",
+             "المهمة الأصلية:",task,
+             "خطة المدير التنفيذي:",plan.plan,
+             "التقارير:",teamOutput,
+             "تحقق من وجود تقرير لكل موظف مكلف، ومن عدم اختلاق أرقام أو مصادر أو ادعاء تصفح لم يحدث. أي معلومة بلا دليل يجب تصنيفها غير متحققة.",
+             "أخرج قراراً واضحاً: مقبول للمراجعة البشرية أو مرفوض/ناقص، ثم قائمة الأخطاء والأدلة الناقصة. لا تعتبر غياب البيانات دليلاً ولا تعتمد إجراء خارجياً."
+           ].join("\n"));
        if (!review || review.trim().length < 40) throw new Error("لم يُرجع مدقق الجودة تقريراً صالحاً.");
        record.steps.push({role:agentNames.qa,agentId:"qa",status:"completed",content:review});
        const completedIds = new Set(record.steps.filter(x=>x.status==="completed" && x.agentId!=="ceo" && x.agentId!=="qa").map(x=>x.agentId));
        const missingIds = plan.team.filter(x=>!completedIds.has(x));
        if (missingIds.length) throw new Error("تقارير ناقصة للموظفين: "+missingIds.map(x=>agentNames[x]).join("، "));
-       const qaRejected = /(مرفوض|غير مقبول|ناقص|لا يعتمد|يتطلب تصحيح|أخطاء حرجة)/i.test(review);
+       const qaRejected = liveEvidenceRequired || /(مرفوض|غير مقبول|ناقص|لا يعتمد|يتطلب تصحيح|أخطاء حرجة)/i.test(review);
        record.status = qaRejected ? "needs_review" : "completed";
        record.result = specialistResults.map(x=>"【"+x.role+"】\n"+x.content).join("\n\n");
        record.qualityReview = review;
        if (!qaRejected) record.completedAt = Date.now();
-       record.disclaimer = "تم تشغيل تقارير مستقلة للموظفين المكلفين ثم مراجعة الجودة. هذه التقارير لا تثبت رصد بيانات المتجر ما لم تتضمن مصدراً/بيانات فعلية؛ لا يتضمن هذا المسار وحده تصفح ويب أو تكاملاً مباشراً مع Trendyol.";
+       record.disclaimer = liveEvidenceRequired ? "تم إيقاف التحقق الخارجي لعدم وجود مصدر بيانات. لم يتم فحص Trendyol أو إجراء أي تعديل." : "تشغيل تقارير مستقلة ومراجعة جودة. أي معلومة خارجية تظل غير متحققة ما لم يُرفق مصدر فعلي.";
        await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
        return json({ok:true,task:record},200,headers);
      } catch (e) {
