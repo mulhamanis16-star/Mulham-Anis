@@ -113,6 +113,23 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 @media(max-width:380px){.department-room{grid-template-columns:1fr}.desk-station{max-width:260px;width:100%;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.desk-station,.desk-station:hover{transition:none;transform:none}}
 
+
+.ai-tools-search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;margin:12px 0}
+.ai-tools-search input,.ai-tools-search select{width:100%;min-width:0;background:#0a1220;border:1px solid #2b3b52;border-radius:10px;color:#fff;padding:12px}
+.ai-tools-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ai-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.ai-tool-card{border:1px solid #2b3b52;border-radius:14px;padding:14px;background:linear-gradient(145deg,#141c29,#0d1420);min-width:0}
+.ai-tool-card h4{margin:0 0 7px;color:#fff;font-size:14px}
+.ai-tool-card p{margin:6px 0;color:#b8c5d5;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.ai-tool-meta{font-size:10px;color:#b89d70;margin:7px 0}
+.ai-tool-card .row{flex-wrap:wrap}
+.ai-tool-card a{color:#e7bd73;font-size:12px;text-decoration:none}
+.ai-tool-card button{font-size:11px}
+.ai-tools-state{font-size:12px;line-height:1.8;color:#a7b7c9;padding:10px 0}
+.ai-tools-state.ok{color:#76d6a5}
+.ai-tools-state.warn{color:#f2c47d}
+.ai-tool-category{display:inline-block;margin:4px;padding:7px 10px;border:1px solid #34465f;border-radius:20px;color:#e8d3af;background:#151d29;font-size:11px}
+@media(max-width:700px){.ai-tools-search{grid-template-columns:1fr}.ai-tool-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -126,6 +143,7 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
   <button data-view="team"><span class="ico">♙</span>فريق العمل</button>
   <button data-view="tasks"><span class="ico">▤</span>المهام</button>
   <button data-view="library"><span class="ico">▧</span>المكتبة</button>
+  <button data-view="aiTools"><span class="ico">✧</span>مستكشف الأدوات</button>
   <button data-view="approvals"><span class="ico">✓</span>الموافقات</button>
   <button data-view="settings"><span class="ico">⚙</span>الإعدادات</button>
  </nav>
@@ -156,6 +174,22 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 <section class="view" id="team"><div class="sectionhead"><h3>أعضاء الفريق</h3><span>الأدوار والصلاحيات</span></div><div class="agents" id="teamCards"></div><div class="panel" style="margin-top:15px"><h3>طريقة التعاون</h3><p class="sub" style="line-height:2">سارة مسؤولة عن تجهيز ورفع بيانات المنتجات. نور تراقب السوق والأسعار. يزن يتابع تشغيل المتجر. هدى تدقق الأخطاء. ريم تحلل المنافسين. ليث يخطط لهدف 500,000 مبيعات يومياً، وكريم يعمل على فرص النمو والتحويل. آدم يشرف على الجميع. النشر وتغيير الأسعار والإنفاق وأي إجراء حساس يبقى بانتظار موافقة المالك.</p></div></section>
 <section class="view" id="tasks"><div class="sectionhead"><h3>قائمة المهام</h3><span>سجل محلي</span></div><div class="panel" id="allTasks"><div class="empty">لا توجد مهام حتى الآن.</div></div></section>
 <section class="view" id="approvals"><div class="sectionhead"><h3>مركز الموافقات</h3><span>لا تنفيذ خارجي دون إذنك</span></div><div class="panel"><div class="empty">لا توجد موافقات معلّقة. عند ربط الوكلاء، ستظهر هنا مسودات الرسائل وقرارات النشر والإجراءات التي تحتاج موافقتك.</div></div></section>
+<section class="view" id="aiTools">
+ <div class="sectionhead"><h3>مستكشف أدوات الذكاء الاصطناعي</h3><span>دليل There's An AI For That</span></div>
+ <div class="panel">
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin-bottom:5px">اكتشف الأداة المناسبة للمهمة</h3><p class="hint" style="margin:0">ابحث في دليل الأدوات، اطّلع على الأدوات الجديدة، واحفظ الأدوات المفيدة في مكتبة ملهم.</p></div><a href="https://theresanaiforthat.com/" target="_blank" rel="noopener noreferrer" style="color:#e7bd73;font-size:12px">فتح الدليل الأصلي ↗</a></div>
+  <div class="ai-tools-search">
+   <input id="aiToolQuery" type="search" placeholder="اسم الأداة أو كلمة ضمن اسمها — مثال: video, SEO, design">
+   <button class="primary" id="searchAiTools" type="button">بحث</button>
+   <button class="secondary" id="loadAiToolsToday" type="button">أدوات اليوم</button>
+  </div>
+  <div class="ai-tools-actions"><button class="secondary" id="loadAiToolCategories" type="button">عرض التصنيفات</button><button class="secondary" id="refreshAiToolsStatus" type="button">فحص الربط</button></div>
+  <div id="aiToolsStatus" class="ai-tools-state warn">جارٍ التحقق من ربط دليل الأدوات...</div>
+  <div id="aiToolsResults"><div class="empty">اكتب كلمة بحث أو اختر «أدوات اليوم» لعرض النتائج.</div></div>
+  <div class="approval" style="margin-top:14px"><b>مصدر البيانات والأمان</b><p>يتم جلب بيانات الدليل عبر ReefAPI كخدمة وسيطة خارجية. مفتاح الخدمة محفوظ على الخادم فقط، ولا يظهر في المتصفح أو في GitHub. نتائج الدليل تساعد في اكتشاف الأدوات، ولا تعني أن الشركة اشتركت بها أو اختبرت جودتها.</p></div>
+ </div>
+ <div class="panel" style="margin-top:12px"><h3>تفعيل الاتصال لأول مرة</h3><p class="hint">أنشئ حساباً في ReefAPI وخذ مفتاح API التجريبي، ثم أضفه في GitHub ضمن Settings ← Secrets and variables ← Actions باسم <b>REEFAPI_KEY</b>. بعد ذلك أعد تشغيل «Deploy Malham Company OS Worker» من تبويب Actions. لا تضع المفتاح داخل هذه الصفحة أو ترسله في المحادثة.</p><p class="hint">حسب صفحة ReefAPI، يتوفر رصيد تجريبي معلن قدره 1,000 نقطة، وتختلف تكلفة الطلب حسب نوعه وحجمه.</p><a href="https://reefapi.com/theresanaiforthat-api" target="_blank" rel="noopener noreferrer" style="color:#e7bd73;font-size:12px">صفحة واجهة الربط والتوثيق ↗</a></div>
+</section>
 <section class="view" id="library">
  <div class="sectionhead"><h3>مكتبة ملهم الخاصة</h3><span>حفظ دائم عبر Cloudflare KV</span></div>
  <div class="workspace">
@@ -195,6 +229,7 @@ let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
 const workerUrl="https://malham-company-os.mulhamanis16.workers.dev";
 let authToken=localStorage.getItem("malham_company_session")||"";
 let connected=false;
+let lastAiToolResults=[];
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
 function agentMarkup(a){return '<article class="agent"><div class="agenttop"><div class="agenticon">'+a.icon+'</div><span class="pill off">بانتظار مهمة</span></div><h4>'+a.name+'</h4><p><b style="color:#e4c58f">'+a.role+'</b><br>'+a.desc+'</p></article>'}
@@ -233,7 +268,7 @@ function updateConnection(ok,msg){
 function setOwnerStatus(message){const el=$("ownerAuthStatus");if(el)el.textContent=message;}
 async function connectOwner(){
  if(!authToken){setOwnerStatus("سجّل الدخول بحساب Google المالك.");updateConnection(false,"بانتظار تسجيل الدخول");return;}
- try{const base=String(workerUrl||"https://malham-company-os.mulhamanis16.workers.dev").replace(/\/+$/,"");const health=await fetch(base+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();updateConnection(true,"تم التحقق من حساب المالك وWorkers AI وKV");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
+ try{const base=String(workerUrl||"https://malham-company-os.mulhamanis16.workers.dev").replace(/\/+$/,"");const health=await fetch(base+"/api/health");if(!health.ok)throw new Error("تعذر الوصول إلى المحرك.");const info=await health.json();if(!info.ok||!info.ai||!info.storage)throw new Error("Workers AI أو قاعدة KV غير جاهزة.");const data=await callApi("/api/tasks");tasks=data.tasks||[];render();await loadLibrary();try{await refreshAiToolsStatus()}catch{}updateConnection(true,"تم التحقق من حساب المالك وWorkers AI وKV");setOwnerStatus("تم تسجيل الدخول بحساب المالك: mulhamanis16@gmail.com");}
  catch(e){updateConnection(false,e.message);setOwnerStatus(e.message);if(/جلسة|انتهت|مصرح/i.test(e.message)){authToken="";localStorage.removeItem("malham_company_session");}}
 }
 async function handleGoogleCredential(response){
@@ -249,6 +284,92 @@ async function loadLibrary(){
  $("libraryList").innerHTML=data.items.length?data.items.map(x=>'<div class="task"><span class="tag">'+esc(x.category)+'</span><b>'+esc(x.title)+'</b><small>'+new Date(x.createdAt).toLocaleString("ar")+'</small><p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(x.content)+'</p></div>').join(""):'<div class="empty">المكتبة فارغة. احفظ أول معلومة أو قرار.</div>';
  $("libraryTasks").innerHTML=tasks.length?tasks.slice().reverse().map(t=>'<div class="task"><b>'+esc(t.text)+'</b><small>'+esc(t.date)+' · '+esc(t.agent)+'</small>'+(t.result?'<p style="white-space:pre-wrap;color:#d6e3f4;font-size:12px;line-height:1.8">'+esc(t.result)+'</p>':'')+'</div>').join(""):'<div class="empty">لا توجد مهام مؤرشفة بعد.</div>';
 }
+function aiToolEsc(value){return esc(value==null?"":String(value))}
+function aiToolRows(payload){
+ const roots=[payload,payload?.data,payload?.results,payload?.result];
+ for(const root of roots){
+   if(Array.isArray(root)) return root;
+   if(root && typeof root==="object"){
+     for(const key of ["tools","items","results","records","data"]) if(Array.isArray(root[key])) return root[key];
+   }
+ }
+ return [];
+}
+function aiToolStatus(text,kind="warn"){
+ const el=$("aiToolsStatus");if(!el)return;el.textContent=text;el.className="ai-tools-state "+kind;
+}
+function aiToolRender(payload,mode="tools"){
+ const target=$("aiToolsResults"); if(!target)return;
+ if(mode==="categories"){
+   const rows=aiToolRows(payload);
+   const names=rows.map(x=>typeof x==="string"?x:(x.name||x.title||x.label||x.task||x.feature||"")).filter(Boolean);
+   if(!names.length){target.innerHTML='<div class="empty">وصل رد التصنيفات لكن لم أتعرف على تنسيقه. يمكنك فتح المصدر الأصلي.</div>';return;}
+   target.innerHTML='<div style="margin-top:12px">'+names.map(n=>'<span class="ai-tool-category">'+aiToolEsc(n)+'</span>').join("")+'</div>';return;
+ }
+ const rows=aiToolRows(payload);
+ lastAiToolResults=rows;
+ if(!rows.length){target.innerHTML='<div class="empty">لم يتم العثور على نتائج في هذا الطلب. جرّب كلمة أخرى أو افتح الدليل الأصلي.</div>';return;}
+ target.innerHTML='<div class="ai-tool-grid">'+rows.map((x,i)=>{
+   const name=x.name||x.title||x.tool_name||"أداة بدون اسم";
+   const domain=x.website_domain||x.domain||"";
+   let site=x.website||x.url||x.website_url||"";
+   if(!site&&domain)site="https://"+domain;
+   if(site&&!/^https:\/\//i.test(site))site="";
+   const description=x.description||x.summary||x.short_description||x.task||x.category||"لا يوجد وصف مختصر في نتيجة الدليل.";
+   const category=x.task||x.category||x.feature||"";
+   const pricing=x.pricing_model||x.pricing||x.starting_price||"";
+   const released=x.released_on||x.release_date||"";
+   const maker=typeof x.maker==="string"?x.maker:(x.maker?.name||x.company||"");
+   return '<article class="ai-tool-card"><h4>'+aiToolEsc(name)+'</h4><p>'+aiToolEsc(description)+'</p><div class="ai-tool-meta">'+[category,pricing,released?("تاريخ الإطلاق: "+released):"",maker?("الجهة: "+maker):""].filter(Boolean).map(aiToolEsc).join(" · ")+'</div><div class="row">'+(site?'<a href="'+aiToolEsc(site)+'" target="_blank" rel="noopener noreferrer">فتح موقع الأداة ↗</a>':'<span class="hint">رابط الموقع غير متاح</span>')+'<button class="secondary" type="button" data-save-ai-tool="'+i+'">حفظ في المكتبة</button></div></article>';
+ }).join("")+'</div>';
+}
+async function refreshAiToolsStatus(){
+ try{
+   const data=await callApi("/api/ai-tools/status");
+   if(data.connected)aiToolStatus("متصل بدليل There's An AI For That عبر ReefAPI. البحث المباشر متاح.", "ok");
+   else aiToolStatus("المحرك متصل، لكن مفتاح ReefAPI غير مضاف بعد. أضف REEFAPI_KEY في GitHub Secrets لتفعيل البحث.", "warn");
+ }catch(e){aiToolStatus(e.message,"warn")}
+}
+async function runAiToolRequest(action,params={}){
+ const results=$("aiToolsResults");if(results)results.innerHTML='<div class="empty">جارٍ جلب النتائج...</div>';
+ aiToolStatus("جارٍ الاتصال بدليل الأدوات...","warn");
+ try{
+   const data=await callApi("/api/ai-tools/"+action,{method:"POST",body:JSON.stringify(params)});
+   aiToolStatus("تم جلب النتائج عبر ReefAPI. تحقق من تفاصيل الأداة وموقعها قبل استخدامها.","ok");
+   aiToolRender(data.data,action==="categories"?"categories":"tools");
+ }catch(e){
+   aiToolStatus(e.message,"warn");
+   if(results)results.innerHTML='<div class="empty">تعذر تحميل النتائج. تحقق من المفتاح والرصيد ثم أعد المحاولة.</div>';
+ }
+}
+$("searchAiTools").addEventListener("click",()=>{
+ const q=$("aiToolQuery").value.trim();
+ if(!q){toast("اكتب اسم الأداة أو كلمة بحث أولاً.");return;}
+ runAiToolRequest("tools",{name:q,page_size:20,include_maker:true});
+});
+$("aiToolQuery").addEventListener("keydown",e=>{if(e.key==="Enter")$("searchAiTools").click()});
+$("loadAiToolsToday").addEventListener("click",()=>runAiToolRequest("today",{}));
+$("loadAiToolCategories").addEventListener("click",()=>runAiToolRequest("categories",{}));
+$("refreshAiToolsStatus").addEventListener("click",refreshAiToolsStatus);
+$("aiToolsResults").addEventListener("click",async e=>{
+ const btn=e.target.closest("[data-save-ai-tool]");if(!btn)return;
+ const item=lastAiToolResults[Number(btn.dataset.saveAiTool)];if(!item)return;
+ const title=String(item.name||item.title||item.tool_name||"أداة ذكاء اصطناعي").slice(0,150);
+ const website=item.website||item.url||(item.website_domain?"https://"+item.website_domain:"");
+ const content=[
+   "المصدر: There's An AI For That عبر ReefAPI",
+   "الوصف: "+(item.description||item.summary||item.task||"غير متوفر"),
+   "الفئة: "+(item.task||item.category||"غير محددة"),
+   "السعر: "+(item.pricing_model||item.pricing_model||item.starting_price||"غير متوفر"),
+   "الموقع: "+website,
+   "تاريخ الإطلاق: "+(item.released_on||item.release_date||"غير متوفر"),
+   "ملاحظة: لم يتم اختبار الأداة أو التحقق من جودة نتائجها."
+ ].join("\n");
+ btn.disabled=true;
+ try{await callApi("/api/library",{method:"POST",body:JSON.stringify({title,content,category:"أداة ذكاء اصطناعي"})});toast("تم حفظ الأداة في مكتبة ملهم.");}
+ catch(err){toast(err.message)}
+ finally{btn.disabled=false}
+});
 $("saveLibrary").addEventListener("click",async()=>{
  const title=$("libraryTitle").value.trim(),content=$("libraryContent").value.trim(),category=$("libraryCategory").value;
  if(!title||!content){toast("اكتب عنواناً ومحتوى للحفظ.");return}
@@ -273,7 +394,7 @@ $("addTask").addEventListener("click",async()=>{
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(b.dataset.view).classList.add("active");
- const titles={office:"المقرّ الرئيسي — مكتب ملهم",overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",library:"مكتبة ملهم",approvals:"الموافقات",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
+ const titles={office:"المقرّ الرئيسي — مكتب ملهم",overview:"لوحة القيادة",team:"فريق العمل",tasks:"إدارة المهام",library:"مكتبة ملهم",approvals:"الموافقات",aiTools:"مستكشف أدوات الذكاء الاصطناعي",settings:"الإعدادات"};$("pageTitle").textContent=titles[b.dataset.view];
 }));
 render();
 
