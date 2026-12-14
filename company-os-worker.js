@@ -422,6 +422,56 @@ export default {
      await env.COMPANY_DB.delete("browser-pending:"+sessionId);
      return json({ok:true,closed:!alreadyClosed,alreadyClosed},200,headers);
    }
+   if (url.pathname === "/api/ai-tools/status" && request.method === "GET") {
+     return json({ok:true,connected:!!env.REEFAPI_KEY,provider:"ReefAPI",directory:"There's An AI For That",message:env.REEFAPI_KEY?"الربط جاهز للبحث.":"يلزم إضافة REEFAPI_KEY كـ Secret داخل GitHub Actions ثم إعادة نشر المحرك."},200,headers);
+   }
+   if (url.pathname.startsWith("/api/ai-tools/") && request.method === "POST") {
+     if (!env.REEFAPI_KEY) return json({ok:false,error:"ربط مستكشف الأدوات غير مفعّل بعد. أضف REEFAPI_KEY في GitHub Secrets ثم أعد نشر المحرك."},503,headers);
+     const action = url.pathname.split("/").pop();
+     const allowed = ["tools","today","categories","tool"];
+     if (!allowed.includes(action)) return json({ok:false,error:"طلب مستكشف الأدوات غير معروف."},404,headers);
+     let body = {};
+     try { body = await request.json(); } catch { return json({ok:false,error:"بيانات البحث غير صالحة."},400,headers); }
+     const params = {};
+     if (action === "tools") {
+       if (body.name) params.name = cleanText(body.name,100);
+       if (body.task_id) params.task_id = cleanText(String(body.task_id),100);
+       if (body.feature_id !== undefined && body.feature_id !== null && body.feature_id !== "") {
+         const n = Number(body.feature_id); if (!Number.isInteger(n) || n < 1) return json({ok:false,error:"معرّف التصنيف غير صالح."},400,headers); params.feature_id = n;
+       }
+       if (body.country) { const c=cleanText(body.country,2).toUpperCase(); if(!/^[A-Z]{2}$/.test(c)) return json({ok:false,error:"رمز الدولة يجب أن يكون حرفين."},400,headers); params.country=c; }
+       if (body.since) { const d=cleanText(body.since,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ok:false,error:"التاريخ يجب أن يكون بصيغة YYYY-MM-DD."},400,headers); params.since=d; }
+       const pageSize = body.page_size === undefined ? 20 : Number(body.page_size);
+       if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 80) return json({ok:false,error:"حجم الصفحة يجب أن يكون بين 1 و80."},400,headers);
+       params.page_size=pageSize;
+       if (body.cursor !== undefined && body.cursor !== null && body.cursor !== "") {
+         const cursor=Number(body.cursor); if(!Number.isInteger(cursor)||cursor<0) return json({ok:false,error:"مؤشر الصفحة غير صالح."},400,headers); params.cursor=cursor;
+       }
+       if (body.sort) params.sort=cleanText(body.sort,30);
+       if (body.order && ["asc","desc"].includes(body.order)) params.order=body.order;
+       if (body.include_maker !== undefined) params.include_maker=!!body.include_maker;
+     } else if (action === "tool") {
+       params.slug = cleanText(body.slug,180);
+       if (!params.slug) return json({ok:false,error:"رابط/معرّف الأداة مطلوب."},400,headers);
+     }
+     try {
+       const upstream = await fetch("https://api.reefapi.com/theresanaiforthat/v1/"+action,{
+         method:"POST",
+         headers:{"x-api-key":env.REEFAPI_KEY,"Content-Type":"application/json","Accept":"application/json"},
+         body:JSON.stringify(params)
+       });
+       const raw=await upstream.text();
+       let payload={};
+       try { payload=raw?JSON.parse(raw):{}; } catch { payload={}; }
+       if (!upstream.ok || payload.ok===false) {
+         const message=cleanText(payload?.error?.message || payload?.error || payload?.message || "",260);
+         return json({ok:false,error:message || "تعذر الحصول على نتائج من دليل الأدوات.",upstreamStatus:upstream.status},502,headers);
+       }
+       return json({ok:true,provider:"ReefAPI",directory:"There's An AI For That",action,data:payload.data ?? payload,meta:payload.meta || null},200,headers);
+     } catch(e) {
+       return json({ok:false,error:"تعذر الاتصال بخدمة دليل الأدوات: "+String(e?.message||e).slice(0,180)},502,headers);
+     }
+   }
    if (url.pathname === "/api/tasks" && request.method === "GET") {
      const page = await env.COMPANY_DB.list({prefix:"task:",limit:50});
      const items = await Promise.all(page.keys.map(k=>env.COMPANY_DB.get(k.name,"json")));
