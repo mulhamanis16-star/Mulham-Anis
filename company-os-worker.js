@@ -107,7 +107,7 @@ const agentNames = {
 const allowedAgents = ["strategy","research","content","sales","operations","analyst"];
 function fallbackTeam(task) {
   const t = task.toLowerCase();
-  if (/(500\\s?000|500\\s?الف|500\\s?ألف|هدف المبيعات|مبيعات يومية|نمو المبيعات)/i.test(t))
+  if (/(500\s?000|500\s?الف|500\s?ألف|هدف المبيعات|مبيعات يومية|نمو المبيعات)/i.test(t))
     return ["strategy","analyst","sales"];
   if (/(منافس|منافسين|منافسون|تحليل المنافس|مقارنة المنافس)/i.test(t))
     return ["analyst","research","strategy"];
