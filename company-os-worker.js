@@ -488,10 +488,11 @@ export default {
        const completedIds = new Set(record.steps.filter(x=>x.status==="completed" && x.agentId!=="ceo" && x.agentId!=="qa").map(x=>x.agentId));
        const missingIds = plan.team.filter(x=>!completedIds.has(x));
        if (missingIds.length) throw new Error("تقارير ناقصة للموظفين: "+missingIds.map(x=>agentNames[x]).join("، "));
-       record.status = "completed";
+       const qaRejected = /(مرفوض|غير مقبول|ناقص|لا يعتمد|يتطلب تصحيح|أخطاء حرجة)/i.test(review);
+       record.status = qaRejected ? "needs_review" : "completed";
        record.result = specialistResults.map(x=>"【"+x.role+"】\n"+x.content).join("\n\n");
        record.qualityReview = review;
-       record.completedAt = Date.now();
+       if (!qaRejected) record.completedAt = Date.now();
        record.disclaimer = "تم تشغيل تقارير مستقلة للموظفين المكلفين ثم مراجعة الجودة. هذه التقارير لا تثبت رصد بيانات المتجر ما لم تتضمن مصدراً/بيانات فعلية؛ لا يتضمن هذا المسار وحده تصفح ويب أو تكاملاً مباشراً مع Trendyol.";
        await env.COMPANY_DB.put("task:"+id,JSON.stringify(record),{expirationTtl:60*60*24*90});
        return json({ok:true,task:record},200,headers);
