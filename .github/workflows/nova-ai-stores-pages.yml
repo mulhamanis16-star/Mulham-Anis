@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Sync canonical Company OS page into public assets
+        run: cp company-os.html nova-ai-stores/public/company-os.html
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -52,14 +54,16 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('nova-ai-stores/public/company-os.html', 'utf8');
-          const start = html.indexOf('<script>');
-          const end = html.indexOf('</script>', start + 8);
-          if (start < 0 || end < 0) throw new Error('No inline JavaScript block found in company-os.html');
-          new vm.Script(html.slice(start + 8, end), { filename: 'company-os.html#script' });
+          const scripts = [...html.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/g)];
+          if (scripts.length !== 1) throw new Error('Expected exactly one inline JavaScript block in company-os.html');
+          new vm.Script(scripts[0][1], { filename: 'company-os.html#inline-script' });
           for (const id of ['googleSignInButton','ownerAuthStatus','testConnection','logoutGoogle','connectionFeedback']) {
             if (!html.includes('id="' + id + '"')) throw new Error('Missing required Company OS control: ' + id);
           }
-          console.log('Validated the Company OS inline JavaScript and connection controls.');
+          for (const marker of ['الإدارة التنفيذية','قسم التخطيط والبحث','قسم المحتوى والمبيعات','قسم العمليات والتحليل والجودة','const departments','desk-scene','آدم','ليث','نور','سارة','كريم','يزن','ريم','هدى']) {
+            if (!html.includes(marker)) throw new Error('Missing department/workstation content: ' + marker);
+          }
+          console.log('Validated Company OS JavaScript, four departments, eight employees, and connection controls.');
           NODE
       - name: Validate standalone Noon operator JavaScript
         run: |
