@@ -95,9 +95,9 @@ async function readMcpResponse(response, requestId) {
 async function taaftPost(message, sessionId="", protocolVersion="2025-03-26") {
   const headers = {
     "Content-Type":"application/json",
-    "Accept":"application/json, text/event-stream",
-    "MCP-Protocol-Version":protocolVersion
+    "Accept":"application/json, text/event-stream"
   };
+  if (protocolVersion) headers["MCP-Protocol-Version"] = protocolVersion;
   if (sessionId) headers["MCP-Session-Id"] = sessionId;
   const response = await fetch(TAAFT_MCP_ENDPOINT,{
     method:"POST",
@@ -116,7 +116,7 @@ async function taaftInitialize() {
       capabilities:{},
       clientInfo:{name:"Malham AI Company OS",version:"2.5.0"}
     }
-  });
+  },"","");
   const result = init?.payload?.result;
   if (!result?.protocolVersion) throw new Error("لم يكتمل التفاوض مع خادم MCP الخاص بـ TAAFT.");
   const protocolVersion = result.protocolVersion;
