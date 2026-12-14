@@ -141,7 +141,7 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 <section class="view" id="overview">
  <div class="hero"><div><h2>مرحباً بك في المقرّ الرئيسي لشركة ملهم</h2><p>مركز قيادة متكامل لإدارة فرق الذكاء الاصطناعي والبحث والمبيعات والعمليات. ابدأ من هنا، تابع أداء الأقسام، وراجع كل نتيجة قبل اعتمادها.</p></div><div class="hero-mark" aria-hidden="true"><div class="tower"><i></i><i></i><i></i><i></i><i></i></div><span>MLHM<br>AI GROUP</span></div></div>
  <div class="stats">
-  <div class="stat"><small>أدوار الفريق</small><strong>8</strong><em>المدير التنفيذي و٧ اختصاصات</em></div>
+  <div class="stat"><small>هدف المبيعات اليومي</small><strong>500,000</strong><em>هدف تخطيطي — العملة لم تُحدد بعد</em></div>
   <div class="stat"><small>المهام المسجلة</small><strong id="statTasks">0</strong><em>محفوظة بهذا المتصفح</em></div>
   <div class="stat"><small>بانتظار موافقتك</small><strong id="statApprovals">0</strong><em>لا إجراء خارجي تلقائي</em></div>
   <div class="stat"><small>حالة المحرك</small><strong id="engineStat" style="font-size:17px;color:var(--amber)">غير متصل</strong><em id="engineHint">أدخل إعدادات الربط</em></div>
@@ -149,11 +149,11 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
  <div class="sectionhead"><h3>فريق الإدارة</h3><span>٨ أدوار تشغيلية</span></div>
  <div class="agents" id="agentCards"></div>
  <div class="workspace">
-  <div class="panel taskbox"><h3>أعطِ فريقك مهمة جديدة</h3><textarea id="taskInput" placeholder="مثال: ابحث عن 10 متاجر مفروشات في سوريا قد تحتاج لخدمة تحسين صفحات المنتجات، واجمع وسائل التواصل العامة..."></textarea><div class="row"><select id="assignee"><option value="auto">توزيع تلقائي بواسطة آدم — المدير التنفيذي</option><option value="strategy">ليث — التخطيط والاستراتيجية</option><option value="research">نور — باحث السوق</option><option value="content">سارة — المحتوى والمتاجر</option><option value="sales">كريم — المبيعات</option><option value="operations">يزن — العمليات</option><option value="analyst">ريم — تحليل البيانات</option><option value="qa">هدى — مراقبة الجودة</option></select><button class="primary" id="addTask">إضافة إلى قائمة العمل ←</button></div><div class="hint" id="taskHint">عند ربط المحرك ستُشغّل المهمة عبر المدير التنفيذي والموظف المختص ومراقب الجودة. لا يتم إرسال رسائل أو إجراء عمليات خارجية.</div></div>
+  <div class="panel taskbox"><h3>أعطِ فريقك مهمة جديدة</h3><textarea id="taskInput" placeholder="مثال: حلّل منافسي KUNZITA HOME على ترينديول، قارن أسعار المنتجات والتقييمات والعروض، ثم اقترح فرصاً لرفع المبيعات..."></textarea><div class="row"><select id="assignee"><option value="auto">توزيع تلقائي بواسطة آدم — المدير التنفيذي</option><option value="strategy">ليث — مخطط هدف المبيعات اليومي</option><option value="research">نور — مراقبة السوق والأسعار</option><option value="content">سارة — رفع المنتجات والكتالوج</option><option value="sales">كريم — تنمية المبيعات والتحويل</option><option value="operations">يزن — مراقبة المتجر والعمليات</option><option value="analyst">ريم — تحليل المنافسين الشامل</option><option value="qa">هدى — تدقيق الأخطاء والجودة</option></select><button class="primary" id="addTask">إضافة إلى قائمة العمل ←</button></div><div class="hint" id="taskHint">عند ربط المحرك ستُشغّل المهمة عبر المدير التنفيذي والموظف المختص ومراقب الجودة. لا يتم إرسال رسائل أو إجراء عمليات خارجية.</div></div>
   <div class="panel"><h3>آخر نشاط</h3><div id="activityList"><div class="empty">لا يوجد نشاط بعد. أضف أول مهمة لتبدأ.</div></div></div>
  </div>
 </section>
-<section class="view" id="team"><div class="sectionhead"><h3>أعضاء الفريق</h3><span>الأدوار والصلاحيات</span></div><div class="agents" id="teamCards"></div><div class="panel" style="margin-top:15px"><h3>طريقة التعاون</h3><p class="sub" style="line-height:2">المدير التنفيذي يستقبل المهمة ويحدد مسارها. الباحث يجمع المعلومات ويذكر مصادرها. مسؤول المبيعات يحوّل الفرص إلى عروض ورسائل مسودة. مراقب الجودة يراجع الدقة والاكتمال. أي تواصل خارجي أو نشر أو دفع يبقى متوقفاً حتى موافقة المالك.</p></div></section>
+<section class="view" id="team"><div class="sectionhead"><h3>أعضاء الفريق</h3><span>الأدوار والصلاحيات</span></div><div class="agents" id="teamCards"></div><div class="panel" style="margin-top:15px"><h3>طريقة التعاون</h3><p class="sub" style="line-height:2">سارة مسؤولة عن تجهيز ورفع بيانات المنتجات. نور تراقب السوق والأسعار. يزن يتابع تشغيل المتجر. هدى تدقق الأخطاء. ريم تحلل المنافسين. ليث يخطط لهدف 500,000 مبيعات يومياً، وكريم يعمل على فرص النمو والتحويل. آدم يشرف على الجميع. النشر وتغيير الأسعار والإنفاق وأي إجراء حساس يبقى بانتظار موافقة المالك.</p></div></section>
 <section class="view" id="tasks"><div class="sectionhead"><h3>قائمة المهام</h3><span>سجل محلي</span></div><div class="panel" id="allTasks"><div class="empty">لا توجد مهام حتى الآن.</div></div></section>
 <section class="view" id="approvals"><div class="sectionhead"><h3>مركز الموافقات</h3><span>لا تنفيذ خارجي دون إذنك</span></div><div class="panel"><div class="empty">لا توجد موافقات معلّقة. عند ربط الوكلاء، ستظهر هنا مسودات الرسائل وقرارات النشر والإجراءات التي تحتاج موافقتك.</div></div></section>
 <section class="view" id="library">
@@ -181,14 +181,14 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const agents=[
-{id:"ceo",key:"auto",name:"آدم",role:"المدير التنفيذي",icon:"♛",desc:"يستقبل توجيهات المالك ويوزع المهام ويتابع الأقسام."},
-{id:"strategy",key:"strategy",name:"ليث",role:"التخطيط والاستراتيجية",icon:"◈",desc:"يبني الخطط والأولويات ويحدد مسار التنفيذ."},
-{id:"research",key:"research",name:"نور",role:"باحث السوق",icon:"⌕",desc:"يبحث الشركات والسوق والمنافسين ويوثق النتائج."},
-{id:"content",key:"content",name:"سارة",role:"المحتوى والمتاجر",icon:"✎",desc:"يجهز محتوى المنتجات والصفحات وتحسين الظهور."},
-{id:"sales",key:"sales",name:"كريم",role:"المبيعات وتطوير العملاء",icon:"↗",desc:"يكتشف فرص العملاء ويجهز عروضاً ورسائل للمراجعة."},
-{id:"operations",key:"operations",name:"يزن",role:"العمليات والتنفيذ",icon:"⚙",desc:"ينظم سير العمل والإجراءات وقوائم التحقق."},
-{id:"analyst",key:"analyst",name:"ريم",role:"تحليل البيانات والأداء",icon:"▥",desc:"يحلل المؤشرات والنتائج ويكشف فرص التحسين."},
-{id:"qa",key:"qa",name:"هدى",role:"مراقبة الجودة",icon:"✓",desc:"تراجع الدقة والاكتمال قبل تسليم العمل."}
+{id:"ceo",key:"auto",name:"آدم",role:"المدير التنفيذي",icon:"♛",desc:"يشرف على فريق ترينديول، يوزع المهام، ويتابع النتائج ولا يعتمد أي نشر أو تغيير حساس دون موافقة المالك."},
+{id:"strategy",key:"strategy",name:"ليث",role:"مخطط هدف المبيعات اليومي",icon:"◈",desc:"يخطط للوصول إلى 500,000 مبيعات يومياً على مراحل، ويحسب الفجوة والطلبات المطلوبة وفق متوسط السلة والتحويل والبيانات الفعلية."},
+{id:"research",key:"research",name:"نور",role:"مراقبة السوق والأسعار",icon:"⌕",desc:"يراقب اتجاهات السوق وأسعار الفئات والعروض والطلب، ويفصل بين البيانات المرصودة والاستنتاجات."},
+{id:"content",key:"content",name:"سارة",role:"رفع المنتجات وإدارة الكتالوج",icon:"✎",desc:"تجهز بيانات المنتجات والعناوين والوصف والمزايا والمواصفات والكلمات المفتاحية وتدقيق جاهزية الإدراج."},
+{id:"sales",key:"sales",name:"كريم",role:"تنمية المبيعات والتحويل",icon:"↗",desc:"يقترح تحسين العروض والتحويل ومتوسط قيمة الطلب والحملات، ويجهز خطط النمو دون تنفيذ نشر أو إنفاق تلقائي."},
+{id:"operations",key:"operations",name:"يزن",role:"مراقبة المتجر والعمليات",icon:"⚙",desc:"يتابع حالة المنتجات والطلبات والمخزون والأسعار والمؤشرات التشغيلية من البيانات أو شاشة المتجر المتاحة."},
+{id:"analyst",key:"analyst",name:"ريم",role:"محلل المنافسين الشامل",icon:"▥",desc:"يبني مقارنة للمنافسين والمنتجات والأسعار والتقييمات والعروض والظهور، مع توثيق ما تم رصده وما ينقص."},
+{id:"qa",key:"qa",name:"هدى",role:"تدقيق الأخطاء والجودة",icon:"✓",desc:"تفحص أخطاء بيانات المنتجات والصور والمقاسات والأسعار والمحتوى وحالات الإدراج، وتصدر قائمة تصحيح قبل الاعتماد."}
 ];
 let tasks=JSON.parse(localStorage.getItem("malham_company_tasks")||"[]");
 let activity=JSON.parse(localStorage.getItem("malham_company_activity")||"[]");
@@ -201,10 +201,11 @@ function agentMarkup(a){return '<article class="agent"><div class="agenttop"><di
 $("agentCards").innerHTML=agents.map(agentMarkup).join("");$("teamCards").innerHTML=agents.map(agentMarkup).join("");
 
 const departments=[
-{id:"executive",name:"الإدارة التنفيذية",subtitle:"القيادة وتوزيع المهام",members:["ceo"]},
-{id:"planning",name:"قسم التخطيط والبحث",subtitle:"الاستراتيجية ودراسة السوق",members:["strategy","research"]},
-{id:"commerce",name:"قسم المحتوى والمبيعات",subtitle:"المتاجر وتطوير العملاء",members:["content","sales"]},
-{id:"operations",name:"قسم العمليات والتحليل والجودة",subtitle:"التنفيذ وقياس الأداء والمراجعة",members:["operations","analyst","qa"]}
+{id:"executive",name:"الإدارة التنفيذية",subtitle:"قيادة مشروع ترينديول وتوزيع المسؤوليات",members:["ceo"]},
+{id:"catalog",name:"قسم رفع المنتجات والكتالوج",subtitle:"إعداد المنتجات وتجهيزها للإدراج",members:["content"]},
+{id:"market",name:"قسم مراقبة السوق والمنافسين",subtitle:"رصد الأسعار والطلب وتحليل المنافسة",members:["research","analyst"]},
+{id:"store",name:"قسم مراقبة المتجر والجودة",subtitle:"متابعة التشغيل وفحص الأخطاء",members:["operations","qa"]},
+{id:"growth",name:"قسم تخطيط المبيعات والنمو",subtitle:"خطة الوصول إلى هدف المبيعات اليومي",members:["strategy","sales"]}
 ];
 function deskMarkup(a){return '<button class="desk-station" type="button" data-agent-key="'+a.key+'" aria-pressed="false" aria-label="اختيار مكتب '+a.name+'، '+a.role+'"><span class="desk-scene"><span class="desk-chair"></span><span class="desk-person"><i class="person-head"></i><i class="person-body"></i></span><span class="desk-monitor"><i></i></span><span class="desk-keyboard"></span><span class="desk-surface"><i class="desk-leg leg-a"></i><i class="desk-leg leg-b"></i></span><span class="desk-cup"></span></span><span class="desk-details"><b class="desk-name">'+a.name+'</b><span class="desk-role">'+a.role+'</span><span class="desk-pick">تحديد هذا الموظف للمهمة</span></span></button>'}
 $("officeFloor").innerHTML=departments.map((dept,i)=>'<section class="department department-'+dept.id+'" aria-labelledby="dept-'+dept.id+'"><header class="department-head"><span class="department-index">0'+(i+1)+'</span><div><h3 id="dept-'+dept.id+'">'+dept.name+'</h3><p>'+dept.subtitle+'</p></div><span class="department-count">'+dept.members.length+' '+(dept.members.length===1?'موظف':'موظفين')+'</span></header><div class="department-room">'+dept.members.map(key=>{const a=agents.find(x=>x.id===key);return deskMarkup(a)}).join("")+'</div></section>').join("");
