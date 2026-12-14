@@ -326,8 +326,8 @@ function aiToolRender(payload,mode="tools"){
 async function refreshAiToolsStatus(){
  try{
    const data=await callApi("/api/ai-tools/status");
-   if(data.connected)aiToolStatus("متصل بدليل There's An AI For That عبر ReefAPI. البحث المباشر متاح.", "ok");
-   else aiToolStatus("المحرك متصل، لكن مفتاح ReefAPI غير مضاف بعد. أضف REEFAPI_KEY في GitHub Secrets لتفعيل البحث.", "warn");
+   if(data.connected)aiToolStatus("متصل مباشرة بخادم TAAFT MCP الرسمي. البحث المباشر متاح دون مفتاح API.", "ok");
+   else aiToolStatus(data.error||"تعذر الاتصال بخادم TAAFT MCP الرسمي.", "warn");
  }catch(e){aiToolStatus(e.message,"warn")}
 }
 async function runAiToolRequest(action,params={}){
