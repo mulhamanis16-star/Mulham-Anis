@@ -186,9 +186,9 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
   <div class="ai-tools-actions"><button class="secondary" id="loadAiToolCategories" type="button">عرض التصنيفات</button><button class="secondary" id="refreshAiToolsStatus" type="button">فحص الربط</button></div>
   <div id="aiToolsStatus" class="ai-tools-state warn">جارٍ التحقق من ربط دليل الأدوات...</div>
   <div id="aiToolsResults"><div class="empty">اكتب كلمة بحث أو اختر «أدوات اليوم» لعرض النتائج.</div></div>
-  <div class="approval" style="margin-top:14px"><b>مصدر البيانات والأمان</b><p>يتم جلب بيانات الدليل عبر ReefAPI كخدمة وسيطة خارجية. مفتاح الخدمة محفوظ على الخادم فقط، ولا يظهر في المتصفح أو في GitHub. نتائج الدليل تساعد في اكتشاف الأدوات، ولا تعني أن الشركة اشتركت بها أو اختبرت جودتها.</p></div>
+  <div class="approval" style="margin-top:14px"><b>مصدر البيانات والأمان</b><p>يتم جلب بيانات الدليل مباشرة من خادم TAAFT الرسمي عبر بروتوكول MCP (Streamable HTTP)، دون مفتاح API أو وسيط مدفوع. البحث يعرض بيانات عامة من الدليل، ولا يعني أن الشركة اشتركت بالأداة أو اختبرت جودتها.</p></div>
  </div>
- <div class="panel" style="margin-top:12px"><h3>تفعيل الاتصال لأول مرة</h3><p class="hint">أنشئ حساباً في ReefAPI وخذ مفتاح API التجريبي، ثم أضفه في GitHub ضمن Settings ← Secrets and variables ← Actions باسم <b>REEFAPI_KEY</b>. بعد ذلك أعد تشغيل «Deploy Malham Company OS Worker» من تبويب Actions. لا تضع المفتاح داخل هذه الصفحة أو ترسله في المحادثة.</p><p class="hint">حسب صفحة ReefAPI، يتوفر رصيد تجريبي معلن قدره 1,000 نقطة، وتختلف تكلفة الطلب حسب نوعه وحجمه.</p><a href="https://reefapi.com/theresanaiforthat-api" target="_blank" rel="noopener noreferrer" style="color:#e7bd73;font-size:12px">صفحة واجهة الربط والتوثيق ↗</a></div>
+ <div class="panel" style="margin-top:12px"><h3>حالة الربط</h3><p class="hint">تم إعداد الاتصال المباشر بخادم TAAFT MCP الرسمي. لا تحتاج إلى مفتاح API أو إضافة Secret. عند ظهور «متصل» يمكنك البحث مباشرة من هذه الصفحة. الخادم العام يفرض حدود استخدام حسب عنوان IP؛ عند ظهور رسالة حد الطلبات انتظر الفترة المذكورة ثم أعد المحاولة.</p><a href="https://theresanaiforthat.com/mcp/" target="_blank" rel="noopener noreferrer" style="color:#e7bd73;font-size:12px">خادم TAAFT MCP الرسمي ↗</a> · <a href="https://github.com/mcp/com.theresanaiforthat/taaft" target="_blank" rel="noopener noreferrer" style="color:#e7bd73;font-size:12px">توثيق الخادم ↗</a></div>
 </section>
 <section class="view" id="library">
  <div class="sectionhead"><h3>مكتبة ملهم الخاصة</h3><span>حفظ دائم عبر Cloudflare KV</span></div>
@@ -312,7 +312,7 @@ function aiToolRender(payload,mode="tools"){
  target.innerHTML='<div class="ai-tool-grid">'+rows.map((x,i)=>{
    const name=x.name||x.title||x.tool_name||"أداة بدون اسم";
    const domain=x.website_domain||x.domain||"";
-   let site=x.website||x.url||x.website_url||"";
+   let site=x.website_url||x.website||"";
    if(!site&&domain)site="https://"+domain;
    if(site&&!/^https:\/\//i.test(site))site="";
    const description=x.description||x.summary||x.short_description||x.task||x.category||"لا يوجد وصف مختصر في نتيجة الدليل.";
@@ -320,7 +320,7 @@ function aiToolRender(payload,mode="tools"){
    const pricing=x.pricing_model||x.pricing||x.starting_price||"";
    const released=x.released_on||x.release_date||"";
    const maker=typeof x.maker==="string"?x.maker:(x.maker?.name||x.company||"");
-   return '<article class="ai-tool-card"><h4>'+aiToolEsc(name)+'</h4><p>'+aiToolEsc(description)+'</p><div class="ai-tool-meta">'+[category,pricing,released?("تاريخ الإطلاق: "+released):"",maker?("الجهة: "+maker):""].filter(Boolean).map(aiToolEsc).join(" · ")+'</div><div class="row">'+(site?'<a href="'+aiToolEsc(site)+'" target="_blank" rel="noopener noreferrer">فتح موقع الأداة ↗</a>':'<span class="hint">رابط الموقع غير متاح</span>')+'<button class="secondary" type="button" data-save-ai-tool="'+i+'">حفظ في المكتبة</button></div></article>';
+   return '<article class="ai-tool-card"><h4>'+aiToolEsc(name)+'</h4><p>'+aiToolEsc(description)+'</p><div class="ai-tool-meta">'+[category,pricing,released?("تاريخ الإطلاق: "+released):"",maker?("الجهة: "+maker):""].filter(Boolean).map(aiToolEsc).join(" · ")+'</div><div class="row">'+(site?'<a href="'+aiToolEsc(site)+'" target="_blank" rel="noopener noreferrer">فتح موقع الأداة ↗</a>':'<span class="hint">رابط الموقع غير متاح</span>')+(x.url?'<a href="'+aiToolEsc(x.url)+'" target="_blank" rel="noopener noreferrer">صفحة الدليل ↗</a>':'')+'<button class="secondary" type="button" data-save-ai-tool="'+i+'">حفظ في المكتبة</button></div></article>';
  }).join("")+'</div>';
 }
 async function refreshAiToolsStatus(){
@@ -345,7 +345,7 @@ async function runAiToolRequest(action,params={}){
 $("searchAiTools").addEventListener("click",()=>{
  const q=$("aiToolQuery").value.trim();
  if(!q){toast("اكتب اسم الأداة أو كلمة بحث أولاً.");return;}
- runAiToolRequest("tools",{name:q,page_size:20,include_maker:true});
+ runAiToolRequest("tools",{query:q,limit:20,sort:"default"});
 });
 $("aiToolQuery").addEventListener("keydown",e=>{if(e.key==="Enter")$("searchAiTools").click()});
 $("loadAiToolsToday").addEventListener("click",()=>runAiToolRequest("today",{}));
@@ -360,7 +360,7 @@ $("aiToolsResults").addEventListener("click",async e=>{
    "المصدر: There's An AI For That عبر ReefAPI",
    "الوصف: "+(item.description||item.summary||item.task||"غير متوفر"),
    "الفئة: "+(item.task||item.category||"غير محددة"),
-   "السعر: "+(item.pricing_model||item.pricing_model||item.starting_price||"غير متوفر"),
+   "السعر: "+(item.pricing_model||item.pricing_price_str||item.pricing_starting_price||item.starting_price||"غير متوفر"),
    "الموقع: "+website,
    "تاريخ الإطلاق: "+(item.released_on||item.release_date||"غير متوفر"),
    "ملاحظة: لم يتم اختبار الأداة أو التحقق من جودة نتائجها."
