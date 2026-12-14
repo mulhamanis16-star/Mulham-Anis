@@ -612,12 +612,13 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  const initialPosition=new THREE.Vector3(12,9.8,14);
  camera.position.copy(initialPosition);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<900?1.35:2));
  renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.14;
+ renderer.toneMappingExposure=1.02;
+ renderer.useLegacyLights=false;
  renderer.setClearColor(0x000000,0);
  host.appendChild(renderer.domElement);
  const controls=new OrbitControls(camera,renderer.domElement);
@@ -637,24 +638,24 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  controls.mouseButtons.RIGHT=THREE.MOUSE.PAN;
  controls.update();
 
- scene.add(new THREE.HemisphereLight(0xffe8d3,0x313941,1.45));
- const ambient=new THREE.AmbientLight(0xffffff,.30);scene.add(ambient);
- const keyLight=new THREE.DirectionalLight(0xffe2c2,2.35);
+ scene.add(new THREE.HemisphereLight(0xffead8,0x292d32,1.12));
+ const ambient=new THREE.AmbientLight(0xfff4e8,.20);scene.add(ambient);
+ const keyLight=new THREE.DirectionalLight(0xffdfbd,2.65);
  keyLight.position.set(-11,24,14);keyLight.castShadow=true;
  keyLight.shadow.mapSize.set(2048,2048);
  keyLight.shadow.camera.left=-21;keyLight.shadow.camera.right=21;
  keyLight.shadow.camera.top=20;keyLight.shadow.camera.bottom=-20;
  keyLight.shadow.normalBias=.035;keyLight.shadow.bias=-.00015;
  scene.add(keyLight);
- const fillLight=new THREE.DirectionalLight(0xd9e6f2,.72);fillLight.position.set(14,15,-9);scene.add(fillLight);
+ const fillLight=new THREE.DirectionalLight(0xd9e6f2,.48);fillLight.position.set(14,15,-9);scene.add(fillLight);
  // Image-based lighting from a photographed studio environment (CC0 / Poly Haven).
  const studioHDR=new URL("https://cdn.jsdelivr.net/gh/memoriesrohit/avatar-studio@2fd9ec82fbe1613d40ae38aadcca3f410725f740/assets/studio_small_09_1k.hdr").href;
- new RGBELoader().load(studioHDR,texture=>{texture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=texture;scene.environmentIntensity=.82;},undefined,()=>{});
+ new RGBELoader().load(studioHDR,texture=>{texture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=texture;scene.environmentIntensity=1.0;},undefined,()=>{});
  function mat(color,roughness=.72,metalness=0,extra={}){return new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});}
  const wood=mat(0x765034,.56),woodLight=mat(0xa47a4d,.62),darkWood=mat(0x382a20,.56);
  const blackMetal=mat(0x20262b,.35,.72),brass=mat(0xb18a51,.33,.72);
  const leather=mat(0x302a25,.72),chairFabric=mat(0x343a3d,.82);
- const wallMat=mat(0x9b8b77,.88),glassMat=new THREE.MeshPhysicalMaterial({color:0xa9d0d5,roughness:.16,metalness:.18,transparent:true,opacity:.22,transmission:.22,thickness:.12});
+ const wallMat=mat(0x9b8b77,.88),glassMat=new THREE.MeshPhysicalMaterial({color:0xc2dce0,roughness:.10,metalness:.08,transparent:true,opacity:.16,transmission:.42,thickness:.18,ior:1.46,envMapIntensity:1.25});
  const green1=mat(0x315d43,.72),green2=mat(0x507a50,.7),potMat=mat(0x544235,.92);
  const screenMats=[0x234a59,0x263c58,0x254d45,0x4a3e57].map(c=>mat(c,.24,.18,{emissive:c,emissiveIntensity:.18}));
  function box(parent,w,h,d,x,y,z,material,cast=true,receive=true){
@@ -711,7 +712,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  wood.map=deskGrain;wood.map=deskGrain.clone();wood.map.repeat.set(2.4,1.2);wood.needsUpdate=true;
  woodLight.map=deskGrain.clone();woodLight.map.repeat.set(2.4,1.2);woodLight.needsUpdate=true;
  darkWood.map=deskGrain.clone();darkWood.map.repeat.set(2.4,1.2);darkWood.needsUpdate=true;
- const floorMat=new THREE.MeshStandardMaterial({map:concreteTexture(),roughness:.62,metalness:.025,color:0xe0ded9});
+ const floorGrain=woodTexture();floorGrain.repeat.set(3.8,2.8);
+ const floorMat=new THREE.MeshStandardMaterial({map:floorGrain,roughness:.43,metalness:.035,color:0xd8c3a8});
  const floor=box(scene,30,.38,22,0,-.22,0,floorMat,false,true);floor.receiveShadow=true;
  const subFloor=box(scene,30.5,.18,22.5,0,-.47,0,mat(0x201c19),false,false);
  // outer walls and glazed city-facing windows
@@ -751,8 +753,22 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  const rightView=new THREE.Mesh(new THREE.PlaneGeometry(22,2.05),sideMaterial);
  rightView.position.set(15.04,2.02,0);rightView.rotation.y=-Math.PI/2;scene.add(rightView);
  // A warm daylight wash makes the outdoor view feel connected to the office.
- const windowGlow=new THREE.PointLight(0xffdba8,24,28,2);
+ const windowGlow=new THREE.PointLight(0xffdba8,30,30,2);
  windowGlow.position.set(-1,5.5,-8.7);scene.add(windowGlow);
+ // Suspended architectural light rails add believable warm pools of light without changing the floorplan.
+ const ledHousing=mat(0x25282b,.34,.62),ledGlow=new THREE.MeshStandardMaterial({color:0xffe5bd,emissive:0xffd59a,emissiveIntensity:2.1,roughness:.24});
+ for(const z of [-7.2,-2.4,2.4,7.2]){
+  box(scene,7.8,.075,.16,0,3.28,z,ledHousing,false,false);
+  box(scene,7.45,.025,.095,0,3.225,z,ledGlow,false,false);
+  const wash=new THREE.PointLight(0xffd9ae,42,10,2);wash.position.set(0,3.05,z);scene.add(wash);
+ }
+ for(const x of [-11,11]){
+  box(scene,.12,.10,13,x,3.38,0,blackMetal,false,false);
+  for(const z of [-5,0,5]){
+   cyl(scene,.075,.075,.035,x,3.31,z,brass,20);
+   const down=new THREE.PointLight(0xffe2c1,18,5,2);down.position.set(x,3.15,z);scene.add(down);
+  }
+ }
  // city skyline beyond glass
  const skyline= new THREE.Group();scene.add(skyline);
  const cityMats=[mat(0x677780,.9),mat(0x849097,.9),mat(0x515e69,.9)];
