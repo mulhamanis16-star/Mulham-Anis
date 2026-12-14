@@ -68,6 +68,93 @@ const inspectBrowserCode = `async ({page}) => {
 function cleanText(v, max=5000) {
   return typeof v === "string" ? v.trim().slice(0,max) : "";
 }
+const TAAFT_MCP_ENDPOINT = "https://theresanaiforthat.com/mcp/";
+async function readMcpResponse(response, requestId) {
+  const raw = await response.text();
+  if (response.status === 202 && !raw.trim()) return null;
+  let payload = null;
+  try { payload = raw ? JSON.parse(raw) : null; } catch {}
+  if (!payload && raw) {
+    const events = [...raw.matchAll(/^data:\s*(.+)\s*$/gm)].map(x => x[1]);
+    for (const event of events) {
+      try {
+        const parsed = JSON.parse(event);
+        if (requestId === undefined || parsed?.id === requestId || parsed?.result || parsed?.error) payload = parsed;
+      } catch {}
+    }
+  }
+  if (!response.ok) {
+    const retry = response.headers.get("Retry-After");
+    throw new Error(response.status === 429
+      ? "دليل TAAFT وصل إلى حد الطلبات. أعد المحاولة بعد " + (retry || "قليل من الوقت") + " ثانية."
+      : "خادم TAAFT أعاد HTTP " + response.status + (raw ? ": " + raw.slice(0,180) : ""));
+  }
+  if (payload?.error) throw new Error(cleanText(payload.error.message || JSON.stringify(payload.error),260));
+  return {payload, sessionId:response.headers.get("MCP-Session-Id") || ""};
+}
+async function taaftPost(message, sessionId="", protocolVersion="2025-03-26") {
+  const headers = {
+    "Content-Type":"application/json",
+    "Accept":"application/json, text/event-stream",
+    "MCP-Protocol-Version":protocolVersion
+  };
+  if (sessionId) headers["MCP-Session-Id"] = sessionId;
+  const response = await fetch(TAAFT_MCP_ENDPOINT,{
+    method:"POST",
+    headers,
+    body:JSON.stringify(message)
+  });
+  return readMcpResponse(response,message.id);
+}
+async function taaftInitialize() {
+  const init = await taaftPost({
+    jsonrpc:"2.0",
+    id:"malham-init",
+    method:"initialize",
+    params:{
+      protocolVersion:"2025-03-26",
+      capabilities:{},
+      clientInfo:{name:"Malham AI Company OS",version:"2.5.0"}
+    }
+  });
+  const result = init?.payload?.result;
+  if (!result?.protocolVersion) throw new Error("لم يكتمل التفاوض مع خادم MCP الخاص بـ TAAFT.");
+  const protocolVersion = result.protocolVersion;
+  const sessionId = init.sessionId || "";
+  await taaftPost({
+    jsonrpc:"2.0",
+    method:"notifications/initialized"
+  },sessionId,protocolVersion);
+  return {sessionId,protocolVersion,serverInfo:result.serverInfo || {name:"There's An AI For That"}};
+}
+function unpackTaaftToolResult(result) {
+  if (!result || result.isError) {
+    const message=(result?.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n");
+    throw new Error(cleanText(message || "أعاد دليل TAAFT خطأ في تنفيذ الأداة.",300));
+  }
+  if (result.structuredContent) return result.structuredContent;
+  const textParts=(result.content||[]).filter(x=>x.type==="text").map(x=>x.text||"");
+  if (textParts.length===1) {
+    try { return JSON.parse(textParts[0]); } catch { return {text:textParts[0]}; }
+  }
+  if (textParts.length>1) {
+    const joined=textParts.join("\n");
+    try { return JSON.parse(joined); } catch { return {text:joined}; }
+  }
+  return result;
+}
+async function taaftCallTool(name,args) {
+  const allowed=["search_tools","get_tool","search_tasks","get_task","search_mcps","get_mcp"];
+  if (!allowed.includes(name)) throw new Error("هذه الأداة غير مفعّلة في تكامل مكتب ملهم.");
+  const {sessionId,protocolVersion}=await taaftInitialize();
+  const call=await taaftPost({
+    jsonrpc:"2.0",
+    id:"malham-call",
+    method:"tools/call",
+    params:{name,arguments:args}
+  },sessionId,protocolVersion);
+  return unpackTaaftToolResult(call?.payload?.result);
+}
 function requiresLiveEvidence(task) {
   return /(اختبار تشغيل كامل|افحص|افحصوا|فحص فعلي|رصد فعلي|راقب|مراقبة|تحقق من بيانات|تحليل المنافسين|المنافسين|أسعار السوق|اسعار السوق|حالة المتجر|بيانات متجر ترينديول|فحص المتجر)/i.test(String(task || ""));
 }
@@ -186,7 +273,7 @@ export default {
    if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
    const url = new URL(request.url);
    if (url.pathname === "/api/health" && request.method === "GET") {
-     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.4.0",agents:8,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
+     return json({ok:true,service:"Malham AI Company OS",model:MODEL,ai:!!env.AI,storage:!!env.COMPANY_DB,browser:!!env.BROWSER,googleAuth:!!env.GOOGLE_CLIENT_ID&&!!env.SESSION_SECRET,version:"2.5.0",agents:8,multiAgent:true,liveBrowser:!!env.BROWSER},200,headers);
    }
    if (url.pathname === "/api/auth/google" && request.method === "POST") {
      if (!env.GOOGLE_CLIENT_ID || !env.SESSION_SECRET) return json({ok:false,error:"إعداد تسجيل Google غير مكتمل."},503,headers);
@@ -423,53 +510,44 @@ export default {
      return json({ok:true,closed:!alreadyClosed,alreadyClosed},200,headers);
    }
    if (url.pathname === "/api/ai-tools/status" && request.method === "GET") {
-     return json({ok:true,connected:!!env.REEFAPI_KEY,provider:"ReefAPI",directory:"There's An AI For That",message:env.REEFAPI_KEY?"الربط جاهز للبحث.":"يلزم إضافة REEFAPI_KEY كـ Secret داخل GitHub Actions ثم إعادة نشر المحرك."},200,headers);
+     try {
+       const connection=await taaftInitialize();
+       return json({ok:true,connected:true,provider:"There's An AI For That",transport:"Official MCP / Streamable HTTP",endpoint:TAAFT_MCP_ENDPOINT,authentication:"none",serverInfo:connection.serverInfo,message:"المكتب متصل مباشرة بخادم TAAFT MCP الرسمي."},200,headers);
+     } catch(e) {
+       return json({ok:false,connected:false,provider:"There's An AI For That",error:"تعذر الاتصال بخادم TAAFT MCP: "+String(e?.message||e).slice(0,220)},502,headers);
+     }
    }
    if (url.pathname.startsWith("/api/ai-tools/") && request.method === "POST") {
-     if (!env.REEFAPI_KEY) return json({ok:false,error:"ربط مستكشف الأدوات غير مفعّل بعد. أضف REEFAPI_KEY في GitHub Secrets ثم أعد نشر المحرك."},503,headers);
-     const action = url.pathname.split("/").pop();
-     const allowed = ["tools","today","categories","tool"];
-     if (!allowed.includes(action)) return json({ok:false,error:"طلب مستكشف الأدوات غير معروف."},404,headers);
-     let body = {};
-     try { body = await request.json(); } catch { return json({ok:false,error:"بيانات البحث غير صالحة."},400,headers); }
-     const params = {};
-     if (action === "tools") {
-       if (body.name) params.name = cleanText(body.name,100);
-       if (body.task_id) params.task_id = cleanText(String(body.task_id),100);
-       if (body.feature_id !== undefined && body.feature_id !== null && body.feature_id !== "") {
-         const n = Number(body.feature_id); if (!Number.isInteger(n) || n < 1) return json({ok:false,error:"معرّف التصنيف غير صالح."},400,headers); params.feature_id = n;
-       }
-       if (body.country) { const c=cleanText(body.country,2).toUpperCase(); if(!/^[A-Z]{2}$/.test(c)) return json({ok:false,error:"رمز الدولة يجب أن يكون حرفين."},400,headers); params.country=c; }
-       if (body.since) { const d=cleanText(body.since,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ok:false,error:"التاريخ يجب أن يكون بصيغة YYYY-MM-DD."},400,headers); params.since=d; }
-       const pageSize = body.page_size === undefined ? 20 : Number(body.page_size);
-       if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 80) return json({ok:false,error:"حجم الصفحة يجب أن يكون بين 1 و80."},400,headers);
-       params.page_size=pageSize;
-       if (body.cursor !== undefined && body.cursor !== null && body.cursor !== "") {
-         const cursor=Number(body.cursor); if(!Number.isInteger(cursor)||cursor<0) return json({ok:false,error:"مؤشر الصفحة غير صالح."},400,headers); params.cursor=cursor;
-       }
-       if (body.sort) params.sort=cleanText(body.sort,30);
-       if (body.order && ["asc","desc"].includes(body.order)) params.order=body.order;
-       if (body.include_maker !== undefined) params.include_maker=!!body.include_maker;
-     } else if (action === "tool") {
-       params.slug = cleanText(body.slug,180);
-       if (!params.slug) return json({ok:false,error:"رابط/معرّف الأداة مطلوب."},400,headers);
+     const action=url.pathname.split("/").pop();
+     const allowed=["tools","today","categories","tool"];
+     if(!allowed.includes(action)) return json({ok:false,error:"طلب مستكشف الأدوات غير معروف."},404,headers);
+     let body={};
+     try{body=await request.json();}catch{return json({ok:false,error:"بيانات البحث غير صالحة."},400,headers);}
+     let toolName="",args={};
+     if(action==="tools"){
+       const query=cleanText(body.query||body.name,180);
+       if(!query)return json({ok:false,error:"اكتب كلمة البحث أولاً."},400,headers);
+       const limit=body.limit===undefined?20:Number(body.limit);
+       if(!Number.isInteger(limit)||limit<1||limit>50)return json({ok:false,error:"عدد النتائج يجب أن يكون بين 1 و50."},400,headers);
+       toolName="search_tools";
+       args={query,limit,sort:["default","latest","most-saved","top-rated","popular","price","sota"].includes(body.sort)?body.sort:"default"};
+       if(["gpt","ios","android","chrome","ai","tool","agents","apis","telegram","mini-tools"].includes(body.type))args.type=body.type;
+     }else if(action==="today"){
+       toolName="search_tools";
+       args={query:"AI tools",limit:20,sort:"latest"};
+     }else if(action==="categories"){
+       toolName="search_tasks";
+       args={query:cleanText(body.query||"e-commerce",120),limit:25};
+     }else if(action==="tool"){
+       const slug=cleanText(body.slug,180);
+       if(!slug)return json({ok:false,error:"معرّف الأداة مطلوب."},400,headers);
+       toolName="get_tool";args={slug};
      }
-     try {
-       const upstream = await fetch("https://api.reefapi.com/theresanaiforthat/v1/"+action,{
-         method:"POST",
-         headers:{"x-api-key":env.REEFAPI_KEY,"Content-Type":"application/json","Accept":"application/json"},
-         body:JSON.stringify(params)
-       });
-       const raw=await upstream.text();
-       let payload={};
-       try { payload=raw?JSON.parse(raw):{}; } catch { payload={}; }
-       if (!upstream.ok || payload.ok===false) {
-         const message=cleanText(payload?.error?.message || payload?.error || payload?.message || "",260);
-         return json({ok:false,error:message || "تعذر الحصول على نتائج من دليل الأدوات.",upstreamStatus:upstream.status},502,headers);
-       }
-       return json({ok:true,provider:"ReefAPI",directory:"There's An AI For That",action,data:payload.data ?? payload,meta:payload.meta || null},200,headers);
-     } catch(e) {
-       return json({ok:false,error:"تعذر الاتصال بخدمة دليل الأدوات: "+String(e?.message||e).slice(0,180)},502,headers);
+     try{
+       const data=await taaftCallTool(toolName,args);
+       return json({ok:true,provider:"There's An AI For That",transport:"Official MCP",tool:toolName,data},200,headers);
+     }catch(e){
+       return json({ok:false,error:"تعذر جلب بيانات دليل TAAFT: "+String(e?.message||e).slice(0,260)},502,headers);
      }
    }
    if (url.pathname === "/api/tasks" && request.method === "GET") {
