@@ -290,7 +290,7 @@ function aiToolRows(payload){
  for(const root of roots){
    if(Array.isArray(root)) return root;
    if(root && typeof root==="object"){
-     for(const key of ["tools","items","results","records","data"]) if(Array.isArray(root[key])) return root[key];
+     for(const key of ["tools","items","results","records","tasks","data"]) if(Array.isArray(root[key])) return root[key];
    }
  }
  return [];
