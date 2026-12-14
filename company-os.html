@@ -69,6 +69,50 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 @media(max-width:1000px){.office-floor{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 14px;padding:30px 5% 45px}.office-room{min-height:850px}.room-back{height:180px}.office-floor{min-height:620px}.desk-station{min-height:145px}}
 @media(max-width:700px){.office-intro{align-items:flex-start;flex-direction:column}.office-live{font-size:10px}.office-room{min-height:900px;border-radius:16px}.room-back{height:160px}.window-wall{left:5%;width:48%;height:100px;top:22px}.wall-sign{right:5%;top:40px;padding:12px 10px;font-size:12px;letter-spacing:2px}.wall-sign b{font-size:7px;letter-spacing:2px}.office-floor{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,1fr);min-height:720px;padding:25px 3% 35px;gap:22px 6px}.desk-station{min-height:145px}.desk-role{font-size:8px}.room-front{padding:10px;font-size:8px}.office-legend{font-size:9px;flex-direction:column;gap:6px}#teamCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* Department-first headquarters: one private workstation per employee */
+.office-room{overflow:visible;background:linear-gradient(180deg,#201b16,#11151b 48%,#17130f);padding-bottom:10px}
+.office-floor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:18px;padding:24px;background:linear-gradient(145deg,#191a1d,#101318);perspective:none}
+.office-floor:before{display:none}
+.department{min-width:0;overflow:hidden;border:1px solid #b68b4c55;border-radius:17px;background:linear-gradient(160deg,#24201b,#15171b 72%);box-shadow:0 15px 34px #0006,inset 0 1px #fff1}
+.department-head{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid #c69b5a35;background:linear-gradient(100deg,#332719,#201c18)}
+.department-index{display:grid;place-items:center;flex:0 0 34px;height:34px;border:1px solid #d5ad6d88;border-radius:10px;color:#edca8d;font-size:12px;font-weight:bold}
+.department-head h3{margin:0;color:#ffebc9;font-size:14px;line-height:1.5}
+.department-head p{margin:3px 0 0;color:#b9a98e;font-size:10px;line-height:1.5}
+.department-count{margin-right:auto;white-space:nowrap;border:1px solid #80613a66;border-radius:30px;padding:6px 9px;color:#e3c18c;font-size:10px}
+.department-room{min-height:240px;padding:18px 14px 15px;display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));align-items:stretch;gap:14px;background:repeating-linear-gradient(0deg,transparent 0 54px,#ffffff07 55px 56px),linear-gradient(180deg,#25221e,#191a1d)}
+.department-executive .department-head{background:linear-gradient(100deg,#44331c,#211b14)}
+.department-planning .department-head{background:linear-gradient(100deg,#263546,#1a2029)}
+.department-commerce .department-head{background:linear-gradient(100deg,#3b2b35,#211b22)}
+.department-operations .department-head{background:linear-gradient(100deg,#27372f,#1a211e)}
+.desk-station{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;min-height:215px;padding:0 8px 10px;border:1px solid #a17b4c44;border-radius:13px;background:linear-gradient(160deg,#34302a,#242326 58%,#17191c);color:#fff;text-align:center;cursor:pointer;touch-action:manipulation;transition:border-color .18s,background .18s,box-shadow .18s}
+.desk-station:hover{border-color:#d4ad70;box-shadow:0 9px 24px #0008;filter:brightness(1.07)}
+.desk-station:focus-visible{outline:3px solid #f1ce91;outline-offset:3px}
+.desk-station.selected{border:2px solid #e6bd77;background:linear-gradient(160deg,#423523,#25221e);box-shadow:0 0 0 3px #d5a45b25,0 12px 25px #0008}
+.desk-scene{position:relative;display:block;height:145px;margin:0 -8px 8px;overflow:hidden;border-radius:12px 12px 5px 5px;background:radial-gradient(ellipse at 50% 20%,#65717a55,transparent 50%),linear-gradient(180deg,#34373a 0%,#282a2d 66%,#1b1b1d 67%,#24201b 100%)}
+.desk-scene:before{content:"";position:absolute;left:13%;right:13%;top:12px;height:58px;border:4px solid #846b4a;background:linear-gradient(135deg,#455663,#83949a 50%,#31434c);box-shadow:0 7px 16px #0008}
+.desk-chair{position:absolute;z-index:1;left:50%;top:62px;width:62px;height:70px;transform:translateX(-50%);border:7px solid #313943;border-bottom:0;border-radius:20px 20px 8px 8px;background:linear-gradient(90deg,#202a33,#59636a,#252c32);box-shadow:0 7px 12px #0008}
+.desk-person{position:absolute;z-index:4;left:50%;top:40px;width:38px;height:65px;transform:translateX(-50%)}
+.person-head{position:absolute;top:0;left:11px;width:17px;height:18px;border-radius:50%;background:linear-gradient(145deg,#f1d0aa,#986b4e);box-shadow:0 0 0 3px #262321}
+.person-body{position:absolute;top:20px;left:3px;width:32px;height:40px;border-radius:13px 13px 4px 4px;background:linear-gradient(90deg,#243b4a,#c09a67 52%,#34424b);box-shadow:0 6px 12px #0009}
+.desk-monitor{position:absolute;z-index:5;top:50px;left:34%;width:32%;height:34px;padding:3px;border:2px solid #8a795f;border-radius:4px;background:#111;box-shadow:0 0 14px #caa66c22}
+.desk-monitor i{display:block;width:100%;height:100%;background:linear-gradient(135deg,#172e3b,#557b87 50%,#1b2932);border:1px solid #a9c1c055}
+.desk-keyboard{position:absolute;z-index:6;left:38%;top:99px;width:24%;height:6px;border-radius:4px;background:repeating-linear-gradient(90deg,#9c927e 0 3px,#39352f 3px 5px);box-shadow:0 2px 3px #0008}
+.desk-surface{position:absolute;z-index:3;left:7%;right:7%;top:105px;height:13px;border:1px solid #c6a06b;border-radius:3px;background:linear-gradient(180deg,#c59a60,#664728 65%,#392719);box-shadow:0 7px 12px #0009}
+.desk-leg{position:absolute;top:11px;width:5px;height:25px;background:linear-gradient(90deg,#38291b,#94704a,#392719)}
+.desk-leg.leg-a{left:10%}.desk-leg.leg-b{right:10%}
+.desk-cup{position:absolute;z-index:7;right:16%;top:91px;width:10px;height:12px;border-radius:2px 2px 4px 4px;background:linear-gradient(90deg,#b38a58,#e1c28e,#805b35);box-shadow:0 2px 4px #0008}
+.desk-details{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:52px}
+.desk-name{font-size:14px;color:#ffebc9;font-weight:700}
+.desk-role{font-size:10px;line-height:1.5;color:#c5b8a5}
+.desk-pick{display:block;margin-top:3px;color:#e6bf7d;font-size:10px;opacity:.85}
+.desk-station.selected .desk-pick{color:#fff0c8;opacity:1;font-weight:bold}
+.office-legend{padding:0 22px 10px}
+@media(max-width:900px){.office-floor{grid-template-columns:1fr;gap:14px}.department-room{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+@media(max-width:700px){.office-floor{padding:13px;gap:12px}.department-head{padding:12px}.department-head h3{font-size:13px}.department-room{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 9px;min-height:220px}.desk-station{min-height:205px;padding:0 6px 9px}.desk-scene{height:135px;margin:0 -6px 7px}.desk-name{font-size:13px}.desk-role{font-size:9px}.department-count{font-size:9px;padding:5px 7px}.room-front{gap:10px}.room-front span{line-height:1.5}}
+@media(max-width:380px){.department-room{grid-template-columns:1fr}.desk-station{max-width:260px;width:100%;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.desk-station,.desk-station:hover{transition:none;transform:none}}
+
 </style>
 </head>
 <body>
@@ -90,8 +134,8 @@ body{background:radial-gradient(ellipse at 76% -18%,rgba(185,130,57,.22),transpa
 <main class="main">
 <header class="top"><div><div class="eyebrow">مركز قيادة الشركة الرقمية</div><h1 id="pageTitle">المقرّ الرئيسي — مكتب ملهم</h1><div class="sub">كل المهام والموظفين والقرارات من مكان واحد.</div></div><div class="status" id="connectionStatus">● المحرك غير متصل</div></header>
 <section class="view active" id="office">
- <div class="office-intro"><div><span class="office-kicker">MALHAM AI GROUP · HEADQUARTERS</span><h2>المكتب الرئيسي</h2><p>مقرّ الفريق التنفيذي — اختر محطة الموظف لتوجيه مهمة إليه.</p></div><div class="office-live"><i></i> مساحة العمل الداخلية</div></div>
- <div class="office-room"><div class="room-back"><div class="window-wall"><span></span><span></span><span></span></div><div class="wall-sign">MALHAM <b>AI GROUP</b></div><div class="plant plant-a"></div><div class="plant plant-b"></div></div><div class="office-floor" id="officeFloor"></div><div class="room-front"><span>المقرّ الرئيسي · قسم الإدارة والعمليات</span><span>٨ محطات عمل</span></div></div>
+ <div class="office-intro"><div><span class="office-kicker">MALHAM AI GROUP · HEADQUARTERS</span><h2>المكتب الرئيسي</h2><p>أربعة أقسام مستقلة، ولكل موظف مكتبه وطاولته وشاشته الخاصة.</p></div><div class="office-live"><i></i> مساحة العمل الداخلية</div></div>
+ <div class="office-room"><div class="room-back"><div class="window-wall"><span></span><span></span><span></span></div><div class="wall-sign">MALHAM <b>AI GROUP</b></div><div class="plant plant-a"></div><div class="plant plant-b"></div></div><div class="office-floor" id="officeFloor" aria-label="أقسام المكتب ومحطات الموظفين"></div><div class="room-front"><span>المقرّ الرئيسي · أربعة أقسام مستقلة</span><span>٨ مكاتب فردية</span></div></div>
  <div class="office-legend"><span><i class="legend-dot"></i> محطة الموظف</span><span>اضغط على أي مكتب لتحديد الموظف للمهمة التالية</span></div>
 </section>
 <section class="view" id="overview">
@@ -155,8 +199,17 @@ const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("malham_company_tasks",JSON.stringify(tasks));localStorage.setItem("malham_company_activity",JSON.stringify(activity))}
 function agentMarkup(a){return '<article class="agent"><div class="agenttop"><div class="agenticon">'+a.icon+'</div><span class="pill off">بانتظار مهمة</span></div><h4>'+a.name+'</h4><p><b style="color:#e4c58f">'+a.role+'</b><br>'+a.desc+'</p></article>'}
 $("agentCards").innerHTML=agents.map(agentMarkup).join("");$("teamCards").innerHTML=agents.map(agentMarkup).join("");
-$("officeFloor").innerHTML=agents.map((a,i)=>'<button class="desk-station desk-'+(i+1)+'" type="button" data-agent-key="'+a.key+'" aria-label="اختيار '+a.name+' — '+a.role+'"><span class="desk-person"><i class="person-head"></i><i class="person-body"></i></span><span class="desk-monitor"><i></i></span><span class="desk-surface"></span><span class="desk-chair"></span><span class="desk-name">'+a.name+'</span><span class="desk-role">'+a.role+'</span><span class="desk-pick">اختيار الموظف</span></button>').join("");
-document.querySelectorAll(".desk-station").forEach(d=>d.addEventListener("click",()=>{const key=d.dataset.agentKey;$("assignee").value=key;$("taskInput").focus();document.querySelectorAll(".desk-station").forEach(x=>x.classList.toggle("selected",x===d));toast("تم اختيار "+(agents.find(a=>a.key===key)?.name||"آدم")+" للمهمة التالية.");}));
+
+const departments=[
+{id:"executive",name:"الإدارة التنفيذية",subtitle:"القيادة وتوزيع المهام",members:["ceo"]},
+{id:"planning",name:"قسم التخطيط والبحث",subtitle:"الاستراتيجية ودراسة السوق",members:["strategy","research"]},
+{id:"commerce",name:"قسم المحتوى والمبيعات",subtitle:"المتاجر وتطوير العملاء",members:["content","sales"]},
+{id:"operations",name:"قسم العمليات والتحليل والجودة",subtitle:"التنفيذ وقياس الأداء والمراجعة",members:["operations","analyst","qa"]}
+];
+function deskMarkup(a){return '<button class="desk-station" type="button" data-agent-key="'+a.key+'" aria-pressed="false" aria-label="اختيار مكتب '+a.name+'، '+a.role+'"><span class="desk-scene"><span class="desk-chair"></span><span class="desk-person"><i class="person-head"></i><i class="person-body"></i></span><span class="desk-monitor"><i></i></span><span class="desk-keyboard"></span><span class="desk-surface"><i class="desk-leg leg-a"></i><i class="desk-leg leg-b"></i></span><span class="desk-cup"></span></span><span class="desk-details"><b class="desk-name">'+a.name+'</b><span class="desk-role">'+a.role+'</span><span class="desk-pick">تحديد هذا الموظف للمهمة</span></span></button>'}
+$("officeFloor").innerHTML=departments.map((dept,i)=>'<section class="department department-'+dept.id+'" aria-labelledby="dept-'+dept.id+'"><header class="department-head"><span class="department-index">0'+(i+1)+'</span><div><h3 id="dept-'+dept.id+'">'+dept.name+'</h3><p>'+dept.subtitle+'</p></div><span class="department-count">'+dept.members.length+' '+(dept.members.length===1?'موظف':'موظفين')+'</span></header><div class="department-room">'+dept.members.map(key=>{const a=agents.find(x=>x.id===key);return deskMarkup(a)}).join("")+'</div></section>').join("");
+document.querySelectorAll(".desk-station").forEach(d=>d.addEventListener("click",()=>{const key=d.dataset.agentKey;$("assignee").value=key;$("taskInput").focus();document.querySelectorAll(".desk-station").forEach(x=>{const selected=x===d;x.classList.toggle("selected",selected);x.setAttribute("aria-pressed",String(selected));});const employee=agents.find(a=>a.key===key);toast("تم تحديد مكتب "+(employee?.name||"آدم")+" للمهمة التالية.");}));
+
 function esc(s){return String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
  $("statTasks").textContent=tasks.length;$("statApprovals").textContent="0";
@@ -211,7 +264,7 @@ $("addTask").addEventListener("click",async()=>{
  $("addTask").disabled=true;$("addTask").textContent="جارٍ تشغيل الفريق...";
  try{
   const data=await callApi("/api/task",{method:"POST",body:JSON.stringify({task:value,assignee})});
-  const t=data.task;tasks.push({id:t.id,text:t.task,agent:({sales:"مسؤول المبيعات",research:"باحث السوق",qa:"مراقب الجودة"})[t.assignee]||"الفريق التنفيذي",status:"مكتملة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
+  const t=data.task;tasks.push({id:t.id,text:t.task,agent:({strategy:"ليث — التخطيط والاستراتيجية",research:"نور — باحث السوق",content:"سارة — المحتوى والمتاجر",sales:"كريم — المبيعات",operations:"يزن — العمليات",analyst:"ريم — تحليل البيانات",qa:"هدى — مراقبة الجودة"})[t.assignee]||"آدم — المدير التنفيذي",status:"مكتملة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
   activity.unshift("أنجز الفريق مهمة: "+value.slice(0,90));save();render();$("taskInput").value="";try{await loadLibrary()}catch{}toast("اكتمل تحليل الفريق وحُفظ في أرشيف الشركة.");
  }catch(e){toast(e.message)}
  finally{$("addTask").disabled=false;$("addTask").textContent="إضافة إلى قائمة العمل ←"}
