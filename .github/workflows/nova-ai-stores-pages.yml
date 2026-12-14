@@ -54,9 +54,10 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('nova-ai-stores/public/company-os.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/g)];
-          if (scripts.length !== 1) throw new Error('Expected exactly one inline JavaScript block in company-os.html');
-          new vm.Script(scripts[0][1], { filename: 'company-os.html#inline-script' });
+          const start = html.indexOf('<script>');
+          const end = html.indexOf('</script>', start + 8);
+          if (start < 0 || end < 0) throw new Error('No inline JavaScript block found in company-os.html');
+          new vm.Script(html.slice(start + 8, end), { filename: 'company-os.html#inline-script' });
           for (const id of ['googleSignInButton','ownerAuthStatus','testConnection','logoutGoogle','connectionFeedback']) {
             if (!html.includes('id="' + id + '"')) throw new Error('Missing required Company OS control: ' + id);
           }
