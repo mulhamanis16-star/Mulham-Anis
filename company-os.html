@@ -265,8 +265,8 @@ $("addTask").addEventListener("click",async()=>{
  $("addTask").disabled=true;$("addTask").textContent="جارٍ تشغيل الفريق...";
  try{
   const data=await callApi("/api/task",{method:"POST",body:JSON.stringify({task:value,assignee})});
-  const t=data.task;tasks.push({id:t.id,text:t.task,agent:({strategy:"ليث — التخطيط والاستراتيجية",research:"نور — باحث السوق",content:"سارة — المحتوى والمتاجر",sales:"كريم — المبيعات",operations:"يزن — العمليات",analyst:"ريم — تحليل البيانات",qa:"هدى — مراقبة الجودة"})[t.assignee]||"آدم — المدير التنفيذي",status:"مكتملة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
-  activity.unshift("أنجز الفريق مهمة: "+value.slice(0,90));save();render();$("taskInput").value="";try{await loadLibrary()}catch{}toast("اكتمل تحليل الفريق وحُفظ في أرشيف الشركة.");
+  const t=data.task;tasks.push({id:t.id,text:t.task,agent:({strategy:"ليث — التخطيط والاستراتيجية",research:"نور — باحث السوق",content:"سارة — المحتوى والمتاجر",sales:"كريم — المبيعات",operations:"يزن — العمليات",analyst:"ريم — تحليل البيانات",qa:"هدى — مراقبة الجودة"})[t.assignee]||"آدم — المدير التنفيذي",status:({completed:"مكتملة",failed:"فشلت",running:"قيد التنفيذ",reviewing:"مراجعة الجودة"})[t.status]||"غير محددة",date:new Date(t.createdAt).toLocaleString("ar"),result:t.result,review:t.qualityReview});
+  activity.unshift("أنجز الفريق مهمة: "+value.slice(0,90));save();render();$("taskInput").value="";try{await loadLibrary()}catch{}toast(t.status==="completed"?"اكتملت تقارير الموظفين ومراجعة الجودة.":"المهمة لم تكتمل؛ راجع حالة التنفيذ والتقارير.");
  }catch(e){toast(e.message)}
  finally{$("addTask").disabled=false;$("addTask").textContent="إضافة إلى قائمة العمل ←"}
 });
