@@ -116,20 +116,6 @@ jobs:
           set -euo pipefail
           printf '%s' "$SESSION_SECRET" | wrangler secret put SESSION_SECRET --config company-os.wrangler.toml
           printf '%s' "$GOOGLE_CLIENT_ID" | wrangler secret put GOOGLE_CLIENT_ID --config company-os.wrangler.toml
-      - name: Set optional ReefAPI secret
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          REEFAPI_KEY: ${{ secrets.REEFAPI_KEY }}
-        run: |
-          set -euo pipefail
-          if [ -n "${REEFAPI_KEY:-}" ]; then
-            printf '%s' "$REEFAPI_KEY" | wrangler secret put REEFAPI_KEY --config company-os.wrangler.toml
-            echo "ReefAPI secret configured."
-          else
-            echo "::notice::REEFAPI_KEY is not configured; AI tools directory remains disabled."
-          fi
-
       - name: Verify Worker health
         env:
           WORKER_URL: ${{ steps.deploy.outputs.url }}
