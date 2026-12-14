@@ -61,10 +61,10 @@ jobs:
           for (const id of ['googleSignInButton','ownerAuthStatus','testConnection','logoutGoogle','connectionFeedback']) {
             if (!html.includes('id="' + id + '"')) throw new Error('Missing required Company OS control: ' + id);
           }
-          for (const marker of ['الإدارة التنفيذية','قسم التخطيط والبحث','قسم المحتوى والمبيعات','قسم العمليات والتحليل والجودة','const departments','desk-scene','آدم','ليث','نور','سارة','كريم','يزن','ريم','هدى']) {
+          for (const marker of ['الإدارة التنفيذية','قسم رفع المنتجات والكتالوج','قسم مراقبة السوق والمنافسين','قسم مراقبة المتجر والجودة','قسم تخطيط المبيعات والنمو','const departments','desk-scene','500,000','رفع المنتجات وإدارة الكتالوج','مراقبة السوق والأسعار','مراقبة المتجر والعمليات','محلل المنافسين الشامل','تدقيق الأخطاء والجودة','آدم','ليث','نور','سارة','كريم','يزن','ريم','هدى']) {
             if (!html.includes(marker)) throw new Error('Missing department/workstation content: ' + marker);
           }
-          console.log('Validated Company OS JavaScript, four departments, eight employees, and connection controls.');
+          console.log('Validated Company OS JavaScript, five Trendyol departments, eight employees, target goal, and connection controls.');
           NODE
       - name: Validate standalone Noon operator JavaScript
         run: |
