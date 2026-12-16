@@ -6,6 +6,7 @@ on:
     paths:
       - 'nova-ai-stores/**'
       - 'skills/**'
+      - 'khamsat-services/**'
       - 'company-os.html'
       - 'company-os-worker.js'
       - 'COMPANY-OS-*.md'
@@ -46,6 +47,10 @@ jobs:
           mkdir -p nova-ai-stores/dist/skills/assets
           cp skills/index.html skills/profile.b64 nova-ai-stores/dist/skills/
           cp -R skills/assets/. nova-ai-stores/dist/skills/assets/
+      - name: Include Khamsat Services Showcase
+        run: |
+          mkdir -p nova-ai-stores/dist/khamsat-services
+          cp -R khamsat-services/. nova-ai-stores/dist/khamsat-services/
       - name: Validate Company OS Worker JavaScript
         run: node --check company-os-worker.js
       - name: Validate standalone Company OS JavaScript
