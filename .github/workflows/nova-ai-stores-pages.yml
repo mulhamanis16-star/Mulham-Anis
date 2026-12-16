@@ -47,6 +47,7 @@ jobs:
           mkdir -p nova-ai-stores/dist/skills/assets
           cp skills/index.html skills/profile.b64 nova-ai-stores/dist/skills/
           cp -R skills/assets/. nova-ai-stores/dist/skills/assets/
+          cp -R skills/ai-avatar-video nova-ai-stores/dist/skills/
       - name: Include Khamsat Services Showcase
         run: |
           mkdir -p nova-ai-stores/dist/khamsat-services
