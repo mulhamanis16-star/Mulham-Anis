@@ -62,7 +62,7 @@ jobs:
           const scriptEnd = html.indexOf('</script>', scriptStart + 8);
           if (scriptStart < 0 || scriptEnd < 0) throw new Error('Expected one inline script in Khamsat services page');
           new vm.Script(html.slice(scriptStart + 8, scriptEnd), { filename: 'khamsat-services/index.html#script' });
-          for (const marker of ['مساعد المتجر التجريبي','كتابة وصف منتجات احترافي','products-template.csv','نموذج تجريبي','محاكاة تفاعلية فقط']) {
+          for (const marker of ['مساعد المتجر التجريبي','كتابة وصف منتجات احترافي','products-template.csv','نماذج توضيحية','محاكاة تفاعلية فقط']) {
             if (!html.includes(marker)) throw new Error('Missing showcase content: ' + marker);
           }
           const imageCount = (html.match(/<img /g) || []).length;
