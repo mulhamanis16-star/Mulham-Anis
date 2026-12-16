@@ -52,6 +52,23 @@ jobs:
         run: |
           mkdir -p nova-ai-stores/dist/khamsat-services
           cp -R khamsat-services/. nova-ai-stores/dist/khamsat-services/
+      - name: Validate Khamsat Services Showcase
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('khamsat-services/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+          if (scripts.length !== 1) throw new Error('Expected one inline script in Khamsat services page');
+          new vm.Script(scripts[0][1], { filename: 'khamsat-services/index.html#script' });
+          for (const marker of ['مساعد المتجر التجريبي','كتابة وصف منتجات احترافي','products-template.csv','نموذج تجريبي','محاكاة تفاعلية فقط']) {
+            if (!html.includes(marker)) throw new Error('Missing showcase content: ' + marker);
+          }
+          const images = [...html.matchAll(/<img\\s+[^>]*src="([^"]+)"/g)].map(x => x[1]);
+          if (images.length < 10) throw new Error('Expected at least 10 portfolio/presenter images; found ' + images.length);
+          if (!html.includes('audio controls')) throw new Error('Arabic audio sample player is missing');
+          console.log('Validated Khamsat showcase JavaScript, content markers, ' + images.length + ' images and Arabic audio preview.');
+          NODE
       - name: Validate Company OS Worker JavaScript
         run: node --check company-os-worker.js
       - name: Validate standalone Company OS JavaScript
