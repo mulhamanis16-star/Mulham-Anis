@@ -11,7 +11,12 @@ https://mulhamanis16-star.github.io/Mulham-Anis/khamsat-services/
 ## الملفات
 - index.html: صفحة العرض العربية وتضم محاكاة تفاعلية لمساعد المتجر، وعينة صفحة منتج، والأسعار المقترحة، ومعرض الصور.
 - products-template.csv: قالب CSV لتجهيز بيانات المنتج.
-- ../skills/ai-avatar-video/SKILL.md: مرجع المهارة المستخدمة لصورة/صوت المقدم الافتراضي ومزامنة الشفاه.
+- ai-assistant-service.md: وصف خدمة مساعد المتجر جاهز لإدخاله في خمسات.
+- ai-assistant-blueprint.md: تعليمات النظام و10 أسئلة شائعة و5 اختبارات قبول.
+- product-seo-service.md: وصف خدمة SEO جاهز لخمسات.
+- seo-sample-delivery.md: عينة محتوى منتج كاملة للمراجعة.
+- publishing-checklist.md: قائمة فحص إنشاء الخدمة وتسليم الطلب.
+- ../skills/ai-avatar-video/SKILL.md: مرجع مهارة AI Avatar Video الأصلية المحفوظة ضمن Skills Hub.
 
 ## الشفافية ونطاق التنفيذ
 - صور المعرض واجهات مفاهيمية مولّدة لهذا المشروع، وليست لقطات من نظام منشور أو نتائج لعملاء.
